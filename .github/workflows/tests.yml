@@ -1,6 +1,23 @@
-# Runs the full test suite on the lab PC, which has the NI myDAQ attached.
-# Branch protection on `master` requires the "tests" job below to pass, so a
-# commit or merge reaches master only after it has passed on real hardware.
+# Master gate: the only way a change reaches `master`.
+#
+# A change asks to enter master in one of two ways:
+#   * a pull request into master (merge from a branch), or
+#   * a push to a `to-master/<anything>` branch (a "direct commit"):
+#         git push origin HEAD:to-master/my-change
+#
+# The lab PC (which has the NI myDAQ attached) then:
+#   1. checks out the candidate commit,
+#   2. combines it with the CURRENT master: fast-forward if the candidate
+#      already contains master, otherwise a merge commit,
+#   3. runs the whole test suite on that combined result,
+#   4. only if every test passes, pushes that exact tested commit to master.
+#      A pull request is then marked merged by GitHub; a to-master/* branch
+#      is deleted.
+#
+# Pushing to master uses the deploy key in the MASTER_DEPLOY_KEY secret. A
+# ruleset on master lets only that deploy key update it, so nothing can reach
+# master without passing here. The lab PC has a single runner, so gate runs
+# queue one after another and master cannot move between test and push.
 #
 # The myDAQ on lab-pc must stay wired for the ANALOG loopback tests:
 #     AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- / AI1-, NO DIO wiring
@@ -9,16 +26,16 @@
 name: tests
 
 on:
-  push:
-    branches: [master]
   pull_request:
     branches: [master]
+  push:
+    branches: ['to-master/**']
   workflow_dispatch:
 
-# One hardware run at a time; a newer push to the same PR cancels the older run.
+# A newer push to the same PR / to-master branch cancels its older run.
 concurrency:
-  group: hardware-tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: master-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -26,13 +43,55 @@ permissions:
 jobs:
   tests:
     name: tests
+    # Never run code from forks on the lab PC, and skip branch deletions.
+    if: >-
+      github.event.deleted != true &&
+      github.ref != 'refs/heads/master' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, lab-pc]
     timeout-minutes: 60
     defaults:
       run:
         shell: powershell
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      CANDIDATE_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      IS_PR: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.MASTER_DEPLOY_KEY }}
+
+      # Build exactly the commit that would become master: the candidate
+      # combined with master as it is right now.
+      - name: Combine candidate with current master
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git fetch origin master
+          if ($LASTEXITCODE -ne 0) { throw "fetch master failed" }
+          $master = (git rev-parse origin/master).Trim()
+
+          git merge-base --is-ancestor $master $env:CANDIDATE_SHA
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Candidate already contains master $master; fast-forward."
+            git checkout --detach $env:CANDIDATE_SHA
+          } else {
+            Write-Host "Merging candidate $env:CANDIDATE_SHA into master $master."
+            git checkout --detach $master
+            git -c user.name="lab-pc master gate" -c user.email="lab-pc@users.noreply.github.com" `
+              merge --no-ff --no-edit -m "Merge $env:CANDIDATE_NAME into master" $env:CANDIDATE_SHA
+            if ($LASTEXITCODE -ne 0) {
+              git merge --abort
+              throw "Candidate conflicts with master. Merge or rebase onto master and push again."
+            }
+          }
+          if ($LASTEXITCODE -ne 0) { throw "checkout failed" }
+          $tested = (git rev-parse HEAD).Trim()
+          Write-Host "Commit under test: $tested"
+          "TESTED_SHA=$tested" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # Reuse one venv per requirements.txt version, kept outside the
       # workspace so checkout's clean step does not delete it.
@@ -76,3 +135,18 @@ jobs:
         run: |
           & $env:VENV_PY -m pytest -v --hardware analog
           exit $LASTEXITCODE
+
+      # Reached only if every test passed. A plain (non-force) push: if master
+      # moved since the fetch above, it is rejected and nothing untested lands.
+      - name: Push tested commit to master
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git push origin "${env:TESTED_SHA}:refs/heads/master"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Push to master rejected (master moved or key lacks access). Re-run this workflow."
+          }
+          Write-Host "master is now $env:TESTED_SHA"
+          if ($env:IS_PR -ne 'true') {
+            git push origin --delete "refs/heads/$env:CANDIDATE_NAME"
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete $env:CANDIDATE_NAME" }
+          }
