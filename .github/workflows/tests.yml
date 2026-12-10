@@ -42,7 +42,26 @@ jobs:
           $hash = (Get-FileHash requirements.txt -Algorithm SHA256).Hash.Substring(0, 16)
           $venv = Join-Path $env:USERPROFILE ".quantum-controller-ci\venv-$hash"
           if (-not (Test-Path "$venv\Scripts\python.exe")) {
-            py -3 -m venv $venv
+            # The runner service may run under an account (e.g. NETWORK SERVICE)
+            # whose PATH lacks the per-user `py` launcher. Prefer an explicit
+            # CI_PYTHON (set in C:\actions-runner\.env), then py, then python.
+            $basePy = $null
+            if ($env:CI_PYTHON -and (Test-Path $env:CI_PYTHON)) {
+              $basePy = @($env:CI_PYTHON)
+            } elseif (Get-Command py -ErrorAction SilentlyContinue) {
+              $basePy = @('py', '-3')
+            } else {
+              $cmd = Get-Command python -ErrorAction SilentlyContinue |
+                Where-Object { $_.Source -notlike '*\WindowsApps\*' } |
+                Select-Object -First 1
+              if ($cmd) { $basePy = @($cmd.Source) }
+            }
+            if (-not $basePy) {
+              throw "No Python found for the runner account ($env:USERNAME). Set CI_PYTHON=<full path to python.exe> in C:\actions-runner\.env and restart the runner service."
+            }
+            Write-Host "Creating venv with: $($basePy -join ' ')"
+            $pyExe = $basePy[0]; $pyArgs = @($basePy | Select-Object -Skip 1)
+            & $pyExe @pyArgs -m venv $venv
             if ($LASTEXITCODE -ne 0) { throw "venv creation failed" }
             & "$venv\Scripts\python.exe" -m pip install --upgrade pip
             & "$venv\Scripts\python.exe" -m pip install -r requirements.txt pytest
