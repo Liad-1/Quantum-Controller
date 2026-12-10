@@ -6,6 +6,8 @@ Tabs:
     the plot updates as you go.
   * Output Test          - connect to the myDAQ, set ao0 / ao1 by hand, and
     send the configured signal while recording it back for comparison.
+  * MicroScope           - connect to the Nikon TE2000, run every
+    instrument's write command and read back all properties.
 
 Typed values (amplitude, frequency, offset, time window) apply on Enter.
 The plot appears in the window (with zoom/pan toolbar).
@@ -34,6 +36,7 @@ from app.plotting.ao_outputs import plot_ao_outputs  # noqa: E402
 from app.plotting.beam_path import plot_beam_path  # noqa: E402
 from app.gui.channel_panel import ChannelPanel  # noqa: E402
 from app.gui.output_test import OutputTestTab  # noqa: E402
+from app.gui.microscope import MicroscopeTab  # noqa: E402
 
 TESTS = {
     "time": "Outputs vs time",
@@ -68,7 +71,9 @@ class App(tk.Tk):
         self.output_tab = OutputTestTab(notebook, get_signal=self.build_waveform,
                                         clock_rate=CLOCK_RATE)
         notebook.add(self.output_tab, text="Output Test")
-        # Never leave voltage on the outputs when the app closes
+        self.scope_tab = MicroscopeTab(notebook)
+        notebook.add(self.scope_tab, text="MicroScope")
+        # Never leave voltage on the outputs (or COM4 held) when the app closes
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- Signal Configuration: controls on the left -----------------------
@@ -142,6 +147,7 @@ class App(tk.Tk):
 
     def _on_close(self):
         self.output_tab.shutdown()
+        self.scope_tab.shutdown()
         self.destroy()
 
     def _update_manual(self):

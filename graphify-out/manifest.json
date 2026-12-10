@@ -12,9 +12,9 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "app/config.py": {
-    "mtime": 1796910234.2490447,
-    "seen": 1796914693.8793967,
-    "ast_hash": "52eeb32d8f0f9d7863cf113bea433831",
+    "mtime": 1796915379.0968487,
+    "seen": 1796915636.9629226,
+    "ast_hash": "18b571923344f3551168b03207ba21c7",
     "semantic_hash": ""
   },
   "app/gui/__init__.py": {
@@ -24,9 +24,9 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "app/gui/app.py": {
-    "mtime": 1796910234.2490447,
-    "seen": 1796914693.8793983,
-    "ast_hash": "ef6ab86ce3f7ee4e7d4825bba49f7096",
+    "mtime": 1796916867.0905445,
+    "seen": 1796916996.6072354,
+    "ast_hash": "cfe28dc04833efc539733604c5f07a11",
     "semantic_hash": ""
   },
   "app/gui/channel_panel.py": {
@@ -185,28 +185,100 @@
     "ast_hash": "fd761d8e47b739894c76cbe011fe8866",
     "semantic_hash": ""
   },
-  "Daq-Testing/sine_ao0.py": {
-    "mtime": 1796911153.640717,
-    "seen": 1796914693.879391,
-    "ast_hash": "6213dde176f5c7b902955ef7eba2ee82",
-    "semantic_hash": ""
-  },
-  "MicroScope-Testing/instruments.py": {
-    "mtime": 1796910706.4234865,
-    "seen": 1796914693.879393,
-    "ast_hash": "24664c2be4df37fd6facf1c582cd957b",
-    "semantic_hash": ""
-  },
-  "MicroScope-Testing/mm_list_props.py": {
-    "mtime": 1796908340.0226028,
-    "seen": 1796914693.8793938,
-    "ast_hash": "7f1b48ede5b420a826d65605e5136965",
-    "semantic_hash": ""
-  },
   "requirements.txt": {
     "mtime": 1796914609.9956112,
     "seen": 1796914693.8794196,
     "ast_hash": "a566362fafc91e05e4f295f98b825704",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/__init__.py": {
+    "mtime": 1796915473.383582,
+    "seen": 1796915636.9629276,
+    "ast_hash": "3737df25a9307b2a045356463802f0f2",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/base.py": {
+    "mtime": 1796916867.0905445,
+    "seen": 1796916996.607239,
+    "ast_hash": "362fcb64747b5a52241ed7f56ab2ecf8",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/connect_panel.py": {
+    "mtime": 1796916844.4035165,
+    "seen": 1796916996.6072397,
+    "ast_hash": "d11b4ceaa59cbb0eb785cb8bc8b07e71",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/focus_panel.py": {
+    "mtime": 1796916867.0905445,
+    "seen": 1796916996.6072404,
+    "ast_hash": "78f824941f473420ab56479c4715dae2",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/lamp_panel.py": {
+    "mtime": 1796916878.8470979,
+    "seen": 1796916996.6072412,
+    "ast_hash": "d767267ba6629bf7147c5b96736f44c9",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/properties_panel.py": {
+    "mtime": 1796916851.1505647,
+    "seen": 1796916996.6072416,
+    "ast_hash": "64b6c2e94c6df5da26450e85ae982bd5",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/session.py": {
+    "mtime": 1796916835.8965013,
+    "seen": 1796916996.6072426,
+    "ast_hash": "80c923891c764295088c21ce2d59005e",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/shutter_panel.py": {
+    "mtime": 1796916878.8677464,
+    "seen": 1796916996.607243,
+    "ast_hash": "4145ac308f3bd5de773a2fbf8694e530",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/state_panel.py": {
+    "mtime": 1796916867.0905445,
+    "seen": 1796916996.6072438,
+    "ast_hash": "5a3f8cd106bad27c6073cd088e6e33f4",
+    "semantic_hash": ""
+  },
+  "app/gui/microscope/tab.py": {
+    "mtime": 1796916867.0905445,
+    "seen": 1796916996.6072445,
+    "ast_hash": "ca78c57e3afcd7604492d58a6932e4e2",
+    "semantic_hash": ""
+  },
+  "app/hardware/microscope.py": {
+    "mtime": 1796916827.9832945,
+    "seen": 1796916996.6072516,
+    "ast_hash": "feb5f600575e739ba6667ffdc89d6cff",
+    "semantic_hash": ""
+  },
+  "tests/Daq-Testing/sine_ao0.py": {
+    "mtime": 1796911153.640717,
+    "seen": 1796915636.9629526,
+    "ast_hash": "6213dde176f5c7b902955ef7eba2ee82",
+    "semantic_hash": ""
+  },
+  "tests/MicroScope-Testing/instruments.py": {
+    "mtime": 1796915500.4868023,
+    "seen": 1796915636.9629533,
+    "ast_hash": "4692a324629cd87dfcd5f62ea3a2c164",
+    "semantic_hash": ""
+  },
+  "tests/MicroScope-Testing/mm_list_props.py": {
+    "mtime": 1796915500.614543,
+    "seen": 1796915636.962954,
+    "ast_hash": "1d4e327cfd8f287dedecf54338835275",
+    "semantic_hash": ""
+  },
+  "TODO.md": {
+    "mtime": 1796914783.060509,
+    "seen": 1796915636.9629626,
+    "ast_hash": "0b8ac4e2159ed5598c2842d5c3942e89",
     "semantic_hash": ""
   }
 }

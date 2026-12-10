@@ -1,10 +1,8 @@
 {
-  "0": "MyDaq Hardware Driver",
   "1": "Loopback Analysis & Raster",
   "3": "Recording Alignment & Session",
   "6": "Digital Input Test Rig",
   "8": "Sent-vs-Received View Plan",
-  "9": "Device Session State",
   "10": "Pytest Hardware Selection",
   "12": "Word Doc Generator",
   "13": "Graphify Usage Rules",

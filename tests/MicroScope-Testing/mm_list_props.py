@@ -10,29 +10,11 @@ Requires:  pip install pymmcore-plus
 
 import argparse
 import os
+import sys
 
-from pymmcore_plus import CMMCorePlus, find_micromanager
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-DEFAULT_CONFIG = r"C:\Program Files\Micro-Manager-2.0\LabMicroScope.cfg"
-
-
-def find_mm(mm_path: str | None = None) -> str:
-    """Return the Micro-Manager install folder: mm_path if given, otherwise auto-detected."""
-    path = mm_path or find_micromanager()
-    if not path or not os.path.isdir(path):
-        raise FileNotFoundError("Micro-Manager install not found; pass --mm-path.")
-    return path
-
-
-def start_mm(config: str, mm_path: str) -> CMMCorePlus:
-    """Start a headless Micro-Manager core from mm_path and load the config file."""
-    # Vendor SDK DLLs often live next to the adapters, so Windows must be able to find them.
-    os.environ["PATH"] = mm_path + os.pathsep + os.environ.get("PATH", "")
-
-    core = CMMCorePlus()
-    core.setDeviceAdapterSearchPaths([mm_path])
-    core.loadSystemConfiguration(os.path.abspath(config))
-    return core
+from app.hardware.microscope import DEFAULT_CONFIG, find_mm, start_mm  # noqa: E402
 
 
 def main() -> None:

@@ -1,0 +1,59 @@
+# Runs the full test suite on the lab PC, which has the NI myDAQ attached.
+# Branch protection on `master` requires the "tests" job below to pass, so a
+# commit or merge reaches master only after it has passed on real hardware.
+#
+# The myDAQ on lab-pc must stay wired for the ANALOG loopback tests:
+#     AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- / AI1-, NO DIO wiring
+# (see tests/conftest.py and tests/hardware/analog/conftest.py).
+
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# One hardware run at a time; a newer push to the same PR cancels the older run.
+concurrency:
+  group: hardware-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests
+    runs-on: [self-hosted, lab-pc]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reuse one venv per requirements.txt version, kept outside the
+      # workspace so checkout's clean step does not delete it.
+      - name: Set up Python environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $hash = (Get-FileHash requirements.txt -Algorithm SHA256).Hash.Substring(0, 16)
+          $venv = Join-Path $env:USERPROFILE ".quantum-controller-ci\venv-$hash"
+          if (-not (Test-Path "$venv\Scripts\python.exe")) {
+            py -3 -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw "venv creation failed" }
+            & "$venv\Scripts\python.exe" -m pip install --upgrade pip
+            & "$venv\Scripts\python.exe" -m pip install -r requirements.txt pytest
+            if ($LASTEXITCODE -ne 0) {
+              Remove-Item -Recurse -Force $venv
+              throw "pip install failed"
+            }
+          }
+          "VENV_PY=$venv\Scripts\python.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run tests (non-hardware + analog hardware)
+        run: |
+          & $env:VENV_PY -m pytest -v --hardware analog
+          exit $LASTEXITCODE

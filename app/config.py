@@ -20,3 +20,11 @@ LIVE_POINT_MS    = 1            # Output Test live view: show each output sample
                                  # decimals allowed; below ~17 ms (60 Hz screen) points
                                  # pass faster than the screen shows; 0 = real time
 MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in the Output Test tab
+
+# ---------------------------------------------------------------------------
+# Microscope (Nikon TE2000 on COM4, through Micro-Manager) - MicroScope tab
+# ---------------------------------------------------------------------------
+MM_CONFIG        = r'C:\Program Files\Micro-Manager-2.0\LabMicroScope.cfg'
+MM_PATH          = None          # Micro-Manager install folder; None = auto-detect
+FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
+                                 # None = only the adapter's own limits (if any)

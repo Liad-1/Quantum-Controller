@@ -1,11 +1,17 @@
 {
+  "0": "MyDaq",
   "2": "DcPanel",
-  "4": "app.py",
+  "4": "App",
   "5": "LoopbackPanel",
-  "7": "Instrument",
-  "11": "raster.py",
-  "18": "instruments.py",
-  "19": "ZStage",
-  "20": "mm_list_props.py",
-  "21": ".read"
+  "7": "ScopeSession",
+  "9": "DevicePanel",
+  "11": "microscope.py",
+  "18": "DeviceSession",
+  "19": "microscope/tab.py",
+  "20": ".apply",
+  "22": "analog/conftest.py",
+  "23": "ConnectPanel",
+  "25": "SimulatedDaq",
+  "29": "open_microscope",
+  "31": "TODO.md"
 }
