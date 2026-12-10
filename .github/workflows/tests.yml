@@ -97,43 +97,28 @@ jobs:
           Write-Host "Commit under test: $tested"
           "TESTED_SHA=$tested" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      # Reuse one venv per requirements.txt version, kept outside the
-      # workspace so checkout's clean step does not delete it.
+      # Run the tests with the lab PC's own project venv, named by CI_PYTHON
+      # in C:\actions-runner\.env (e.g. ...\quantum-venv\Scripts\python.exe).
+      # The gate does not create or modify a venv: keep that one up to date
+      # with requirements.txt and pytest. The runner account (NETWORK SERVICE)
+      # needs read/execute access to the venv and to its base Python.
       - name: Set up Python environment
         run: |
           $ErrorActionPreference = 'Stop'
-          $hash = (Get-FileHash requirements.txt -Algorithm SHA256).Hash.Substring(0, 16)
-          $venv = Join-Path $env:USERPROFILE ".quantum-controller-ci\venv-$hash"
-          if (-not (Test-Path "$venv\Scripts\python.exe")) {
-            # The runner service may run under an account (e.g. NETWORK SERVICE)
-            # whose PATH lacks the per-user `py` launcher. Prefer an explicit
-            # CI_PYTHON (set in C:\actions-runner\.env), then py, then python.
-            $basePy = $null
-            if ($env:CI_PYTHON -and (Test-Path $env:CI_PYTHON)) {
-              $basePy = @($env:CI_PYTHON)
-            } elseif (Get-Command py -ErrorAction SilentlyContinue) {
-              $basePy = @('py', '-3')
-            } else {
-              $cmd = Get-Command python -ErrorAction SilentlyContinue |
-                Where-Object { $_.Source -notlike '*\WindowsApps\*' } |
-                Select-Object -First 1
-              if ($cmd) { $basePy = @($cmd.Source) }
-            }
-            if (-not $basePy) {
-              throw "No Python found for the runner account ($env:USERNAME). Set CI_PYTHON=<full path to python.exe> in C:\actions-runner\.env and restart the runner service."
-            }
-            Write-Host "Creating venv with: $($basePy -join ' ')"
-            $pyExe = $basePy[0]; $pyArgs = @($basePy | Select-Object -Skip 1)
-            & $pyExe @pyArgs -m venv $venv
-            if ($LASTEXITCODE -ne 0) { throw "venv creation failed" }
-            & "$venv\Scripts\python.exe" -m pip install --upgrade pip
-            & "$venv\Scripts\python.exe" -m pip install -r requirements.txt pytest
-            if ($LASTEXITCODE -ne 0) {
-              Remove-Item -Recurse -Force $venv
-              throw "pip install failed"
-            }
+          $py = $env:CI_PYTHON
+          if (-not $py) {
+            throw "CI_PYTHON is not set. Add CI_PYTHON=<venv>\Scripts\python.exe to C:\actions-runner\.env and restart the runner service."
           }
-          "VENV_PY=$venv\Scripts\python.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $exists = $false
+          try { $exists = Test-Path -LiteralPath $py -PathType Leaf } catch {
+            throw "Runner account ($env:USERNAME) cannot read $py. Grant it access: icacls <venv> /grant *S-1-5-20:(OI)(CI)RX /T, and the same on the venv's base Python (see pyvenv.cfg 'home')."
+          }
+          if (-not $exists) { throw "CI_PYTHON points to a missing file: $py" }
+          & $py -c "import sys, pytest; print(sys.executable, sys.version.split()[0], 'pytest', pytest.__version__)"
+          if ($LASTEXITCODE -ne 0) {
+            throw "$py cannot run or lacks pytest. Install it into the venv (pip install pytest) and check the runner account can read the venv's base Python."
+          }
+          "VENV_PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Run tests (non-hardware + analog hardware)
         run: |
