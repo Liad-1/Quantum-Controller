@@ -16,7 +16,8 @@
 #
 # Pushing to master uses the deploy key in the MASTER_DEPLOY_KEY secret. A
 # ruleset on master lets only that deploy key update it, so nothing can reach
-# master without passing here. The lab PC has a single runner, so gate runs
+# master without passing here. Checkout itself uses the read-only job token;
+# the deploy key is used only for the final push. The lab PC has a single runner, so gate runs
 # queue one after another and master cannot move between test and push.
 #
 # The myDAQ on lab-pc must stay wired for the ANALOG loopback tests:
@@ -63,7 +64,10 @@ jobs:
         with:
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
-          ssh-key: ${{ secrets.MASTER_DEPLOY_KEY }}
+          # No ssh-key here: checkout locks its key file with icacls by
+          # DOMAIN\USERNAME, which fails (error 1332) when the runner service
+          # runs as NETWORK SERVICE on a non-domain PC. The deploy key is
+          # loaded only in the push step below.
 
       # Build exactly the commit that would become master: the candidate
       # combined with master as it is right now.
@@ -139,14 +143,42 @@ jobs:
       # Reached only if every test passed. A plain (non-force) push: if master
       # moved since the fetch above, it is rejected and nothing untested lands.
       - name: Push tested commit to master
+        env:
+          DEPLOY_KEY: ${{ secrets.MASTER_DEPLOY_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
-          git push origin "${env:TESTED_SHA}:refs/heads/master"
-          if ($LASTEXITCODE -ne 0) {
-            throw "Push to master rejected (master moved or key lacks access). Re-run this workflow."
-          }
-          Write-Host "master is now $env:TESTED_SHA"
-          if ($env:IS_PR -ne 'true') {
-            git push origin --delete "refs/heads/$env:CANDIDATE_NAME"
-            if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete $env:CANDIDATE_NAME" }
+          if (-not $env:DEPLOY_KEY) { throw "MASTER_DEPLOY_KEY secret is empty." }
+
+          # Write the deploy key to a temp file readable only by the runner's
+          # account. The account is named by SID, which works for service
+          # accounts such as NETWORK SERVICE (unlike DOMAIN\USERNAME).
+          $sshDir = Join-Path $env:RUNNER_TEMP "deploy-ssh-$([guid]::NewGuid())"
+          New-Item -ItemType Directory -Path $sshDir | Out-Null
+          $key = Join-Path $sshDir 'id'
+          $knownHosts = Join-Path $sshDir 'known_hosts'
+          try {
+            $keyText = ($env:DEPLOY_KEY -replace "`r`n", "`n").Trim() + "`n"
+            [IO.File]::WriteAllText($key, $keyText)
+            [IO.File]::WriteAllText($knownHosts,
+              "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl`n")
+            $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            icacls $key /inheritance:r /grant:r "*${sid}:F" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Could not restrict deploy key permissions." }
+
+            $keyPath = $key -replace '\\', '/'
+            $hostsPath = $knownHosts -replace '\\', '/'
+            $sshCmd = "ssh -i '$keyPath' -o IdentitiesOnly=yes -o UserKnownHostsFile='$hostsPath' -o StrictHostKeyChecking=yes"
+            $remote = "git@github.com:${{ github.repository }}.git"
+
+            git -c core.sshCommand="$sshCmd" push $remote "${env:TESTED_SHA}:refs/heads/master"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Push to master rejected (master moved or key lacks access). Re-run this workflow."
+            }
+            Write-Host "master is now $env:TESTED_SHA"
+            if ($env:IS_PR -ne 'true') {
+              git -c core.sshCommand="$sshCmd" push $remote --delete "refs/heads/$env:CANDIDATE_NAME"
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete $env:CANDIDATE_NAME" }
+            }
+          } finally {
+            Remove-Item -Recurse -Force $sshDir -ErrorAction SilentlyContinue
           }
