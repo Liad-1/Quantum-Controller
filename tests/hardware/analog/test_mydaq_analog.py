@@ -207,7 +207,7 @@ def test_sine_waveform(daq, results):
 @pytest.mark.slow
 def test_configured_scan_loopback(daq):
     """Play the scan from app/config.py once and record it back
-    (the same test as the GUI's Output Test > Send & receive)."""
+    (the same test as the GUI's Analog I/O > Send & receive)."""
     result = run_loopback(daq, get_scan()[0], CLOCK_RATE)
     problems = []
     for c in result.channels:

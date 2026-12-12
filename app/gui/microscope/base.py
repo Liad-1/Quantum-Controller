@@ -2,19 +2,21 @@
 ScopePanel: base for the MicroScope panels. Greys its inputs out while the
 session is not ready, and calls refresh() after every session change so the
 panel can show the current values.
+
+Helpers shared by the panels: NOT_LOADED, range_text, set_choices.
 """
 
-from tkinter import ttk
+from PySide6.QtWidgets import (QAbstractSpinBox, QCheckBox, QComboBox, QGroupBox,
+                               QLineEdit, QPushButton, QRadioButton)
 
 from app.gui.microscope.session import show_error
 
-INPUTS = (ttk.Button, ttk.Entry, ttk.Combobox, ttk.Spinbox,
-          ttk.Checkbutton, ttk.Radiobutton)
+INPUTS = (QPushButton, QLineEdit, QComboBox, QAbstractSpinBox, QCheckBox, QRadioButton)
 
 
-class ScopePanel(ttk.LabelFrame):
-    def __init__(self, master, session, text):
-        super().__init__(master, text=text, padding=10)
+class ScopePanel(QGroupBox):
+    def __init__(self, session, parent=None):
+        super().__init__(parent)
         self.session = session
 
     def start(self):
@@ -23,11 +25,14 @@ class ScopePanel(ttk.LabelFrame):
         self._update()
 
     def _update(self):
-        state = ["!disabled"] if self.session.ready else ["disabled"]
-        for child in descendants(self):
-            if isinstance(child, INPUTS):
-                child.state(state)
+        self.set_inputs_enabled(self.session.ready)
         self.refresh()
+
+    def set_inputs_enabled(self, enabled):
+        """Enable / grey out the inputs; labels keep their colour."""
+        for kind in INPUTS:
+            for child in self.findChildren(kind):
+                child.setEnabled(enabled)
 
     def refresh(self):
         """Show the session's current values (override)."""
@@ -49,13 +54,6 @@ class ScopePanel(ttk.LabelFrame):
 NOT_LOADED = "Not loaded (see the Read panel)."
 
 
-def now_label(master, **grid):
-    label = ttk.Label(master, text="", style="Status.TLabel",
-                      wraplength=320, justify="left")
-    label.grid(**grid)
-    return label
-
-
 def range_text(lo, hi, unit=""):
     if lo is None and hi is None:
         return "no limit"
@@ -64,7 +62,14 @@ def range_text(lo, hi, unit=""):
     return f"{lo_text} to {hi_text}{unit}"
 
 
-def descendants(widget):
-    for child in widget.winfo_children():
-        yield child
-        yield from descendants(child)
+def set_choices(combo, choices, current):
+    """Offer `choices` in a combo box. Keeps the user's selection if it is
+    still offered, otherwise selects `current` (the device's value)."""
+    choices = [str(c) for c in choices]
+    selected = combo.currentText()
+    if [combo.itemText(i) for i in range(combo.count())] != choices:
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItems(choices)
+        combo.blockSignals(False)
+    combo.setCurrentText(selected if selected in choices else str(current))

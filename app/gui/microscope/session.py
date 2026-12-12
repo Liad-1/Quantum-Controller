@@ -1,10 +1,18 @@
 """
 ScopeSession: the one open microscope shared by the MicroScope panels.
 
-Every call to the microscope runs on a background thread, one at a time,
+Every call through the session runs on a background Worker, one at a time,
 because each write blocks until the device has finished moving. While a call
-runs the session is busy and the panels grey themselves out. The result is
-handed back to the Tk thread by polling with after().
+runs the session is busy and the panels grey themselves out. The result
+comes back on the GUI thread through the session's Relay.
+
+The session owns one Micro-Manager core (`core`) for the app's lifetime,
+created on the first connect; every connect loads the config into it and
+every disconnect unloads it. The pymmcore-widgets panels are built on that
+core after a connect, and torn down on `closing`, before the devices go.
+The core is created on the GUI thread after the QApplication, so
+pymmcore-plus uses Qt signals: device events raised on the worker thread
+reach the widgets on the GUI thread.
 
 The session keeps the latest read() of every instrument in `values`, the
 allowed values / limits of their properties in `info` (read once, on connect),
@@ -12,26 +20,30 @@ and the instruments that failed to load in `failed` ({label: error}).
 Panels subscribe() and redraw from these after every change.
 """
 
-import threading
-from tkinter import messagebox
+import os
 
-from app.hardware.microscope import ZStage, open_microscope
+from PySide6.QtCore import QObject, Signal
 
-POLL_MS = 30
+from app.config import MM_PATH
+from app.gui.qtbase import Relay, Worker
+from app.gui.qtbase import show_error as _show_error
+from app.hardware.microscope import ZStage, find_mm, new_core, open_microscope
 
 
-class ScopeSession:
-    def __init__(self, widget):
-        """widget: any Tk widget, used for after() polling."""
-        self._widget = widget
+class ScopeSession(QObject):
+    changed = Signal()  # connection, busy state or values changed
+    closing = Signal()  # the devices are about to be unloaded
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.core = None     # CMMCorePlus, created on the first connect
         self.scope = None    # Microscope, or None
         self.busy = False    # True while a call runs on the worker thread
         self.values = {}     # label -> {property: value}, from the latest read()
         self.info = {}       # label -> {"allowed": {prop: [...]}, "limits": {...}}
         self.failed = {}     # label -> error, for instruments that did not load
-        self._listeners = []
         self._worker = None
-        self._outcome = None
+        self._relay = Relay(self)  # brings worker results to the GUI thread
 
     # --- state ------------------------------------------------------------------
     @property
@@ -45,11 +57,10 @@ class ScopeSession:
 
     def subscribe(self, callback):
         """callback() is called after every change of connection, busy state or values."""
-        self._listeners.append(callback)
+        self.changed.connect(callback)
 
     def notify(self):
-        for callback in self._listeners:
-            callback()
+        self.changed.emit()
 
     def value(self, label, prop, default=""):
         return self.values.get(label, {}).get(prop, default)
@@ -64,40 +75,26 @@ class ScopeSession:
     # --- background calls ---------------------------------------------------------
     def run(self, job, on_done=None, on_error=None):
         """Run job() on the worker thread; then on_done(result) or on_error(err)
-        on the Tk thread. Returns False (and does nothing) while busy."""
+        on the GUI thread. Returns False (and does nothing) while busy."""
         if self.busy:
             return False
-
-        def work():
-            try:
-                self._outcome = ("ok", job())
-            except Exception as err:
-                self._outcome = ("error", err)
-
-        self._outcome = None
-        self._worker = threading.Thread(target=work, daemon=True)
-        self._worker.start()
+        worker = Worker(job,
+                        on_done=lambda result: self._finish(worker, on_done, result),
+                        on_error=lambda err: self._finish(worker, on_error or show_error, err),
+                        relay=self._relay)
+        self._worker = worker
         self.busy = True
+        worker.start()
         self.notify()
-        self._widget.after(POLL_MS, self._poll, on_done, on_error)
         return True
 
-    def _poll(self, on_done, on_error):
-        if self._worker is None:  # finished via wait()
-            return
-        if self._worker.is_alive():
-            self._widget.after(POLL_MS, self._poll, on_done, on_error)
+    def _finish(self, worker, callback, value):
+        if worker is not self._worker:  # abandoned by wait()
             return
         self._worker = None
         self.busy = False
-        kind, value = self._outcome
-        if kind == "ok":
-            if on_done is not None:
-                on_done(value)
-        elif on_error is not None:
-            on_error(value)
-        else:
-            show_error(value)
+        if callback is not None:
+            callback(value)
         self.notify()
 
     def wait(self):
@@ -111,9 +108,14 @@ class ScopeSession:
     def open(self, on_done, on_error):
         """Connect (on the worker; loading the config takes a few seconds)."""
         self.close()
+        try:
+            core = self._get_core()
+        except Exception as err:  # Micro-Manager not installed / not found
+            on_error(err)
+            return
 
         def job():
-            scope = open_microscope()
+            scope = open_microscope(core=core)
             try:
                 return scope, _describe(scope), scope.read_all()
             except Exception:
@@ -127,13 +129,23 @@ class ScopeSession:
 
         self.run(job, done, on_error)
 
+    def _get_core(self):
+        if self.core is None:
+            # Qt signals for the core's events (see the module docstring)
+            os.environ.setdefault("PYMM_SIGNALS_BACKEND", "qt")
+            self.core = new_core(find_mm(MM_PATH))
+        return self.core
+
     def close(self):
         """Unload all devices (frees COM4)."""
-        scope, self.scope = self.scope, None
+        if self.scope is not None:
+            self.closing.emit()  # widgets on the core let go first
+        self.scope = None
         self.values, self.info, self.failed = {}, {}, {}
         try:
-            if scope is not None:
-                scope.close()
+            # Also after a connect abandoned by wait(): its devices are loaded
+            if self.core is not None and len(self.core.getLoadedDevices()) > 1:
+                self.core.unloadAllDevices()
         finally:
             self.notify()
 
@@ -158,22 +170,30 @@ class ScopeSession:
 
         self.run(job, lambda values: self.values.__setitem__(label, values), failed)
 
-    def read(self, label=None):
-        """Read one instrument, or all of them when label is None."""
+    def read(self, label=None, on_done=None):
+        """Read one instrument, or all of them when label is None;
+        then on_done() if given."""
         if not self.ready:
             return
         scope = self.scope
+
+        def store(values):
+            if label is None:
+                self.values.update(values)
+            else:
+                self.values[label] = values
+            if on_done is not None:
+                on_done()
+
         if label is None:
-            self.run(scope.read_all, self.values.update)
-        elif label in self.failed:
-            return
-        else:
-            self.run(scope[label].read, lambda values: self.values.__setitem__(label, values))
+            self.run(scope.read_all, store)
+        elif label not in self.failed:
+            self.run(scope[label].read, store)
 
 
 def show_error(err):
     title = "Invalid input" if isinstance(err, (ValueError, TypeError)) else "Microscope error"
-    messagebox.showerror(title, str(err))
+    _show_error(title, err)
 
 
 def _describe(scope):

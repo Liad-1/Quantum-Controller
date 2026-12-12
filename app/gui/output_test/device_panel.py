@@ -1,42 +1,45 @@
 """
 DevicePanel: pick a myDAQ (or the simulated device) and connect / disconnect.
+Layout: app/gui/ui/device_panel.ui.
 """
 
-import tkinter as tk
-from tkinter import ttk
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QGroupBox
 
 from app.config import MYDAQ_DEVICE
+from app.gui.qtbase import set_status
+from app.gui.ui.ui_device_panel import Ui_DevicePanel
 from app.hardware.mydaq import SIMULATED, list_devices
 
 
-class DevicePanel(ttk.LabelFrame):
-    def __init__(self, master, session):
-        super().__init__(master, text="Device", padding=10)
+class DevicePanel(QGroupBox):
+    def __init__(self, session, parent=None):
+        super().__init__(parent)
+        self.ui = Ui_DevicePanel()
+        self.ui.setupUi(self)
         self.session = session
 
-        self.device_name = tk.StringVar()
-        self.combo = ttk.Combobox(self, textvariable=self.device_name,
-                                  state="readonly", width=20)
-        self.combo.grid(row=0, column=0, sticky="ew")
-        self.refresh_button = ttk.Button(self, text="Refresh", command=self.refresh)
-        self.refresh_button.grid(row=0, column=1, padx=(6, 0))
-        self.connect_button = ttk.Button(self, text="Connect", command=self._toggle)
-        self.connect_button.grid(row=0, column=2, padx=(6, 0))
-
-        self.status = ttk.Label(self, text="Not connected", style="Status.TLabel",
-                                wraplength=320, justify="left")
-        self.status.grid(row=1, column=0, columnspan=3, sticky="w", pady=(8, 0))
-        self.columnconfigure(0, weight=1)
+        self.ui.refreshButton.clicked.connect(self.refresh)
+        self.ui.connectButton.clicked.connect(self._toggle)
 
         session.subscribe(self._update)
         self.refresh()
         self._update()
 
+    def device_names(self):
+        combo = self.ui.device
+        return [combo.itemText(i) for i in range(combo.count())]
+
     def refresh(self):
         names = list_devices()
-        self.combo.configure(values=names)
-        if self.device_name.get() not in names:
-            self.device_name.set(MYDAQ_DEVICE if MYDAQ_DEVICE in names else names[0])
+        combo = self.ui.device
+        current = combo.currentText()
+        combo.clear()
+        combo.addItems(names)
+        if current in names:
+            combo.setCurrentText(current)
+        else:
+            combo.setCurrentText(MYDAQ_DEVICE if MYDAQ_DEVICE in names else names[0])
         if names == [SIMULATED] and not self.session.connected:
             self._set_status("No myDAQ found (or NI-DAQmx not installed). "
                              "Simulated device available.")
@@ -45,15 +48,15 @@ class DevicePanel(ttk.LabelFrame):
         """Connect to the first myDAQ that opens; otherwise to the simulated one."""
         self.refresh()
         failed = []
-        for name in list(self.combo.cget("values")):
+        for name in self.device_names():
             if name == SIMULATED:
                 continue
-            self.device_name.set(name)
+            self.ui.device.setCurrentText(name)
             if self.connect():
                 self._set_status(f"Connected: {name} (found automatically)")
                 return
             failed.append(name)
-        self.device_name.set(SIMULATED)
+        self.ui.device.setCurrentText(SIMULATED)
         self.connect()
         if failed:
             self._set_status(f"Could not open {', '.join(failed)} (in use by NI MAX / "
@@ -70,10 +73,9 @@ class DevicePanel(ttk.LabelFrame):
 
     def connect(self):
         """Connect to the selected device; returns True on success."""
-        name = self.device_name.get()
-        top = self.winfo_toplevel()
-        top.configure(cursor="watch")
-        self.update_idletasks()
+        name = self.ui.device.currentText()
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        QApplication.processEvents()  # show the cursor before the ~1 s reset
         try:
             self.session.open(name)
         except Exception as err:
@@ -86,7 +88,7 @@ class DevicePanel(ttk.LabelFrame):
             self._set_status(f"Connected: {name}{kind}")
             return True
         finally:
-            top.configure(cursor="")
+            QApplication.restoreOverrideCursor()
 
     def disconnect(self):
         name = self.session.device.name if self.session.connected else ""
@@ -98,12 +100,11 @@ class DevicePanel(ttk.LabelFrame):
             self._set_status("Not connected")
 
     def _set_status(self, text, warn=False):
-        self.status.configure(text=text, style="Warn.TLabel" if warn else "Status.TLabel")
+        set_status(self.ui.status, text, warn)
 
     def _update(self):
-        s = self.session
-        self.connect_button.configure(text="Disconnect" if s.connected else "Connect")
-        self.connect_button.state(["disabled"] if s.busy else ["!disabled"])
-        idle = ["disabled"] if s.connected else ["!disabled"]
-        self.combo.state(idle)
-        self.refresh_button.state(idle)
+        s, ui = self.session, self.ui
+        ui.connectButton.setText("Disconnect" if s.connected else "Connect")
+        ui.connectButton.setEnabled(not s.busy)
+        ui.device.setEnabled(not s.connected)
+        ui.refreshButton.setEnabled(not s.connected)

@@ -1,45 +1,51 @@
 """
 ChannelPanel: signal selector and parameters for one analog output channel.
+Layout: app/gui/ui/channel_panel.ui.
 """
 
-import tkinter as tk
-from tkinter import ttk
+from PySide6.QtWidgets import QGroupBox
 
+from app.gui.ui.ui_channel_panel import Ui_ChannelPanel
 from app.waveforms.signals import USES_PARAMS, closest_option, make_signal
 
+PARAMS = ("amplitude", "frequency", "offset")
 
-class ChannelPanel(ttk.LabelFrame):
+
+class ChannelPanel(QGroupBox):
     """Signal selector and parameters for one analog output channel."""
 
-    def __init__(self, master, title, default_signal, options, enabled=True,
-                 on_change=None):
-        super().__init__(master, text=title, padding=10)
-        self.on_change = on_change  # called after the user picks a signal
+    def __init__(self, title, default_signal, options, enabled=True, on_change=None,
+                 on_enter=None, parent=None):
+        """
+        on_change : called after the user picks a signal.
+        on_enter  : called when Enter is pressed in a parameter field.
+        """
+        super().__init__(parent)
+        self.ui = Ui_ChannelPanel()
+        self.ui.setupUi(self)
+        self.setTitle(title)
+        self.on_change = on_change
         self.enabled = enabled
-        self.signal = tk.StringVar(value=default_signal)
-        self.params = {
-            "amplitude": tk.StringVar(value="0.1"),
-            "frequency": tk.StringVar(value="1"),
-            "offset":    tk.StringVar(value="0"),
-        }
-        units = {"amplitude": "V", "frequency": "Hz", "offset": "V"}
+        self.entries = {key: getattr(self.ui, key) for key in PARAMS}
 
-        ttk.Label(self, text="Signal").grid(row=0, column=0, sticky="w", pady=(0, 6))
-        self.combo = ttk.Combobox(self, textvariable=self.signal, values=options,
-                                  state="readonly", width=28)
-        self.combo.grid(row=0, column=1, columnspan=2, sticky="ew", pady=(0, 6))
-        self.combo.bind("<<ComboboxSelected>>", lambda e: self._on_select())
-
-        self.entries = {}
-        for row, key in enumerate(self.params, start=1):
-            ttk.Label(self, text=key.capitalize()).grid(row=row, column=0, sticky="w", pady=2)
-            entry = ttk.Entry(self, textvariable=self.params[key], width=10)
-            entry.grid(row=row, column=1, sticky="w", pady=2)
-            ttk.Label(self, text=units[key]).grid(row=row, column=2, sticky="w", padx=(4, 0))
-            self.entries[key] = entry
-
-        self.columnconfigure(1, weight=1)
+        self._set_options(options, default_signal)
+        self.ui.signal.activated.connect(lambda _index: self._on_select())
+        if on_enter is not None:
+            for entry in self.entries.values():
+                entry.returnPressed.connect(on_enter)
         self._update_state()
+
+    def signal(self):
+        """The selected signal name."""
+        return self.ui.signal.currentText()
+
+    def _set_options(self, options, selected):
+        combo = self.ui.signal
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItems(list(options))
+        combo.setCurrentText(selected)
+        combo.blockSignals(False)
 
     def set_manual(self, manual, options, pattern, auto_signal):
         """
@@ -49,11 +55,9 @@ class ChannelPanel(ttk.LabelFrame):
         """
         self.enabled = manual
         if manual:
-            self.combo.configure(values=options)
-            self.signal.set(closest_option(self.signal.get(), options, pattern))
+            self._set_options(options, closest_option(self.signal(), options, pattern))
         else:
-            self.combo.configure(values=[auto_signal])
-            self.signal.set(auto_signal)
+            self._set_options([auto_signal], auto_signal)
         self._update_state()
 
     def _on_select(self):
@@ -62,20 +66,18 @@ class ChannelPanel(ttk.LabelFrame):
             self.on_change()
 
     def _update_state(self):
-        on = ["!disabled"] if self.enabled else ["disabled"]
-        for child in self.winfo_children():
-            if isinstance(child, ttk.Label):
-                child.state(on)
-        self.combo.state(on)
-        used = USES_PARAMS[self.signal.get()]
+        # Disabling the group box greys out everything in it; a field is only
+        # usable when the box is enabled AND the signal uses that parameter.
+        self.setEnabled(self.enabled)
+        used = USES_PARAMS[self.signal()]
         for key, entry in self.entries.items():
-            entry.state(["!disabled"] if self.enabled and key in used else ["disabled"])
+            entry.setEnabled(key in used)
 
     def build(self, scans, clock_rate, pattern):
         values = {}
-        for key, var in self.params.items():
+        for key, entry in self.entries.items():
             try:
-                values[key] = float(var.get())
+                values[key] = float(entry.text())
             except ValueError:
-                raise ValueError(f"{self.cget('text')}: '{var.get()}' is not a valid {key}")
-        return make_signal(self.signal.get(), scans, clock_rate, pattern, **values)
+                raise ValueError(f"{self.title()}: '{entry.text()}' is not a valid {key}")
+        return make_signal(self.signal(), scans, clock_rate, pattern, **values)

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PropertiesPanel</class>
+ <widget class="QGroupBox" name="PropertiesPanel">
+  <property name="title">
+   <string>Read</string>
+  </property>
+  <layout class="QVBoxLayout" name="panelLayout">
+   <item>
+    <layout class="QHBoxLayout" name="topRow">
+     <item>
+      <widget class="QLineEdit" name="filter">
+       <property name="placeholderText"><string>Filter by device or property name…</string></property>
+       <property name="clearButtonEnabled"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="readButton">
+       <property name="text"><string>Read all</string></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="failed">
+     <property name="status" stdset="0"><string>warn</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="textInteractionFlags"><set>Qt::TextInteractionFlag::TextSelectableByMouse</set></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QVBoxLayout" name="tableLayout"/>
+   </item>
+   <item>
+    <widget class="QLabel" name="placeholder">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="text"><string>Connect to the microscope to see its properties.</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>OutputTestTab</class>
+ <widget class="QWidget" name="OutputTestTab">
+  <layout class="QHBoxLayout" name="tabLayout" stretch="0,1">
+   <item>
+    <widget class="QWidget" name="controls">
+     <property name="maximumWidth"><number>420</number></property>
+     <layout class="QVBoxLayout" name="controlsLayout">
+      <item>
+       <layout class="QVBoxLayout" name="panelsLayout"/>
+      </item>
+      <item>
+       <spacer name="controlsSpacer">
+        <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+       </spacer>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="PlotWidget" name="plot"/>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>PlotWidget</class>
+   <extends>QWidget</extends>
+   <header>app.gui.qtbase</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

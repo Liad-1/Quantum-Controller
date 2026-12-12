@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DevicePanel</class>
+ <widget class="QGroupBox" name="DevicePanel">
+  <property name="title">
+   <string>Device</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0">
+    <widget class="QComboBox" name="device">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy>
+     </property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QPushButton" name="refreshButton">
+     <property name="text"><string>Refresh</string></property>
+    </widget>
+   </item>
+   <item row="0" column="2">
+    <widget class="QPushButton" name="connectButton">
+     <property name="text"><string>Connect</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0" colspan="3">
+    <widget class="QLabel" name="status">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="text"><string>Not connected</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
