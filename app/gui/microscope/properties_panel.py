@@ -1,80 +1,67 @@
 """
-PropertiesPanel: the read side. Reads one instrument, or all of them, with
-Instrument.read() and lists every property and its value.
-
-The list always shows the session's latest values, so it also updates after
-every write (each write reads its instrument back). Instruments that failed
-to load are listed in red, with the error underneath.
+PropertiesPanel: the read side. Lists every property of every loaded device
+in pymmcore-widgets' DevicePropertyTable, read-only (changes go through the
+write panels). The table follows the core's property-change events, so it
+updates after every write; "Read all" re-reads every instrument (the values
+the write panels show) and rebuilds the table from the devices.
+Instruments that failed to load are listed in red above the table.
+Layout: app/gui/ui/properties_panel.ui.
 """
 
-import tkinter as tk
-from tkinter import ttk
-
 from app.gui.microscope.base import ScopePanel
-from app.hardware.microscope import INSTRUMENTS
-
-ALL = "All instruments"
+from app.gui.ui.ui_properties_panel import Ui_PropertiesPanel
 
 
 class PropertiesPanel(ScopePanel):
-    def __init__(self, master, session):
-        super().__init__(master, session, "Read")
+    def __init__(self, session, parent=None):
+        super().__init__(session, parent)
+        self.ui = ui = Ui_PropertiesPanel()
+        ui.setupUi(self)
+        self.table = None
+        self._built_for = None  # the Microscope the table was built for
 
-        top = ttk.Frame(self)
-        top.pack(fill="x")
-        self.which = tk.StringVar(value=ALL)
-        ttk.Combobox(top, textvariable=self.which, state="readonly", width=20,
-                     values=[ALL] + [cls.label for cls in INSTRUMENTS]).pack(side="left")
-        ttk.Button(top, text="Read", command=self._read).pack(side="left", padx=(6, 0))
-        ttk.Button(top, text="Expand all", command=lambda: self._expand(True)).pack(
-            side="right")
-        ttk.Button(top, text="Collapse all", command=lambda: self._expand(False)).pack(
-            side="right", padx=(0, 6))
-
-        body = ttk.Frame(self)
-        body.pack(fill="both", expand=True, pady=(8, 0))
-        self.tree = ttk.Treeview(body, columns=("value",), selectmode="browse")
-        self.tree.heading("#0", text="Instrument / property", anchor="w")
-        self.tree.heading("value", text="Value", anchor="w")
-        self.tree.column("#0", width=240, stretch=False)
-        self.tree.column("value", width=300)
-        self.tree.tag_configure("failed", foreground="#c0392b")
-        scroll = ttk.Scrollbar(body, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        scroll.pack(side="right", fill="y")
-
+        ui.readButton.clicked.connect(self._read)
+        ui.filter.textChanged.connect(lambda _text: self._apply_filter())
+        session.closing.connect(self._clear)
         self.start()
 
-    def _read(self):
-        which = self.which.get()
-        self.session.read(None if which == ALL else which)
-        if which != ALL and self.tree.exists(which):
-            self.tree.item(which, open=True)
+    def set_inputs_enabled(self, enabled):
+        self.ui.readButton.setEnabled(enabled)  # the filter always works
 
-    def _expand(self, open_):
-        for item in self.tree.get_children():
-            self.tree.item(item, open=open_)
+    def _read(self):
+        self.session.read(None, on_done=self._build)
 
     def refresh(self):
-        tree, values = self.tree, self.session.values
-        opened = {item for item in tree.get_children() if tree.item(item, "open")}
-        top = tree.yview()[0]
-        tree.delete(*tree.get_children())
-        failed = self.session.failed
-        for cls in INSTRUMENTS:
-            label = cls.label
-            if label in failed:
-                tree.insert("", "end", iid=label, text=f"✗ {label}", values=("FAILED TO LOAD",),
-                            open=True, tags=("failed",))
-                for line in failed[label].splitlines() or [""]:
-                    tree.insert(label, "end", text="Error", values=(line,), tags=("failed",))
-                continue
-            if label not in values:
-                continue
-            tree.insert("", "end", iid=label, text=label, open=label in opened)
-            for prop, value in values[label].items():
-                if isinstance(value, list):
-                    value = ", ".join(map(str, value))
-                tree.insert(label, "end", text=prop, values=(value,))
-        tree.yview_moveto(top)  # keep the scroll position across updates
+        s, ui = self.session, self.ui
+        if not s.connected:
+            self._clear()
+        elif self._built_for is not s.scope:
+            self._build()
+        failed = "\n".join(f"✗ {label}: failed to load - {error}"
+                           for label, error in s.failed.items())
+        ui.failed.setText(failed)
+        ui.failed.setVisible(bool(failed))
+        ui.placeholder.setVisible(self.table is None)
+
+    def _build(self):
+        from pymmcore_widgets import DevicePropertyTable
+        self._clear()
+        self.table = DevicePropertyTable(enable_property_widgets=False,
+                                         mmcore=self.session.core)
+        self.ui.tableLayout.addWidget(self.table)
+        self._built_for = self.session.scope
+        self._apply_filter()
+        self.ui.placeholder.setVisible(False)
+
+    def _apply_filter(self):
+        if self.table is not None:
+            self.table.filterDevices(self.ui.filter.text().strip())
+
+    def _clear(self):
+        if self.table is not None:
+            self.ui.tableLayout.removeWidget(self.table)
+            self.table.setParent(None)
+            self.table.deleteLater()
+            self.table = None
+        self._built_for = None
+        self.ui.placeholder.setVisible(True)

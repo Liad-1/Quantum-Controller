@@ -1,28 +1,24 @@
 """
 ConnectPanel: connect to the microscope through Micro-Manager and disconnect.
-Instruments that fail to load are named in the status line (and marked in
-the Read panel); the others can still be used.
+Instruments that fail to load are named in the status line (and in the Read
+panel); the others can still be used.
+Layout: app/gui/ui/connect_panel.ui.
 """
 
-from tkinter import ttk
+from PySide6.QtWidgets import QGroupBox
 
 from app.config import MM_CONFIG
+from app.gui.qtbase import set_status
+from app.gui.ui.ui_connect_panel import Ui_ConnectPanel
 
 
-class ConnectPanel(ttk.LabelFrame):
-    def __init__(self, master, session):
-        super().__init__(master, text="Connection", padding=10)
+class ConnectPanel(QGroupBox):
+    def __init__(self, session, parent=None):
+        super().__init__(parent)
+        self.ui = Ui_ConnectPanel()
+        self.ui.setupUi(self)
         self.session = session
-
-        ttk.Label(self, text="Nikon TE2000 (COM4)").grid(row=0, column=0, sticky="w")
-        self.connect_button = ttk.Button(self, text="Connect", command=self._toggle)
-        self.connect_button.grid(row=0, column=1, padx=(6, 0), sticky="e")
-
-        self.status = ttk.Label(self, text="Not connected", style="Status.TLabel",
-                                wraplength=320, justify="left")
-        self.status.grid(row=1, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        self.columnconfigure(0, weight=1)
-
+        self.ui.connectButton.clicked.connect(self._toggle)
         session.subscribe(self._update)
         self._update()
 
@@ -59,9 +55,9 @@ class ConnectPanel(ttk.LabelFrame):
             self._set_status("Not connected")
 
     def _set_status(self, text, warn=False):
-        self.status.configure(text=text, style="Warn.TLabel" if warn else "Status.TLabel")
+        set_status(self.ui.status, text, warn)
 
     def _update(self):
         s = self.session
-        self.connect_button.configure(text="Disconnect" if s.connected else "Connect")
-        self.connect_button.state(["disabled"] if s.busy else ["!disabled"])
+        self.ui.connectButton.setText("Disconnect" if s.connected else "Connect")
+        self.ui.connectButton.setEnabled(not s.busy)

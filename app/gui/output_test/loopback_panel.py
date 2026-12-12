@@ -2,7 +2,7 @@
 LoopbackPanel: send the configured signal, record it back, show the result.
 
 The test itself is app.hardware.loopback.run_loopback; this panel runs it in
-a worker thread, draws the recording live (LiveComparison), and then shows
+a Worker thread, draws the recording live (LiveComparison), and then shows
 the final LoopbackResult (table + plot).
 
 The live view plays the recording back rather than drawing whatever has
@@ -13,15 +13,18 @@ Playback starts once PREBUFFER_S has arrived and then either
   every point is seen; the Run button skips to the end once recording is
   done), or
 * with LIVE_POINT_MS = 0, runs at the recording's own speed.
+Layout: app/gui/ui/loopback_panel.ui.
 """
 
 import queue
-import threading
 import time
-import tkinter as tk
-from tkinter import ttk, messagebox
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QButtonGroup, QGroupBox, QRadioButton
 
 from app.config import LIVE_POINT_MS
+from app.gui.qtbase import Worker, show_error
+from app.gui.ui.ui_loopback_panel import Ui_LoopbackPanel
 from app.hardware.loopback import format_table, run_loopback
 from app.plotting.compare import (GRID, VIEWS, GridPosition, LiveComparison,
                                   plot_comparison)
@@ -33,51 +36,53 @@ PREBUFFER_S = 0.3   # recording to have in hand before live playback starts
 GRID_POLL_MS = 200  # how often the idle Grid view measures ai0 / ai1
 
 
-class LoopbackPanel(ttk.LabelFrame):
-    def __init__(self, master, session, get_signal, clock_rate, figure, canvas):
+def _timer(parent, slot):
+    """A precise single-shot timer; start(ms) (re)arms it, stop() cancels it."""
+    timer = QTimer(parent)
+    timer.setSingleShot(True)
+    timer.setTimerType(Qt.TimerType.PreciseTimer)
+    timer.timeout.connect(slot)
+    return timer
+
+
+class LoopbackPanel(QGroupBox):
+    def __init__(self, session, get_signal, clock_rate, figure, canvas, parent=None):
         """
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name)
         figure, canvas : where the result is plotted
         """
-        super().__init__(master, text="Send & receive", padding=10)
+        super().__init__(parent)
+        self.ui = ui = Ui_LoopbackPanel()
+        ui.setupUi(self)
         self.session = session
         self.get_signal = get_signal
         self.clock_rate = clock_rate
         self.figure, self.canvas = figure, canvas
-        self._worker = None
-        self._outcome = None  # set by the worker: ("ok", result) or ("error", exc)
+        self._worker = None   # Worker while a test runs
         self._last = None     # (result, ao0_name, ao1_name) of the last run
         self._chunks = queue.Queue()  # recording pieces from the worker thread
         self._live = None             # LiveComparison while running
         self._grid = None             # GridPosition while the idle grid is shown
-        self._grid_job = None         # after() id of the grid measurement loop
+        self._poll_timer = _timer(self, self._poll)
+        self._grid_timer = _timer(self, self._poll_grid)
         _, x_um, y_um, _, _ = get_scan()
         self._grid_um = (x_um, y_um)  # scan grid pixel positions (µm)
 
-        ttk.Label(self, style="Status.TLabel", wraplength=320, justify="left",
-                  text="Sends the signal from Signal Configuration once on ao0/ao1 "
-                       "and records ai0/ai1.\nWiring: AO0→AI0+, AO1→AI1+, "
-                       "AGND→AI0− and AI1−."
-                  ).pack(anchor="w")
-        self.run_button = ttk.Button(self, text="Run", command=self.start)
-        self.run_button.pack(fill="x", pady=(8, 4))
-        self.view = tk.StringVar(value=GRID)
-        view_row = ttk.Frame(self)
-        view_row.pack(anchor="w")
-        ttk.Label(view_row, text="View:").pack(side="left")
-        self.view_buttons = [
-            ttk.Radiobutton(view_row, text=name, value=name, variable=self.view,
-                            command=self._show_view)
-            for name in VIEWS]
-        for button in self.view_buttons:
-            button.pack(side="left", padx=(6, 0))
-        self.results = ttk.Label(self, text="", style="Status.TLabel",
-                                 justify="left", font=("Consolas", 9))
-        self.results.pack(anchor="w", pady=(6, 0))
+        ui.runButton.clicked.connect(self.start)
+        self.view_group = QButtonGroup(self)
+        for name in VIEWS:
+            button = QRadioButton(name)
+            button.setChecked(name == GRID)
+            ui.viewChoicesLayout.addWidget(button)
+            self.view_group.addButton(button)
+        self.view_group.buttonClicked.connect(lambda _button: self._show_view())
 
         session.subscribe(self._update)
         self._show_view()
         self._update()
+
+    def view(self):
+        return self.view_group.checkedButton().text()
 
     # --- Run ------------------------------------------------------------------
     def start(self):
@@ -89,46 +94,43 @@ class LoopbackPanel(ttk.LabelFrame):
         try:
             waveform, ao0_name, ao1_name = self.get_signal()
         except ValueError as err:
-            messagebox.showerror("Invalid input", str(err))
+            show_error("Invalid input", err, self)
             return
 
         device, rate, chunks = self.session.device, self.clock_rate, queue.Queue()
 
-        def work():
-            try:
-                self._outcome = ("ok", run_loopback(device, waveform, rate, OVERSAMPLE,
-                                                    on_chunk=chunks.put))
-            except Exception as err:
-                self._outcome = ("error", err)
-
         self._names = (ao0_name, ao1_name)
-        self._outcome = None
         self._chunks = chunks
         self._stop_grid()  # the live plot owns the figure (and the inputs) now
         self._live = LiveComparison(self.figure, self.canvas, waveform, rate, OVERSAMPLE,
-                                    view=self.view.get(), grid=self._grid_um,
+                                    view=self.view(), grid=self._grid_um,
                                     sent_labels=(f"ao0 - {ao0_name}", f"ao1 - {ao1_name}"))
         self._set_view_buttons(False)  # the live plot is built for one view
-        self.results.configure(text="")
+        self.ui.results.setText("")
         self._duration = len(waveform) / rate
         self._prebuffer = min(int(PREBUFFER_S * rate * OVERSAMPLE), len(waveform) * OVERSAMPLE)
         self._t_last = None  # playback clock; None until playback starts
         self._skip = False   # set by the Run button to jump to the results
-        self._worker = threading.Thread(target=work, daemon=True)
+        # _poll reads worker.outcome once the worker has ended (no callbacks),
+        # so the last recording pieces are always drawn before the results
+        self._worker = Worker(lambda: run_loopback(device, waveform, rate, OVERSAMPLE,
+                                                   on_chunk=chunks.put))
         self._worker.start()
-        self.run_button.configure(text="Waiting for data…")
+        self.ui.runButton.setText("Waiting for data…")
         self.session.set_busy(True)
-        self.after(POLL_MS, self._poll)
+        self._poll_timer.start(POLL_MS)
 
     def wait(self):
         """Block until a running test has finished (used on shutdown)."""
         if self._worker is not None:
+            self._poll_timer.stop()
             self._worker.join()
             self._worker = None
             self._live = None
-            self.run_button.configure(text="Run")
+            self.ui.runButton.setText("Run")
             self._set_view_buttons(True)
             self.session.set_busy(False)
+        self._stop_grid()
 
     def _draw_live(self, recording_done):
         """Take the recording pieces from the worker and play the live plot
@@ -162,8 +164,8 @@ class LoopbackPanel(ttk.LabelFrame):
         text = f"Showing {live.progress:.0%} ({left:.0f} s left)"
         if recording_done:
             text += " – click to skip"
-            self.run_button.state(["!disabled"])  # the button skips now
-        self.run_button.configure(text=text)
+            self.ui.runButton.setEnabled(True)  # the button skips now
+        self.ui.runButton.setText(text)
 
     def _poll(self):
         if self._worker is None:  # finished via wait()
@@ -173,26 +175,26 @@ class LoopbackPanel(ttk.LabelFrame):
         # pieces are always in the queue when we drain it
         recording_done = not self._worker.is_alive()
         self._draw_live(recording_done)
-        failed = recording_done and self._outcome[0] == "error"
+        failed = recording_done and self._worker.outcome[0] == "error"
         playing = not failed and not self._skip and not self._live.caught_up
         if not recording_done or playing:  # still recording, or still playing back
             interval = LIVE_POINT_MS if LIVE_POINT_MS > 0 else POLL_MS
             spent_ms = (time.monotonic() - t_poll) * 1000  # drawing counts too
-            self.after(max(1, round(interval - spent_ms)), self._poll)  # Tk needs whole ms
+            self._poll_timer.start(max(1, round(interval - spent_ms)))  # whole ms
             return
+        kind, value = self._worker.outcome
         self._worker = None
         self._live = None
-        self.run_button.configure(text="Run")
+        self.ui.runButton.setText("Run")
         self._set_view_buttons(True)
         self.session.set_busy(False)
 
-        kind, value = self._outcome
         if kind == "error":
             title = "Invalid input" if isinstance(value, ValueError) else "myDAQ error"
-            messagebox.showerror(title, str(value))
+            show_error(title, value, self)
         else:
             self._last = (value, *self._names)
-            self.results.configure(text=format_table(value))
+            self.ui.results.setText(format_table(value))
         self._show_view()
 
     # --- Display --------------------------------------------------------------
@@ -201,7 +203,7 @@ class LoopbackPanel(ttk.LabelFrame):
         if self._live is not None:
             return
         self._stop_grid()
-        if self.view.get() == GRID:
+        if self.view() == GRID:
             self._grid = GridPosition(self.figure, self.canvas, *self._grid_um)
             self.canvas.draw()
             self._poll_grid()
@@ -211,7 +213,7 @@ class LoopbackPanel(ttk.LabelFrame):
             return
         result, ao0_name, ao1_name = self._last
         self.figure.clear()
-        plot_comparison(self.figure, result, view=self.view.get(),
+        plot_comparison(self.figure, result, view=self.view(),
                         sent_labels=(f"ao0 - {ao0_name}", f"ao1 - {ao1_name}"))
         self.figure.tight_layout()
         self.canvas.draw()
@@ -226,8 +228,8 @@ class LoopbackPanel(ttk.LabelFrame):
         self.canvas.draw()
 
     def _set_view_buttons(self, enabled):
-        for button in self.view_buttons:
-            button.state(["!disabled"] if enabled else ["disabled"])
+        for button in self.view_group.buttons():
+            button.setEnabled(enabled)
 
     def _sync_grid(self):
         """Measure ai0 / ai1 and put the green point there (idle Grid view)."""
@@ -246,18 +248,15 @@ class LoopbackPanel(ttk.LabelFrame):
 
     def _poll_grid(self):
         """Measure now and every GRID_POLL_MS while the idle grid is shown."""
-        self._grid_job = None
         if self._grid is None:
             return
         self._sync_grid()
-        self._grid_job = self.after(GRID_POLL_MS, self._poll_grid)
+        self._grid_timer.start(GRID_POLL_MS)
 
     def _stop_grid(self):
-        if self._grid_job is not None:
-            self.after_cancel(self._grid_job)
-            self._grid_job = None
+        self._grid_timer.stop()
         self._grid = None
 
     def _update(self):
-        self.run_button.state(["!disabled"] if self.session.ready else ["disabled"])
+        self.ui.runButton.setEnabled(self.session.ready)
         self._sync_grid()

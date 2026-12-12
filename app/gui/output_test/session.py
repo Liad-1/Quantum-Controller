@@ -1,18 +1,22 @@
 """
 DeviceSession: the one open myDAQ shared by the Output Test panels.
 
-Panels subscribe() to be told when the device is opened/closed or becomes
-busy/idle, and grey themselves out accordingly.
+Panels connect to `changed` (or call subscribe()) to be told when the device
+is opened/closed or becomes busy/idle, and grey themselves out accordingly.
 """
+
+from PySide6.QtCore import QObject, Signal
 
 from app.hardware.mydaq import open_device
 
 
-class DeviceSession:
-    def __init__(self):
+class DeviceSession(QObject):
+    changed = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.device = None  # MyDaq / SimulatedDaq, or None
         self.busy = False   # True while a long operation (e.g. loopback) runs
-        self._listeners = []
 
     @property
     def connected(self):
@@ -25,11 +29,10 @@ class DeviceSession:
 
     def subscribe(self, callback):
         """callback() is called after every change of device or busy state."""
-        self._listeners.append(callback)
+        self.changed.connect(callback)
 
     def notify(self):
-        for callback in self._listeners:
-            callback()
+        self.changed.emit()
 
     def open(self, name):
         """Open `name`; raises on failure (the session stays disconnected)."""
