@@ -4,10 +4,10 @@ Quantum Controller GUI for the myDAQ analog outputs.
 Tabs:
   * Signal Configuration - choose the signal sent to ao0 and ao1 and a test;
     the plot updates as you go.
-  * Output Test          - connect to the myDAQ, set ao0 / ao1 by hand, and
-    send the configured signal while recording it back for comparison.
   * MicroScope           - connect to the Nikon TE2000, run every
     instrument's write command and read back all properties.
+  * Analog I/O           - connect to the myDAQ, set ao0 / ao1 by hand, and
+    send the configured signal while recording it back for comparison.
 
 Typed values (amplitude, frequency, offset, time window) apply on Enter.
 The plot appears in the window (with zoom/pan toolbar).
@@ -56,11 +56,11 @@ class App(QMainWindow):
         n_samples = len(self.scans[PATTERNS[0]])
 
         # --- Tabs -------------------------------------------------------------
-        self.output_tab = OutputTestTab(get_signal=self.build_waveform, clock_rate=CLOCK_RATE,
-                                        auto_connect=auto_connect)
-        ui.tabs.addTab(self.output_tab, "Output Test")
         self.scope_tab = MicroscopeTab(auto_connect=auto_connect)
         ui.tabs.addTab(self.scope_tab, "MicroScope")
+        self.output_tab = OutputTestTab(get_signal=self.build_waveform, clock_rate=CLOCK_RATE,
+                                        auto_connect=auto_connect)
+        ui.tabs.addTab(self.output_tab, "Analog I/O")
 
         # --- Signal Configuration: controls -----------------------------------
         ui.scanInfo.setText(f"Scan: {self.n_fast} x {self.n_slow} px, "

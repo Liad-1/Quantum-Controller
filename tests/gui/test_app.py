@@ -30,7 +30,7 @@ def _radio(group, value):
 def test_window_builds_with_three_tabs(window):
     tabs = window.ui.tabs
     assert [tabs.tabText(i) for i in range(tabs.count())] == [
-        "Signal Configuration", "Output Test", "MicroScope"]
+        "Signal Configuration", "MicroScope", "Analog I/O"]
 
 
 def test_starts_locked_on_scan_signals_and_plots(window):

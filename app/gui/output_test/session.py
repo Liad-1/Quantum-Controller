@@ -1,5 +1,5 @@
 """
-DeviceSession: the one open myDAQ shared by the Output Test panels.
+DeviceSession: the one open myDAQ shared by the Analog I/O panels.
 
 Panels connect to `changed` (or call subscribe()) to be told when the device
 is opened/closed or becomes busy/idle, and grey themselves out accordingly.

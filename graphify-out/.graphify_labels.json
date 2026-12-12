@@ -1,13 +1,9 @@
 {
-  "1": "Loopback Analysis & Raster",
-  "3": "Recording Alignment & Session",
   "6": "Digital Input Test Rig",
   "8": "Sent-vs-Received View Plan",
-  "10": "Pytest Hardware Selection",
   "12": "Word Doc Generator",
   "13": "Graphify Usage Rules",
   "14": "Hardware Package",
-  "15": "GUI Package",
   "16": "Plotting Package",
   "17": "Waveforms Package"
 }

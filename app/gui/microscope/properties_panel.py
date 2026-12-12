@@ -10,6 +10,7 @@ Layout: app/gui/ui/properties_panel.ui.
 
 from app.gui.microscope.base import ScopePanel
 from app.gui.ui.ui_properties_panel import Ui_PropertiesPanel
+from pymmcore_widgets.device_properties import DevicePropertyTable
 
 
 class PropertiesPanel(ScopePanel):
@@ -44,10 +45,8 @@ class PropertiesPanel(ScopePanel):
         ui.placeholder.setVisible(self.table is None)
 
     def _build(self):
-        from pymmcore_widgets import DevicePropertyTable
         self._clear()
-        self.table = DevicePropertyTable(enable_property_widgets=False,
-                                         mmcore=self.session.core)
+        self.table = DevicePropertyTable(enable_property_widgets=False, mmcore=self.session.core)
         self.ui.tableLayout.addWidget(self.table)
         self._built_for = self.session.scope
         self._apply_filter()

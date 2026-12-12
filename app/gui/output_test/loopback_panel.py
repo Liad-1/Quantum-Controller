@@ -12,7 +12,8 @@ Playback starts once PREBUFFER_S has arrived and then either
 * shows one output sample every LIVE_POINT_MS (config.py, slow motion, so
   every point is seen; the Run button skips to the end once recording is
   done), or
-* with LIVE_POINT_MS = 0, runs at the recording's own speed.
+* with LIVE_POINT_MS = 0, runs at the recording's own speed (the Grid view
+  every GRID_LIVE_MS, the other views every POLL_MS).
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
@@ -32,6 +33,8 @@ from app.waveforms.raster import get_scan
 
 OVERSAMPLE = 10  # AI samples recorded per AO sample
 POLL_MS = 100    # how often the GUI draws new data / checks for the end
+GRID_LIVE_MS = 16   # real-time Grid playback: one frame per 60 Hz screen refresh
+                    # (it only blits the point, ~4 ms; other views redraw fully)
 PREBUFFER_S = 0.3   # recording to have in hand before live playback starts
 GRID_POLL_MS = 200  # how often the idle Grid view measures ai0 / ai1
 
@@ -178,7 +181,12 @@ class LoopbackPanel(QGroupBox):
         failed = recording_done and self._worker.outcome[0] == "error"
         playing = not failed and not self._skip and not self._live.caught_up
         if not recording_done or playing:  # still recording, or still playing back
-            interval = LIVE_POINT_MS if LIVE_POINT_MS > 0 else POLL_MS
+            if LIVE_POINT_MS > 0:
+                interval = LIVE_POINT_MS
+            elif self._live.grid_view is not None:
+                interval = GRID_LIVE_MS
+            else:
+                interval = POLL_MS
             spent_ms = (time.monotonic() - t_poll) * 1000  # drawing counts too
             self._poll_timer.start(max(1, round(interval - spent_ms)))  # whole ms
             return

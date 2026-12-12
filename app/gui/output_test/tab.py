@@ -1,5 +1,5 @@
 """
-Output Test tab: lays out the device, DC and loopback panels around one
+Analog I/O tab: lays out the device, DC and loopback panels around one
 shared DeviceSession, with the plot on the right.
 Layout: app/gui/ui/output_test_tab.ui.
 """

@@ -1,5 +1,5 @@
 """
-The Output Test tab on the simulated myDAQ: connect, manual DC, loopback run.
+The Analog I/O tab on the simulated myDAQ: connect, manual DC, loopback run.
 """
 
 import numpy as np
