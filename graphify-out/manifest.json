@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "requirements.txt": {
-    "mtime": 1796914609.9956112,
-    "seen": 1796914693.8794196,
-    "ast_hash": "a566362fafc91e05e4f295f98b825704",
+    "mtime": 1796920260.3794103,
+    "seen": 1797342474.533604,
+    "ast_hash": "caa9ae2b4da1d13af2048b1861ff8d49",
     "semantic_hash": ""
   },
   "app/gui/microscope/__init__.py": {
@@ -257,28 +257,46 @@
     "ast_hash": "feb5f600575e739ba6667ffdc89d6cff",
     "semantic_hash": ""
   },
-  "tests/Daq-Testing/sine_ao0.py": {
-    "mtime": 1796911153.640717,
-    "seen": 1796915636.9629526,
-    "ast_hash": "6213dde176f5c7b902955ef7eba2ee82",
-    "semantic_hash": ""
-  },
-  "tests/MicroScope-Testing/instruments.py": {
-    "mtime": 1796915500.4868023,
-    "seen": 1796915636.9629533,
-    "ast_hash": "4692a324629cd87dfcd5f62ea3a2c164",
-    "semantic_hash": ""
-  },
-  "tests/MicroScope-Testing/mm_list_props.py": {
-    "mtime": 1796915500.614543,
-    "seen": 1796915636.962954,
-    "ast_hash": "1d4e327cfd8f287dedecf54338835275",
-    "semantic_hash": ""
-  },
   "TODO.md": {
     "mtime": 1796914783.060509,
     "seen": 1796915636.9629626,
     "ast_hash": "0b8ac4e2159ed5598c2842d5c3942e89",
+    "semantic_hash": ""
+  },
+  ".github/workflows/tests.yml": {
+    "mtime": 1796921079.159368,
+    "seen": 1797342474.533559,
+    "ast_hash": "872a6078ad1f1d8fb30e7027d4546819",
+    "semantic_hash": ""
+  },
+  "tests/manual/Daq-Testing/sine_ao0.py": {
+    "mtime": 1796911153.640717,
+    "seen": 1797342474.533597,
+    "ast_hash": "6213dde176f5c7b902955ef7eba2ee82",
+    "semantic_hash": ""
+  },
+  "tests/manual/MicroScope-Testing/instruments.py": {
+    "mtime": 1796915500.4868023,
+    "seen": 1797342474.533598,
+    "ast_hash": "4692a324629cd87dfcd5f62ea3a2c164",
+    "semantic_hash": ""
+  },
+  "tests/manual/MicroScope-Testing/mm_list_props.py": {
+    "mtime": 1796915500.614543,
+    "seen": 1797342474.5335987,
+    "ast_hash": "1d4e327cfd8f287dedecf54338835275",
+    "semantic_hash": ""
+  },
+  "tests/manual/TimeTagger/live_counts.py": {
+    "mtime": 1797346424.023035,
+    "seen": 1797346428.3120437,
+    "ast_hash": "f650a15b86c3bf847ec4455c9358bd74",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796920856.3589852,
+    "seen": 1797342474.533601,
+    "ast_hash": "041cdc247a37130e8308ee45265b66dd",
     "semantic_hash": ""
   }
 }
