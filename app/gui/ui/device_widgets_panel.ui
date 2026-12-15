@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DeviceWidgetsPanel</class>
+ <widget class="QGroupBox" name="DeviceWidgetsPanel">
+  <property name="title">
+   <string>Devices</string>
+  </property>
+  <layout class="QVBoxLayout" name="panelLayout">
+   <item>
+    <layout class="QGridLayout" name="rows"/>
+   </item>
+   <item>
+    <widget class="QLabel" name="note">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

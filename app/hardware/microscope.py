@@ -440,10 +440,15 @@ class Microscope:
         self.core.unloadAllDevices()
 
 
-def open_microscope(config=MM_CONFIG, mm_path=MM_PATH) -> Microscope:
+def open_microscope(config=MM_CONFIG, mm_path=MM_PATH,
+                    core: CMMCorePlus | None = None) -> Microscope:
     """Load the config device by device. Raises only if Micro-Manager or the
-    config file is missing; devices that fail are listed in .failed."""
-    core = new_core(find_mm(mm_path))
+    config file is missing; devices that fail are listed in .failed.
+
+    core: load into this core (it should have no devices loaded) instead of a
+    new one, e.g. the GUI's, which its widgets are already connected to."""
+    if core is None:
+        core = new_core(find_mm(mm_path))
     try:
         return Microscope(core, load_config(core, config))
     except Exception:

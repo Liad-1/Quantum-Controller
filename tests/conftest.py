@@ -14,6 +14,8 @@ only ONE can be selected, and an unselected folder is never collected.
 
 from pathlib import Path
 
+import pytest
+
 HARDWARE_DIR = Path(__file__).parent / "hardware"
 WIRING = {
     "analog":  "AO0->AI0+, AO1->AI1+, AGND->AI0-/AI1-, NO DIO wiring",
@@ -40,7 +42,6 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "sweep: digital threshold sweep (skipped with --quick)")
     chosen = _selected(config)
     if len(chosen) > 1:
-        import pytest
         raise pytest.UsageError(
             f"Hardware folders {sorted(chosen)} need different wiring and must not "
             "run together. Run one at a time.")
@@ -77,7 +78,6 @@ def pytest_ignore_collect(collection_path, config):
 def pytest_collection_modifyitems(config, items):
     if not config.getoption("quick"):
         return
-    import pytest
     skip = pytest.mark.skip(reason="skipped with --quick")
     for item in items:
         if "slow" in item.keywords or "sweep" in item.keywords:

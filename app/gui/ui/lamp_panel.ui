@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>LampPanel</class>
+ <widget class="QGroupBox" name="LampPanel">
+  <property name="title">
+   <string>Lamp</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0">
+    <widget class="QPushButton" name="onButton">
+     <property name="text"><string>On</string></property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QPushButton" name="offButton">
+     <property name="text"><string>Off</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QLabel" name="voltageLabel">
+     <property name="text"><string>Voltage</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QLineEdit" name="voltage">
+     <property name="maximumWidth"><number>70</number></property>
+    </widget>
+   </item>
+   <item row="1" column="2">
+    <widget class="QLabel" name="voltageRange">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="text"><string>V</string></property>
+    </widget>
+   </item>
+   <item row="1" column="3">
+    <widget class="QPushButton" name="voltageSet">
+     <property name="text"><string>Set</string></property>
+    </widget>
+   </item>
+   <item row="2" column="0">
+    <widget class="QLabel" name="controlLabel">
+     <property name="text"><string>Control</string></property>
+    </widget>
+   </item>
+   <item row="2" column="1" colspan="2">
+    <widget class="QComboBox" name="control"/>
+   </item>
+   <item row="2" column="3">
+    <widget class="QPushButton" name="controlSet">
+     <property name="text"><string>Set</string></property>
+    </widget>
+   </item>
+   <item row="3" column="0" colspan="4">
+    <widget class="QLabel" name="now">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

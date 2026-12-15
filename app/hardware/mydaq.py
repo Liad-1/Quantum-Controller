@@ -14,14 +14,18 @@ hardware tests in tests/hardware/analog.
 
 Arrays are always (samples, 2): column 0 = ao0 / ai0, column 1 = ao1 / ai1.
 
-nidaqmx is imported lazily, so the app still starts on a machine without
-the NI driver; only the simulated device is offered then.
+Without the NI driver only the simulated device is offered (nidaqmx itself
+must be installed).
 """
 
 import contextlib
 import time
 
+import nidaqmx
 import numpy as np
+from nidaqmx.constants import AcquisitionType, TerminalConfiguration
+from nidaqmx.errors import DaqError
+from nidaqmx.system import System
 
 SIMULATED = "Simulated"
 
@@ -145,9 +149,8 @@ class _Aligner:
 def list_devices():
     """Connected NI device names, plus SIMULATED (always last)."""
     try:
-        from nidaqmx.system import System
         names = list(System.local().devices.device_names)
-    except Exception:  # nidaqmx not installed, or the NI driver is missing
+    except Exception:  # the NI driver is missing
         names = []
     return names + [SIMULATED]
 
@@ -231,8 +234,6 @@ class MyDaq:
     """ao0/ao1 and ai0/ai1 of a real myDAQ."""
 
     def __init__(self, name, reset=True):
-        from nidaqmx.system import System
-
         self.name = name
         self.last_output = (0.0, 0.0)
         self._task = None  # the DC output task; closed while a waveform plays
@@ -242,7 +243,6 @@ class MyDaq:
 
     # --- DC output ------------------------------------------------------------
     def _open_dc_task(self):
-        import nidaqmx
         task = nidaqmx.Task("quantum_controller_ao")
         try:
             task.ao_channels.add_ao_voltage_chan(
@@ -257,7 +257,6 @@ class MyDaq:
     def _close_dc_task(self):
         if self._task is None:
             return
-        from nidaqmx.errors import DaqError
         try:
             self._task.write([0.0, 0.0])
         except DaqError:
@@ -278,8 +277,6 @@ class MyDaq:
 
     # --- Input ----------------------------------------------------------------
     def _ai_task(self, samples, rate, range_v):
-        import nidaqmx
-        from nidaqmx.constants import AcquisitionType, TerminalConfiguration
         task = nidaqmx.Task("quantum_controller_ai")
         try:
             task.ai_channels.add_ai_voltage_chan(
@@ -306,8 +303,6 @@ class MyDaq:
 
     # --- Waveform output ------------------------------------------------------
     def _ao_wave_task(self, waveform, rate, continuous):
-        import nidaqmx
-        from nidaqmx.constants import AcquisitionType
         task = nidaqmx.Task("quantum_controller_ao_wave")
         try:
             task.ao_channels.add_ao_voltage_chan(
@@ -323,7 +318,6 @@ class MyDaq:
 
     @staticmethod
     def _stop_close(*tasks):
-        from nidaqmx.errors import DaqError
         for task in tasks:
             if task is None:
                 continue

@@ -15,11 +15,11 @@ SCAN_PATTERN     = 'raster'      # 'raster' (every line same direction) or
                                  # 'serpentine' (alternate direction each line)
 SCAN_TYPE        = 'matrix'      # 'matrix' (2D) or 'vector' (1D line)
 CLOCK_RATE       = 400           # samples per second output by the myDAQ
-LIVE_POINT_MS    = 1            # Output Test live view: show each output sample
+LIVE_POINT_MS    = 0            # Analog I/O live view: show each output sample
                                  # this long (slow motion, so every point is seen);
                                  # decimals allowed; below ~17 ms (60 Hz screen) points
                                  # pass faster than the screen shows; 0 = real time
-MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in the Output Test tab
+MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in the Analog I/O tab
 
 # ---------------------------------------------------------------------------
 # Microscope (Nikon TE2000 on COM4, through Micro-Manager) - MicroScope tab

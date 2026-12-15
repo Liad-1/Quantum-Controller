@@ -1,0 +1,89 @@
+"""
+The MicroScope tab without a microscope: layout, greyed-out panels, and the
+session's background calls (Worker).
+"""
+
+import threading
+
+import pytest
+
+from app.gui.app import make_application
+from app.gui.microscope import MicroscopeTab
+from app.gui.microscope.session import ScopeSession
+
+
+@pytest.fixture
+def tab(qtbot):
+    make_application()
+    t = MicroscopeTab(auto_connect=False)
+    qtbot.addWidget(t)
+    t.show()
+    return t
+
+
+def test_tab_builds_disconnected(tab):
+    assert not tab.session.connected
+    assert tab.connect_panel.ui.connectButton.text() == "Connect"
+    assert tab.connect_panel.ui.connectButton.isEnabled()
+
+
+def test_write_panels_disabled_while_disconnected(tab):
+    from app.gui.microscope.focus_panel import FocusPanel
+    from app.gui.microscope.lamp_panel import LampPanel
+    from app.gui.microscope.properties_panel import PropertiesPanel
+    focus = tab.findChild(FocusPanel)
+    lamp = tab.findChild(LampPanel)
+    props = tab.findChild(PropertiesPanel)
+    assert not focus.ui.moveButton.isEnabled()
+    assert not lamp.ui.onButton.isEnabled()
+    assert lamp.ui.now.text() == "Not connected."
+    assert props.table is None and not props.ui.readButton.isEnabled()
+
+
+def test_connect_failure_is_reported(tab, qtbot, monkeypatch):
+    import app.gui.microscope.session as session_mod
+
+    def no_mm(_path):
+        raise FileNotFoundError("Micro-Manager install not found")
+    monkeypatch.setattr(session_mod, "find_mm", no_mm)
+    tab.connect_panel.connect()
+    status = tab.connect_panel.ui.status
+    assert "Could not connect" in status.text()
+    assert status.property("status") == "warn"
+
+
+def test_session_run_calls_back_on_the_gui_thread(qtbot):
+    make_application()
+    session = ScopeSession()
+    gui_thread = threading.get_ident()
+    seen = []
+    assert session.run(lambda: 42, lambda result: seen.append((result, threading.get_ident())))
+    assert session.busy
+    assert not session.run(lambda: 0), "a second call is refused while busy"
+    qtbot.waitUntil(lambda: not session.busy, timeout=2_000)
+    assert seen == [(42, gui_thread)]
+
+
+def test_session_run_reports_errors(qtbot):
+    make_application()
+    session = ScopeSession()
+    errors = []
+
+    def boom():
+        raise RuntimeError("device stuck")
+    session.run(boom, on_error=errors.append)
+    qtbot.waitUntil(lambda: not session.busy, timeout=2_000)
+    assert [str(e) for e in errors] == ["device stuck"]
+
+
+def test_session_wait_abandons_the_callback(qtbot):
+    make_application()
+    session = ScopeSession()
+    release = threading.Event()
+    seen = []
+    session.run(lambda: release.wait(5), seen.append)
+    release.set()
+    session.wait()
+    assert not session.busy
+    qtbot.wait(50)  # let the queued finished signal arrive
+    assert seen == [], "a call waited for on shutdown does not call back"

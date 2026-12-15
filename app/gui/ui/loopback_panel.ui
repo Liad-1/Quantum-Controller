@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>LoopbackPanel</class>
+ <widget class="QGroupBox" name="LoopbackPanel">
+  <property name="title">
+   <string>Send &amp;&amp; receive</string>
+  </property>
+  <layout class="QVBoxLayout" name="panelLayout">
+   <item>
+    <widget class="QLabel" name="help">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="text">
+      <string>Sends the signal from Signal Configuration once on ao0/ao1 and records ai0/ai1.
+Wiring: AO0→AI0+, AO1→AI1+, AGND→AI0− and AI1−.</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPushButton" name="runButton">
+     <property name="text"><string>Run</string></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="viewRow">
+     <item>
+      <widget class="QLabel" name="viewLabel">
+       <property name="text"><string>View:</string></property>
+      </widget>
+     </item>
+     <item>
+      <layout class="QHBoxLayout" name="viewChoicesLayout"/>
+     </item>
+     <item>
+      <spacer name="viewSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="results">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="font">
+      <font><family>Consolas</family><pointsize>9</pointsize></font>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
