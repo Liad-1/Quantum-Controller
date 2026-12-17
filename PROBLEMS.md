@@ -82,9 +82,22 @@ removed from this list.
 - **Fix:** disconnect a device that no longer responds, as `DeviceSession.check` does
   for the myDAQ.
 
+### 8. Most of the program logs nothing
+
+- **Where:** the whole app; `start_log` in [settings.py](app/settings.py),
+  `show_error` in [qtbase.py](app/gui/qtbase.py)
+- **Status:** from code
+- **Problem:** there is no real logging. Without a console, printed text and uncaught
+  errors go to a log file; with a console, no file is written. Errors shown in a
+  dialog or a status line are not logged, and neither are connecting, scans, moves or
+  settings changes. After a problem in the lab there is little to trace it with.
+- **Fix:** use Python's `logging` throughout the program, always writing to the log
+  file, with times and levels. Log every error (also those shown to the user or
+  ignored), device connections, and the start, end and settings of each scan.
+
 ## Testing
 
-### 8. Much of the core logic has no direct tests
+### 9. Much of the core logic has no direct tests
 
 All of this can be tested without hardware:
 
@@ -97,14 +110,14 @@ All of this can be tested without hardware:
 - `load_config` and the lamp limit checks
   ([microscope.py](app/hardware/microscope.py))
 
-### 9. No automated test covers the real microscope
+### 10. No automated test covers the real microscope
 
 CI runs hardware tests for the myDAQ only, so it does not check that the bundled
 [Micro-Manager drivers](drivers/micromanager/README.md) work with the microscope.
 
 ## Smaller issues
 
-### 10. Scan settings are not checked when running from source
+### 11. Scan settings are not checked when running from source
 
 - **Where:** [config.py](app/config.py)
 - **Status:** reproduced
@@ -115,7 +128,7 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   - A zero or negative `STEP_SIZE` also crashes it.
 - **Fix:** check `config.py` with the rules already in [settings.py](app/settings.py).
 
-### 11. A line scan is shown as a full 2D grid
+### 12. A line scan is shown as a full 2D grid
 
 - **Where:** `generate_raster_waveform` in [raster.py](app/waveforms/raster.py)
 - **Status:** reproduced
@@ -124,7 +137,7 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   the manual controls allow moves across all of it.
 - **Fix:** return a single coordinate for the slow axis.
 
-### 12. The µm scale fits only one objective
+### 13. The µm scale fits only one objective
 
 - **Where:** `SCALE` in [config.py](app/config.py)
 - **Status:** from code
@@ -133,7 +146,7 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   wrong, without a warning.
 - **Fix:** keep one calibration per objective, or at least show which one is in use.
 
-### 13. `nan` as the time window is not refused
+### 14. `nan` as the time window is not refused
 
 - **Where:** `run` in [signal_tab.py](app/gui/signal_tab.py) (only with `--debug`)
 - **Status:** reproduced
@@ -141,16 +154,11 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   window draws the time axis backwards.
 - **Fix:** accept only positive numbers.
 
-### 14. `requirements.txt` mixes app, test and graphify packages
+### 15. `requirements.txt` mixes app, test and graphify packages
 
 The lab PC therefore installs far more than it needs. Test and development
 packages could have their own files, next to
 [requirements-app.txt](requirements-app.txt).
-
-### 15. The README names the wrong branch
-
-The first line of [README.md](README.md) says commits go to `main`; the branch is
-`master`.
 
 ## Missing features
 

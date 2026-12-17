@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "app/hardware/mydaq.py": {
-    "mtime": 1797544022.0,
-    "seen": 1797544069.1861455,
-    "ast_hash": "e4db524c3ec3e3fa62d49227fac8bcee",
+    "mtime": 1797544188.0,
+    "seen": 1797545665.0928702,
+    "ast_hash": "cd9af37ca7a797cd862590b9fa69debe",
     "semantic_hash": ""
   },
   "app/plotting/__init__.py": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "app/gui/qtbase.py": {
-    "mtime": 1797540980.0,
-    "seen": 1797541095.7488372,
-    "ast_hash": "aaa404c8a6bfcc2a5d8fd2c98270828a",
+    "mtime": 1797545622.0,
+    "seen": 1797545665.0927987,
+    "ast_hash": "1287e8414ea0e5fa37f628198161be9f",
     "semantic_hash": ""
   },
   "app/gui/ui/__init__.py": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797543546.0,
-    "seen": 1797543576.9669127,
-    "ast_hash": "5ad8136b96ee92f37c766e1e81451a4b",
+    "mtime": 1797544784.0,
+    "seen": 1797545665.0929627,
+    "ast_hash": "4542026cebecdd6e15c03eda35ceffee",
     "semantic_hash": ""
   },
   "tests/manual/TimeTagger/live_counts.py": {
@@ -384,21 +384,21 @@
     "semantic_hash": ""
   },
   "app/gui/imaging/dc_panel.py": {
-    "mtime": 1797543864.0,
-    "seen": 1797543905.425393,
-    "ast_hash": "e19761f3212f70b33f4e47b1450413ff",
+    "mtime": 1797544188.0,
+    "seen": 1797545665.092762,
+    "ast_hash": "85f4445c3e582d5d67d51b954ef4befc",
     "semantic_hash": ""
   },
   "app/gui/imaging/loopback_panel.py": {
-    "mtime": 1797544022.0,
-    "seen": 1797544069.186061,
-    "ast_hash": "24bd6cf3656db813759973bc07c32116",
+    "mtime": 1797545850.0,
+    "seen": 1797545888.6196334,
+    "ast_hash": "e6f774a62e49fa8352900b2769f3e03f",
     "semantic_hash": ""
   },
   "app/gui/imaging/page.py": {
-    "mtime": 1797544022.0,
-    "seen": 1797544069.186063,
-    "ast_hash": "c2a65ac71146283f61ffe2c606fb55fc",
+    "mtime": 1797544188.0,
+    "seen": 1797545665.0927672,
+    "ast_hash": "922ee427492c6e381164b131b853172a",
     "semantic_hash": ""
   },
   "app/gui/mydaq/__init__.py": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "app/gui/mydaq/device_panel.py": {
-    "mtime": 1797498532.0,
-    "seen": 1797498558.8242235,
-    "ast_hash": "bd243be2dd992e2a4ddbc45641808e01",
+    "mtime": 1797544188.0,
+    "seen": 1797545665.0927918,
+    "ast_hash": "bf6d1d4873d740050359d86e1830f7e1",
     "semantic_hash": ""
   },
   "app/gui/mydaq/page.py": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "app/gui/mydaq/session.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2935462,
-    "ast_hash": "b701fd1a6791a32d0a7ba26f4893a72a",
+    "mtime": 1797544188.0,
+    "seen": 1797545665.0927966,
+    "ast_hash": "d8d899d7ca22d3fc0fcd360134629d73",
     "semantic_hash": ""
   },
   "app/gui/selector_tab.py": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "PROBLEMS.md": {
-    "mtime": 1797544022.0,
-    "seen": 1797544069.1862195,
-    "ast_hash": "c1ecb0076c32475f97ee74ebb1d49ee6",
+    "mtime": 1797545094.0,
+    "seen": 1797545665.092961,
+    "ast_hash": "0d3337d2d0930c6617a02af8894db975",
     "semantic_hash": ""
   },
   "tests/test_stop.py": {

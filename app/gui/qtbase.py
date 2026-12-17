@@ -12,6 +12,7 @@ Shared Qt helpers for the GUI.
 
 import threading
 from contextlib import contextmanager
+from typing import Any
 
 import matplotlib
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
@@ -67,7 +68,7 @@ class Worker:
         self._relay = relay
         self._started = False
         self._done = threading.Event()  # set once the job (and its delivery) is done
-        self.outcome = None
+        self.outcome: tuple[str, Any] = ("pending", None)  # until the job has ended
 
     def start(self):
         self._started = True

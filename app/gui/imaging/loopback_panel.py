@@ -140,10 +140,9 @@ class LoopbackPanel(QGroupBox):
             self.session.set_busy(False)
         self._stop_grid()
 
-    def _draw_live(self, recording_done):
+    def _draw_live(self, live, recording_done):
         """Take the recording pieces from the worker and play the live plot
         forward: one output sample (slow motion) or the time since the last call."""
-        live = self._live
         while True:
             try:
                 live.add(self._chunks.get_nowait())
@@ -177,17 +176,18 @@ class LoopbackPanel(QGroupBox):
         self.ui.runButton.setText(text)
 
     def _poll(self):
-        if self._worker is None:  # finished via wait()
+        live = self._live
+        if self._worker is None or live is None:  # finished via wait()
             return
         t_poll = time.monotonic()
         # Check the worker before draining, so a finished worker's last
         # pieces are always in the queue when we drain it
         recording_done = not self._worker.is_alive()
-        self._draw_live(recording_done)
+        self._draw_live(live, recording_done)
         failed = recording_done and self._worker.outcome[0] == "error"
         # Stop pressed just as the signal ended: don't play the rest back
         skip = self._skip or self._stop.is_set()
-        playing = not failed and not skip and not self._live.caught_up
+        playing = not failed and not skip and not live.caught_up
         if not recording_done or playing:  # still recording, or still playing back
             if LIVE_POINT_MS > 0:
                 interval = LIVE_POINT_MS
