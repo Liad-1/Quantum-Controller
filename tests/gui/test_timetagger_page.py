@@ -1,0 +1,179 @@
+"""
+The Time Tagger page on the simulated tagger, and the real driver's calls on a
+fake Swabian library.
+"""
+
+import sys
+import threading
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import numpy as np
+import pytest
+from PySide6.QtCore import Qt
+
+import app.gui.timetagger.session as session_mod
+from app.gui.app import make_application
+from app.gui.timetagger import TimeTaggerPage
+from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
+
+
+@pytest.fixture
+def page(qtbot):
+    make_application()
+    p = TimeTaggerPage(auto_connect=False, simulated=True)
+    qtbot.addWidget(p)
+    p.show()
+    yield p
+    p.shutdown()
+
+
+def connect(page, qtbot):
+    page.connect_panel.connect()
+    qtbot.waitUntil(lambda: page.session.connected and not page.session.busy, timeout=2_000)
+
+
+def test_connect_and_disconnect(page, qtbot):
+    assert not page.settings_panel.isEnabled()
+    assert not page.counts_panel.ui.startButton.isEnabled()
+    connect(page, qtbot)
+    assert page.settings_panel.isEnabled()
+    assert page.counts_panel.ui.channel.count() == 8
+    assert "no hardware" in page.connect_panel.ui.status.text()
+    page.connect_panel.disconnect()
+    assert not page.session.connected
+    assert not page.settings_panel.isEnabled()
+
+
+def test_settings_are_per_channel(page, qtbot, errors):
+    connect(page, qtbot)
+    ui, device = page.settings_panel.ui, page.session.device
+    ui.trigger.setText("1.25")
+    qtbot.keyClick(ui.trigger, Qt.Key.Key_Return)
+    ui.testSignal.click()
+    assert device.trigger_level(1) == 1.25 and device.test_signal(1)
+
+    ui.channel.setCurrentIndex(1)
+    ui.channel.activated.emit(1)
+    assert ui.trigger.text() == "0.5" and not ui.testSignal.isChecked()
+    assert not errors
+
+    ui.trigger.setText("99")
+    qtbot.keyClick(ui.trigger, Qt.Key.Key_Return)
+    assert errors[-1][0] == "Invalid input"
+    assert ui.trigger.text() == "0.5", "shows the level still in use"
+
+
+def test_live_counts(page, qtbot, errors):
+    connect(page, qtbot)
+    counts = page.counts_panel
+    qtbot.mouseClick(counts.ui.startButton, Qt.MouseButton.LeftButton)
+    assert counts.running and not counts.ui.inputs.isEnabled()
+    qtbot.waitUntil(lambda: len(counts.line.get_ydata()) == 1000
+                    and counts.line.get_ydata().max() > 0, timeout=3_000)
+    page.connect_panel.disconnect()
+    assert not counts.running, "disconnecting stops the count"
+    assert not errors
+
+
+@pytest.mark.parametrize("binwidth, window", [("abc", "10"), ("0", "10"), ("10", "nan"),
+                                              ("0.0001", "10")])
+def test_bad_count_settings_are_refused(page, qtbot, errors, binwidth, window):
+    connect(page, qtbot)
+    page.counts_panel.ui.binwidth.setText(binwidth)
+    page.counts_panel.ui.window.setText(window)
+    page.counts_panel.start()
+    assert errors[-1][0] == "Invalid input"
+    assert not page.counts_panel.running
+
+
+def test_count_error_is_shown_once(page, qtbot, errors, monkeypatch):
+    connect(page, qtbot)
+    page.counts_panel.start()
+
+    def unplugged():
+        raise RuntimeError("unplugged")
+    monkeypatch.setattr(page.session.device, "counts", unplugged)
+    qtbot.wait(350)
+    assert [text for _, text in errors] == ["unplugged"]
+    assert not page.counts_panel.running
+
+
+def test_missing_library_is_explained(page, qtbot, monkeypatch):
+    monkeypatch.setitem(sys.modules, "Swabian", None)  # makes the import fail
+    page.connect_panel.auto_connect()
+    qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
+    assert "not installed" in page.connect_panel.ui.status.text()
+    assert not page.session.connected
+    assert page.connect_panel.ui.connectButton.isEnabled()
+
+
+def test_no_simulated_tagger_in_normal_mode(qtbot, monkeypatch):
+    make_application()
+    page = TimeTaggerPage(auto_connect=False)
+    qtbot.addWidget(page)
+    ui = page.connect_panel.ui
+    assert ui.device.count() == 0 and not ui.connectButton.isEnabled()
+    monkeypatch.setattr(session_mod, "list_taggers", lambda: [])
+    page.connect_panel.refresh()
+    qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
+    assert ui.device.count() == 0 and not ui.connectButton.isEnabled()
+    assert "imulated" not in ui.status.text()
+    assert ui.refreshButton.isEnabled()
+
+
+def test_auto_connect_opens_a_found_tagger_only(page, qtbot, monkeypatch):
+    opened = []
+
+    def fake_open(serial):
+        opened.append(serial)
+        return SimulatedTagger()
+    monkeypatch.setattr(session_mod, "open_tagger", fake_open)
+    monkeypatch.setattr(session_mod, "list_taggers", lambda: [])
+    page.connect_panel.auto_connect()
+    qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
+    assert opened == []
+    monkeypatch.setattr(session_mod, "list_taggers", lambda: ["1234"])
+    page.connect_panel.auto_connect()
+    qtbot.waitUntil(lambda: page.session.connected, timeout=2_000)
+    assert opened == ["1234"]
+
+
+def test_shutdown_while_connecting_frees_the_tagger(page, monkeypatch):
+    release, device = threading.Event(), MagicMock()
+
+    def slow_open(_serial):
+        release.wait(5)
+        return device
+    monkeypatch.setattr(session_mod, "open_tagger", slow_open)
+    page.connect_panel.connect()
+    release.set()
+    page.shutdown()
+    device.close.assert_called_once()
+    assert not page.session.connected
+
+
+def test_real_driver_calls(monkeypatch):
+    lib = MagicMock()
+    tagger = lib.createTimeTagger.return_value
+    tagger.getChannelList.return_value = [1, 2, -1, -2]
+    tagger.getDACRange.return_value = (-2.5, 2.5)
+    counter = lib.Counter.return_value
+    counter.getIndex.return_value = np.array([0, 10e9, 20e9])
+    counter.getData.return_value = np.array([[0, 5, 10]])
+    monkeypatch.setitem(sys.modules, "Swabian", SimpleNamespace(TimeTagger=lib))
+
+    device = TimeTaggerDevice("1234")
+    assert device.channels == [1, 2]
+    with pytest.raises(ValueError):
+        device.set_trigger_level(1, 3)
+    device.set_test_signal(2, True)
+    device.start_counts(1, binwidth_ms=10, window_s=0.03)
+    lib.Counter.assert_called_once_with(tagger, channels=[1], binwidth=10_000_000_000, n_values=3)
+    t, rate = device.counts()
+    assert t == pytest.approx([-0.02, -0.01, 0]) and rate == pytest.approx([0, 500, 1000])
+
+    device.close()
+    counter.stop.assert_called_once()
+    tagger.setTestSignal.assert_called_with(2, False)
+    lib.freeTimeTagger.assert_called_once_with(tagger)

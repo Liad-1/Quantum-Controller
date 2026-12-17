@@ -1,6 +1,6 @@
 """
 Nikon TE2000 microscope (COM4) through Micro-Manager, shared by the GUI's
-MicroScope tab and the scripts in tests/MicroScope-Testing.
+Microscope page and the scripts in tests/MicroScope-Testing.
 
     scope = open_microscope()                  # loads LabMicroScope.cfg
     scope.failed                               # {label: error} for devices that did not load

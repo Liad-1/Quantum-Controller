@@ -1,5 +1,5 @@
 """
-The MicroScope tab without a microscope: layout, greyed-out panels, and the
+The Microscope page without a microscope: layout, greyed-out panels, and the
 session's background calls (Worker).
 """
 

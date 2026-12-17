@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SelectorTab</class>
+ <widget class="QWidget" name="SelectorTab">
+  <layout class="QVBoxLayout" name="tabLayout" stretch="0,1">
+   <item>
+    <layout class="QHBoxLayout" name="selectorRow">
+     <property name="leftMargin"><number>9</number></property>
+     <item>
+      <widget class="QLabel" name="label"/>
+     </item>
+     <item>
+      <widget class="QComboBox" name="selector">
+       <property name="minimumSize"><size><width>200</width><height>0</height></size></property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="selectorSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QStackedWidget" name="pages"/>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

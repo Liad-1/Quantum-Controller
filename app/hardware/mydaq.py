@@ -146,13 +146,14 @@ class _Aligner:
         return self.buffer[lag:lag + len(self.held)], notes
 
 
-def list_devices():
-    """Connected NI device names, plus SIMULATED (always last)."""
+def list_devices(simulated=False):
+    """Connected NI device names. With simulated=True also the devices simulated
+    in NI MAX, and SIMULATED (always last)."""
     try:
-        names = list(System.local().devices.device_names)
+        names = [d.name for d in System.local().devices if simulated or not d.is_simulated]
     except Exception:  # the NI driver is missing
         names = []
-    return names + [SIMULATED]
+    return names + [SIMULATED] if simulated else names
 
 
 # --------------------------------------------------------------------------- #

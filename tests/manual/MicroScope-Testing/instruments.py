@@ -1,7 +1,7 @@
 """Read/write wrappers for the instruments in LabMicroScope.cfg (Nikon TE2000 on COM4).
 
 The instrument classes now live in app/hardware/microscope.py (shared with the
-GUI's MicroScope tab); this script re-exports them for interactive use.
+GUI's Microscope page); this script re-exports them for interactive use.
 
 Usage (from this folder):
     from instruments import connect

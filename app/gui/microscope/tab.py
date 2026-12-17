@@ -1,5 +1,5 @@
 """
-MicroScope tab: lays out the connection and write panels around one shared
+Microscope page of the Instruments tab: lays out the connection and write panels around one shared
 ScopeSession, with the property list (read side) on the right.
 Layout: app/gui/ui/microscope_tab.ui.
 """
