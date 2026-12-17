@@ -86,3 +86,11 @@ def test_over_limit_signal_shows_red_warning(tab, qtbot):
     qtbot.keyClick(entry, Qt.Key.Key_Return)
     assert "WARNING" in tab.ui.status.text()
     assert tab.ui.status.property("status") == "warn"
+
+
+@pytest.mark.parametrize("text", ["nan", "inf"])
+def test_signal_parameters_must_be_finite(tab, text):
+    _manual_signal_with_amplitude(tab)
+    tab.ao0.entries["amplitude"].setText(text)
+    with pytest.raises(ValueError, match="finite"):
+        tab.build_waveform()

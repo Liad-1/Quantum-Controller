@@ -22,6 +22,13 @@ Wiring: AO0→AI0+, AO1→AI1+, AGND→AI0− and AI1−.</string>
     </widget>
    </item>
    <item>
+    <widget class="QPushButton" name="stopButton">
+     <property name="enabled"><bool>false</bool></property>
+     <property name="toolTip"><string>End the signal now and set both outputs to 0 V</string></property>
+     <property name="text"><string>Stop</string></property>
+    </widget>
+   </item>
+   <item>
     <widget class="QLabel" name="results">
      <property name="status" stdset="0"><string>muted</string></property>
      <property name="font">

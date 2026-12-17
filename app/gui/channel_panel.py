@@ -3,6 +3,8 @@ ChannelPanel: signal selector and parameters for one analog output channel.
 Layout: app/gui/ui/channel_panel.ui.
 """
 
+import math
+
 from PySide6.QtWidgets import QGroupBox
 
 from app.gui.ui.ui_channel_panel import Ui_ChannelPanel
@@ -80,4 +82,7 @@ class ChannelPanel(QGroupBox):
                 values[key] = float(entry.text())
             except ValueError:
                 raise ValueError(f"{self.title()}: '{entry.text()}' is not a valid {key}")
+            if not math.isfinite(values[key]):  # float() accepts "nan" and "inf"
+                raise ValueError(f"{self.title()}: {key} must be a finite number, "
+                                 f"not '{entry.text()}'")
         return make_signal(self.signal(), scans, clock_rate, pattern, **values)

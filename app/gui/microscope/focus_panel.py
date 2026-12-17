@@ -1,8 +1,9 @@
 """
 FocusPanel: the focus drives and the Perfect Focus System.
 
-  * Focus        - Focus.write(position=...) to go to a position or jog by a
-                   typed amount, Focus.write(step_size_nm=...).
+  * Focus        - Focus.write(position=...) to go to a position,
+                   Focus.write(move_by=...) to jog by a typed amount,
+                   Focus.write(step_size_nm=...).
   * PFS offset   - PFSOffset.write(position=...).
   * Perfect Focus - PerfectFocus.write(on=...).
 
@@ -43,12 +44,8 @@ class FocusPanel(ScopePanel):
 
     def _jog(self, direction):
         amount = self.number(self.ui.jog.text(), "Jog amount")
-        if amount is None:
-            return
-        current = self.session.value(FOCUS, "Position_um", None)
-        if current is None:
-            return
-        self.write(FOCUS, position=float(current) + direction * amount)
+        if amount is not None:
+            self.write(FOCUS, move_by=direction * amount)
 
     def _set_step(self):
         step = self.number(self.ui.step.currentText(), "Step size", kind=int)

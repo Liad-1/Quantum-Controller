@@ -108,12 +108,13 @@ def analyze(sent, received, rate, oversample, notes=()):
                           oversample=oversample, channels=channels, notes=list(notes))
 
 
-def run_loopback(device, waveform, rate, oversample=10, on_chunk=None):
+def run_loopback(device, waveform, rate, oversample=10, on_chunk=None, stop=None):
     """
     Play `waveform` (N, 2) once on `device`, record it back, and analyze.
     on_chunk(chunk (m, 2)) receives the recording as it arrives (live display).
+    Setting `stop` (a threading.Event) ends it early: raises mydaq.Stopped.
     """
-    received, notes = device.play_and_record(waveform, rate, oversample, on_chunk)
+    received, notes = device.play_and_record(waveform, rate, oversample, on_chunk, stop)
     return analyze(waveform, received, rate, oversample, notes)
 
 

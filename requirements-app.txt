@@ -1,8 +1,8 @@
 # What the app itself needs to run, for the installer. Everything for
 # development and the tests is in requirements.txt; keep the versions the same.
 #
-# Not here: Swabian-TimeTagger. It is proprietary, so whether the installer may
-# include it has to be settled with Swabian Instruments first.
+# Swabian-TimeTagger is proprietary. The installer is for our own use only; ask
+# Swabian Instruments before giving it to anyone else.
 matplotlib==3.11.2
 nidaqmx==1.7.0
 numpy==2.5.5
@@ -10,3 +10,4 @@ pymmcore==12.5.1.75.0
 pymmcore-plus==0.19.0
 pymmcore-widgets==0.12.1
 PySide6_Essentials==6.12.1
+Swabian-TimeTagger==2.23.2

@@ -35,6 +35,12 @@ class Ui_LoopbackPanel(object):
 
         self.panelLayout.addWidget(self.runButton)
 
+        self.stopButton = QPushButton(LoopbackPanel)
+        self.stopButton.setObjectName(u"stopButton")
+        self.stopButton.setEnabled(False)
+
+        self.panelLayout.addWidget(self.stopButton)
+
         self.results = QLabel(LoopbackPanel)
         self.results.setObjectName(u"results")
         font = QFont()
@@ -56,6 +62,10 @@ class Ui_LoopbackPanel(object):
         self.help.setText(QCoreApplication.translate("LoopbackPanel", u"Sends the scan signal once on ao0/ao1 and records ai0/ai1.\n"
 "Wiring: AO0\u2192AI0+, AO1\u2192AI1+, AGND\u2192AI0\u2212 and AI1\u2212.", None))
         self.runButton.setText(QCoreApplication.translate("LoopbackPanel", u"Run", None))
+#if QT_CONFIG(tooltip)
+        self.stopButton.setToolTip(QCoreApplication.translate("LoopbackPanel", u"End the signal now and set both outputs to 0 V", None))
+#endif // QT_CONFIG(tooltip)
+        self.stopButton.setText(QCoreApplication.translate("LoopbackPanel", u"Stop", None))
         self.results.setProperty(u"status", QCoreApplication.translate("LoopbackPanel", u"muted", None))
     # retranslateUi
 

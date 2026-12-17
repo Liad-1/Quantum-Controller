@@ -14,10 +14,14 @@ Playback starts once PREBUFFER_S has arrived and then either
   done), or
 * with LIVE_POINT_MS = 0, runs at the recording's own speed (a frame
   every GRID_LIVE_MS).
+
+Stop ends the signal early, with the outputs at 0 V, and shows no results. It
+works while the signal is being sent; after that there is nothing to stop.
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
 import queue
+import threading
 import time
 
 from PySide6.QtCore import Qt, QTimer
@@ -27,6 +31,7 @@ from app.config import LIVE_POINT_MS
 from app.gui.qtbase import Worker, show_error
 from app.gui.ui.ui_loopback_panel import Ui_LoopbackPanel
 from app.hardware.loopback import format_table, run_loopback
+from app.hardware.mydaq import Stopped
 from app.plotting.compare import GRID, GridPosition, LiveComparison
 from app.waveforms.raster import get_scan
 
@@ -61,6 +66,7 @@ class LoopbackPanel(QGroupBox):
         self.clock_rate = clock_rate
         self.figure, self.canvas = figure, canvas
         self._worker = None   # Worker while a test runs
+        self._stop = threading.Event()  # set to end the running test early
         self._chunks = queue.Queue()  # recording pieces from the worker thread
         self._live = None             # LiveComparison while running
         self._grid = None             # GridPosition while the idle grid is shown
@@ -70,6 +76,7 @@ class LoopbackPanel(QGroupBox):
         self._grid_um = (x_um, y_um)  # scan grid pixel positions (µm)
 
         ui.runButton.clicked.connect(self.start)
+        ui.stopButton.clicked.connect(self.stop)
         session.subscribe(self._update)
         self._show_grid()
         self._update()
@@ -88,8 +95,9 @@ class LoopbackPanel(QGroupBox):
             return
 
         device, rate, chunks = self.session.device, self.clock_rate, queue.Queue()
+        stop = threading.Event()
 
-        self._chunks = chunks
+        self._chunks, self._stop = chunks, stop
         self._stop_grid()  # the live plot owns the figure (and the inputs) now
         self._live = LiveComparison(self.figure, self.canvas, waveform, rate, OVERSAMPLE,
                                     view=GRID, grid=self._grid_um)
@@ -101,19 +109,33 @@ class LoopbackPanel(QGroupBox):
         # _poll reads worker.outcome once the worker has ended (no callbacks),
         # so the last recording pieces are always drawn before the results
         self._worker = Worker(lambda: run_loopback(device, waveform, rate, OVERSAMPLE,
-                                                   on_chunk=chunks.put))
+                                                   on_chunk=chunks.put, stop=stop))
         self._worker.start()
         self.ui.runButton.setText("Waiting for data…")
+        self.ui.stopButton.setEnabled(True)
         self.session.set_busy(True)
         self._poll_timer.start(POLL_MS)
 
+    def stop(self):
+        """End the running signal; _poll tidies up once the outputs are at 0 V."""
+        if self._worker is None:
+            return
+        self._stop.set()
+        self.ui.stopButton.setEnabled(False)
+        self.ui.results.setText("Stopping…")
+
     def wait(self):
-        """Block until a running test has finished (used on shutdown)."""
+        """Stop a running test and block until it has ended (used on shutdown)."""
         if self._worker is not None:
+            self.stop()
             self._poll_timer.stop()
             self._worker.join()
+            kind, value = self._worker.outcome
             self._worker = None
+            if kind == "error":
+                self.session.check(value)
             self._live = None
+            self.ui.results.setText("")
             self.ui.runButton.setText("Run")
             self.session.set_busy(False)
         self._stop_grid()
@@ -149,6 +171,7 @@ class LoopbackPanel(QGroupBox):
             left = self._duration * (1 - live.progress)
         text = f"Showing {live.progress:.0%} ({left:.0f} s left)"
         if recording_done:
+            self.ui.stopButton.setEnabled(False)  # the signal has ended
             text += " – click to skip"
             self.ui.runButton.setEnabled(True)  # the button skips now
         self.ui.runButton.setText(text)
@@ -162,7 +185,9 @@ class LoopbackPanel(QGroupBox):
         recording_done = not self._worker.is_alive()
         self._draw_live(recording_done)
         failed = recording_done and self._worker.outcome[0] == "error"
-        playing = not failed and not self._skip and not self._live.caught_up
+        # Stop pressed just as the signal ended: don't play the rest back
+        skip = self._skip or self._stop.is_set()
+        playing = not failed and not skip and not self._live.caught_up
         if not recording_done or playing:  # still recording, or still playing back
             if LIVE_POINT_MS > 0:
                 interval = LIVE_POINT_MS
@@ -175,9 +200,15 @@ class LoopbackPanel(QGroupBox):
         self._worker = None
         self._live = None
         self.ui.runButton.setText("Run")
+        self.ui.stopButton.setEnabled(False)
+        if kind == "error":
+            self.session.check(value)
         self.session.set_busy(False)
 
-        if kind == "error":
+        if isinstance(value, Stopped):
+            self.ui.results.setText("Stopped. Outputs set to 0 V.")
+        elif kind == "error":
+            self.ui.results.setText("")
             title = "Invalid input" if isinstance(value, ValueError) else "myDAQ error"
             show_error(title, value, self)
         else:
@@ -205,7 +236,9 @@ class LoopbackPanel(QGroupBox):
         try:
             self._grid.set_volts(*device.measure())
         except Exception as err:
-            self._grid.set_volts(None, message=f"Measurement failed: {err}")
+            # If it was lost, check() has already updated the grid
+            if not self.session.check(err):
+                self._grid.set_volts(None, message=f"Measurement failed: {err}")
 
     def _poll_grid(self):
         """Measure now and every GRID_POLL_MS while the idle grid is shown."""

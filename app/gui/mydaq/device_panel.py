@@ -25,6 +25,7 @@ class DevicePanel(QGroupBox):
         self.ui.connectButton.clicked.connect(self._toggle)
 
         session.subscribe(self._update)
+        session.lost.connect(self._on_lost)
         self.refresh()
 
     def device_names(self):
@@ -112,6 +113,10 @@ class DevicePanel(QGroupBox):
             self._set_status(f"Error while closing {name}: {err}", warn=True)
         else:
             self._set_status("Not connected")
+
+    def _on_lost(self, problem):
+        self._set_status(f"The myDAQ stopped working and was disconnected: {problem}\n"
+                         "Check the USB cable, then press Connect.", warn=True)
 
     def _set_status(self, text, warn=False):
         set_status(self.ui.status, text, warn)

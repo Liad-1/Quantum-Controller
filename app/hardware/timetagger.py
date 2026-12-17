@@ -26,9 +26,8 @@ def _library():
     try:
         from Swabian import TimeTagger
     except ImportError as err:
-        if INSTALLED:
-            raise RuntimeError("This copy of the app does not include the Time Tagger "
-                               "library.") from err
+        if INSTALLED:  # it comes with the app, so pip would not help
+            raise RuntimeError(f"The Time Tagger library could not be loaded: {err}") from err
         raise RuntimeError(
             "The Time Tagger library is not installed. Install the Swabian Time Tagger "
             "software, then: pip install Swabian-TimeTagger "

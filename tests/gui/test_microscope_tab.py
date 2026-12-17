@@ -107,3 +107,17 @@ def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
         tab._startup()
     tab.session.scope = None
     assert blocker.args[0] is available
+
+
+@pytest.mark.parametrize("button, amount", [("jogPlus", 2.5), ("jogMinus", -2.5)])
+def test_jog_is_relative(tab, monkeypatch, button, amount):
+    """The jog leaves finding the start position to Focus.write(), because the
+    position shown may be out of date."""
+    from app.gui.microscope.focus_panel import FocusPanel
+    panel, writes = tab.findChild(FocusPanel), []
+    monkeypatch.setattr(tab.session, "write",
+                        lambda label, /, **kwargs: writes.append((label, kwargs)))
+    panel.ui.jog.setText("2.5")
+    getattr(panel.ui, button).setEnabled(True)  # greyed out while disconnected
+    getattr(panel.ui, button).click()
+    assert writes == [("Focus", {"move_by": amount})]

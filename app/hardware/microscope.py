@@ -358,13 +358,22 @@ class Focus(ZStage):
     label = "Focus"
     step_prop = "FocusStepSize_(nm)"
 
-    def write(self, position: float | None = None, step_size_nm: int | None = None) -> None:
-        """position: µm. step_size_nm: 25, 50 or 100."""
+    def write(self, position: float | None = None, step_size_nm: int | None = None,
+              move_by: float | None = None) -> None:
+        """position: µm. move_by: µm from where the focus is now (give one of the
+        two). step_size_nm: 25, 50 or 100."""
+        if position is not None and move_by is not None:
+            raise ValueError(f"{self.label}: give only one of position or move_by")
         changes = {}
         if step_size_nm is not None:
             if isinstance(step_size_nm, bool) or not isinstance(step_size_nm, int):
                 raise TypeError(f"{self.label}.step_size_nm: expected an int, got {step_size_nm!r}")
             changes[self.step_prop] = self._check_choice(self.step_prop, step_size_nm)
+        if move_by is not None:
+            # Ask the microscope: the knob or Perfect Focus may have moved it
+            # since the last read()
+            position = (self.core.getPosition(self.label)
+                        + self._check_number("move_by", move_by))
         if position is not None:
             position = self._check_position(position)
         self._apply(changes)

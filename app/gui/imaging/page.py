@@ -39,14 +39,17 @@ class ImagingPage(QWidget):
     def _update(self):
         """Name the device in use: it may be the simulated one."""
         device = self.session.device
-        if device is None:
+        problem = self.session.problem
+        if problem:
+            text = "stopped working - see Instruments"
+        elif device is None:
             text = "not connected - see Instruments"
         elif device.name == SIMULATED:
             text = "simulated (no hardware)"
         else:
             text = device.name
-        set_status(self.ui.deviceStatus, f"myDAQ: {text}")
+        set_status(self.ui.deviceStatus, f"myDAQ: {text}", warn=bool(problem))
 
     def shutdown(self):
-        """Let a running test finish."""
+        """Stop a running test."""
         self.loopback_panel.wait()

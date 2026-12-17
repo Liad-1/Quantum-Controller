@@ -24,8 +24,9 @@ lists what was found instead.
 `--debug` also offers a simulated myDAQ and Time Tagger; without `--debug` the app only
 uses real hardware.
 
-The Time Tagger needs the Swabian Time Tagger software and
-`pip install Swabian-TimeTagger`. The rest of the app runs without them.
+The Time Tagger needs the Swabian Time Tagger software, for its USB driver, and
+the `Swabian-TimeTagger` package, which is in `requirements.txt`. The rest of the
+app runs without them.
 
 Panel layouts are Qt Designer files in `app/gui/ui/*.ui`. Edit them with
 `pyside6-designer`, then regenerate the Python with `python tools/build_ui.py`

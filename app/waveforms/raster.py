@@ -19,7 +19,7 @@ from app.settings import WHERE
 
 
 class ScanConfigError(ValueError):
-    """The scan settings in config.py need voltages the outputs can't produce."""
+    """The scan settings in config.py can't be used."""
 
 
 def check_scan_fits(queued_data, scale=None):
@@ -119,6 +119,10 @@ def generate_raster_waveform(
     >>> print(f"Waveform shape: {waveform.shape}")
     >>> print(f"Scan grid: {nx} x {ny} pixels")
     """
+    if raster_direction not in ('x', 'y'):
+        raise ScanConfigError(f"RASTER_DIRECTION must be 'x' or 'y', not "
+                              f"{raster_direction!r}. Change it in {WHERE}.")
+
     scan_center = np.array(scan_center, dtype=float)
     scan_size   = np.array(scan_size,   dtype=float)
     step_size   = np.array(step_size,   dtype=float)

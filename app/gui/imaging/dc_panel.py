@@ -5,8 +5,8 @@ Each − / + click moves one output by one scan pixel (STEP_SIZE / SCALE from
 config.py); holding a button repeats (Qt's auto-repeat). "Go to" jumps to an
 X, Y position in micrometres, snapped to the nearest pixel. Both stay inside
 the scan grid (get_scan() already guarantees the grid fits the output voltage
-limit); a move outside it is refused with a red message. "Zero outputs"
-returns to 0 V.
+limit); a move outside it is refused with a red message (from outside it, − / +
+may step towards it). "Zero outputs" returns to 0 V.
 Layout: app/gui/ui/dc_panel.ui.
 """
 
@@ -78,19 +78,28 @@ class DcPanel(QGroupBox):
                 button.setDown(False)
 
     def _step(self, ch, direction):
-        """Move one pixel; returns False at the grid edge or on an error."""
+        """Move one pixel; returns False at the grid edge or on an error.
+        From outside the grid (0 V may be, if SCAN_CENTER is not 0), steps
+        towards it are allowed."""
         steps = list(self.steps)
         steps[ch] += direction
-        if not self._in_bounds(ch, steps[ch]):
+        outside = self._outside_um(ch, self.steps[ch])
+        if not self._in_bounds(ch, steps[ch]) and self._outside_um(ch, steps[ch]) >= outside:
             here = self.steps[ch] * STEP_SIZE[ch]
-            self._show_error(f"{AXES[ch]} is at the edge of the scan grid ({here:+.2f} µm). "
+            where = "outside" if outside > EPS_UM else "at the edge of"
+            self._show_error(f"{AXES[ch]} is {where} the scan grid ({here:+.2f} µm). "
                              f"{AXES[ch]} range: {_range_text(*self.bounds_um[ch])}.")
             return False
         return self._move(steps)
 
-    def _in_bounds(self, ch, steps):
+    def _outside_um(self, ch, steps):
+        """How far outside the scan grid the position is; 0 inside it."""
         lo, hi = self.bounds_um[ch]
-        return lo - EPS_UM <= steps * STEP_SIZE[ch] <= hi + EPS_UM
+        um = steps * STEP_SIZE[ch]
+        return max(lo - um, um - hi, 0.0)
+
+    def _in_bounds(self, ch, steps):
+        return self._outside_um(ch, steps) <= EPS_UM
 
     def _show_error(self, text):
         self.ui.errorLabel.setText(text)
@@ -101,10 +110,10 @@ class DcPanel(QGroupBox):
             return
         try:
             target_um = [float(entry.text()) for entry in self.targets]
-        except ValueError:
+            steps = [round(um / STEP_SIZE[ch]) for ch, um in enumerate(target_um)]
+        except (ValueError, OverflowError):  # round() refuses nan and inf
             self._show_error("X and Y must be numbers in µm, e.g. 1.2 and -0.5.")
             return
-        steps = [round(um / STEP_SIZE[ch]) for ch, um in enumerate(target_um)]
         outside = [f"{AXES[ch]} = {target_um[ch]:.2f} µm is outside the scan grid "
                    f"({AXES[ch]}: {_range_text(*self.bounds_um[ch])})."
                    for ch in range(2) if not self._in_bounds(ch, steps[ch])]
@@ -140,6 +149,7 @@ class DcPanel(QGroupBox):
             show_error("Invalid input", err, self)
         except Exception as err:  # hardware error
             self._stop_repeat()
+            self.session.check(err)
             show_error("myDAQ error", err, self)
         self._update()
         return False

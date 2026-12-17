@@ -13,6 +13,7 @@ import pytest
 from PySide6.QtCore import Qt
 
 import app.gui.timetagger.session as session_mod
+import app.hardware.timetagger as tagger_mod
 from app.gui.app import make_application
 from app.gui.timetagger import TimeTaggerPage
 from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
@@ -99,11 +100,14 @@ def test_count_error_is_shown_once(page, qtbot, errors, monkeypatch):
     assert not page.counts_panel.running
 
 
-def test_missing_library_is_explained(page, qtbot, monkeypatch):
+@pytest.mark.parametrize("installed, message", [
+    (False, "pip install"), (True, "could not be loaded")])
+def test_missing_library_is_explained(page, qtbot, monkeypatch, installed, message):
+    monkeypatch.setattr(tagger_mod, "INSTALLED", installed)
     monkeypatch.setitem(sys.modules, "Swabian", None)  # makes the import fail
     page.connect_panel.auto_connect()
     qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
-    assert "not installed" in page.connect_panel.ui.status.text()
+    assert message in page.connect_panel.ui.status.text()
     assert not page.session.connected
     assert page.connect_panel.ui.connectButton.isEnabled()
 

@@ -9,7 +9,8 @@ hardware tests in tests/hardware/analog.
     with dev.waveform(data, rate):  # continuous output while inside the block
         ...
     received, notes = dev.play_and_record(waveform, rate,   # loopback test
-                                          on_chunk=callback)  # live, optional
+                                          on_chunk=callback,  # live, optional
+                                          stop=event)  # ends it early, optional
     dev.close()                     # always leaves both outputs at 0 V
 
 Arrays are always (samples, 2): column 0 = ao0 / ai0, column 1 = ao1 / ai1.
@@ -49,6 +50,16 @@ SIM_TAU_S = 0.1e-3   # RC settling of the outputs (slow enough to see, fast
 SIM_NOISE_V = 0.002
 
 
+
+class Stopped(Exception):
+    """play_and_record was ended early through its `stop` event."""
+
+
+class DeviceLost(RuntimeError):
+    """The myDAQ no longer works and has to be connected again. Its outputs may
+    still be at the last voltage."""
+
+
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
@@ -56,7 +67,7 @@ def _check_ao(v0, v1):
     """v0, v1: a value or an array of values per channel."""
     for name, v in (("ao0", v0), ("ao1", v1)):
         peak = float(np.max(np.abs(v)))
-        if peak > AO_LIMIT_V:
+        if not peak <= AO_LIMIT_V:  # also true for nan
             raise ValueError(f"Refusing to output {peak:.3f} V on {name}: "
                              f"limit is ±{AO_LIMIT_V} V")
 
@@ -177,6 +188,9 @@ class SimulatedDaq:
     def zero(self):
         self.set_dc(0.0, 0.0)
 
+    def responds(self):
+        return True
+
     def _loopback(self, held, ai_rate):
         """What the inputs see for an output `held` at ai_rate."""
         alpha = 1 - np.exp(-1 / (ai_rate * SIM_TAU_S))
@@ -208,7 +222,7 @@ class SimulatedDaq:
             self._playing = None
             self.zero()
 
-    def play_and_record(self, waveform, rate, oversample=10, on_chunk=None):
+    def play_and_record(self, waveform, rate, oversample=10, on_chunk=None, stop=None):
         """Like MyDaq.play_and_record, in real time (on_chunk every CHUNK_S)."""
         waveform = _check_waveform(waveform)
         ai_rate = rate * oversample
@@ -217,6 +231,9 @@ class SimulatedDaq:
         step = max(1, int(CHUNK_S * ai_rate))
         t0 = time.perf_counter()
         for i in range(0, len(received), step):
+            if stop is not None and stop.is_set():
+                self.zero()
+                raise Stopped
             # wait until this piece would have been recorded
             time.sleep(max(0.0, t0 + (i + step) / ai_rate - time.perf_counter()))
             if on_chunk is not None:
@@ -251,24 +268,58 @@ class MyDaq:
             self._task = task
             self.zero()
         except Exception:
-            task.close()
             self._task = None
+            with contextlib.suppress(DaqError):
+                task.close()
             raise
 
     def _close_dc_task(self):
-        if self._task is None:
+        task, self._task = self._task, None
+        if task is None:
             return
-        try:
-            self._task.write([0.0, 0.0])
-        except DaqError:
-            pass
-        self._task.close()
-        self._task = None
+        with contextlib.suppress(DaqError):
+            task.write([0.0, 0.0])
+        with contextlib.suppress(DaqError):
+            task.close()
         self.last_output = (0.0, 0.0)
+
+    @contextlib.contextmanager
+    def _dc_task_closed(self):
+        """Frees ao0/ao1 for another task inside the block, then goes back to DC
+        mode at 0 V. Raises DeviceLost, with the first error, if that fails."""
+        self._close_dc_task()
+        error = None
+        try:
+            yield
+        except Exception as err:
+            error = err
+            raise
+        finally:
+            try:
+                self._open_dc_task()
+            except Exception as err:
+                cause = err if error is None or isinstance(error, Stopped) else error
+                raise DeviceLost(
+                    f"{cause}\n\nThe outputs could not be set back to 0 V, so they may "
+                    "still be at the last voltage. Check the myDAQ, then connect it "
+                    "again in the Instruments tab.") from cause
+
+    def responds(self):
+        """Whether the outputs still work: writes the present voltages again."""
+        if self._task is None:
+            return False
+        try:
+            self._task.write(list(self.last_output))
+        except DaqError:
+            return False
+        return True
 
     def set_dc(self, v0, v1):
         v0, v1 = float(v0), float(v1)
         _check_ao(v0, v1)
+        if self._task is None:
+            raise DeviceLost("The myDAQ's outputs are closed. Connect it again in the "
+                             "Instruments tab.")
         self._task.write([v0, v1])
         self.last_output = (v0, v1)
         time.sleep(AO_SETTLE_S)
@@ -322,28 +373,27 @@ class MyDaq:
         for task in tasks:
             if task is None:
                 continue
-            try:
+            # A failure must not keep the other tasks from being stopped
+            with contextlib.suppress(DaqError):
                 task.stop()
-            except DaqError:
-                pass
-            task.close()
+            with contextlib.suppress(DaqError):
+                task.close()
 
     @contextlib.contextmanager
     def waveform(self, data, rate):
         """Continuously repeat `data` (N, 2) on ao0/ao1 while inside the block."""
         data = _check_waveform(data)
-        self._close_dc_task()
-        task = None
-        try:
-            task = self._ao_wave_task(data, rate, continuous=True)
-            task.start()
-            time.sleep(0.05)  # let the output settle into the waveform
-            yield
-        finally:
-            self._stop_close(task)
-            self._open_dc_task()  # back to DC mode at 0 V
+        with self._dc_task_closed():
+            task = None
+            try:
+                task = self._ao_wave_task(data, rate, continuous=True)
+                task.start()
+                time.sleep(0.05)  # let the output settle into the waveform
+                yield
+            finally:
+                self._stop_close(task)
 
-    def play_and_record(self, waveform, rate, oversample=10, on_chunk=None):
+    def play_and_record(self, waveform, rate, oversample=10, on_chunk=None, stop=None):
         """
         Play `waveform` (N, 2) once on ao0/ao1 at `rate` while recording
         ai0/ai1 at rate * oversample (loopback wiring AO0->AI0, AO1->AI1).
@@ -355,8 +405,13 @@ class MyDaq:
         aligned recording as it arrives (consecutive pieces, starting at the
         first output sample), for live display.
 
+        stop, if given, is a threading.Event that another thread sets to end
+        the output early. It is checked between pieces of the recording (every
+        CHUNK_S); Stopped is then raised, once the outputs are at 0 V.
+
         Returns (received (N*oversample, 2), notes: list of str).
-        Outputs end at 0 V in all cases.
+        Outputs end at 0 V, also after an error; if they can't be set to 0 V,
+        raises DeviceLost.
         """
         waveform = _check_waveform(waveform)
         ai_rate = rate * oversample
@@ -366,23 +421,24 @@ class MyDaq:
         aligner = _Aligner(held, n_record, ai_rate, on_chunk)
         step = max(1, int(CHUNK_S * ai_rate))
 
-        self._close_dc_task()  # the DC task owns ao0:1
-        ao = ai = None
-        try:
-            ao = self._ao_wave_task(waveform, rate, continuous=False)
-            ai = self._ai_task(n_record, ai_rate, AI_RANGE_V)
-            ai.start()
-            t_ai = time.perf_counter()
-            ao.start()
-            aligner.fallback_lag = (time.perf_counter() - t_ai) * ai_rate
-            while aligner.filled < n_record:
-                m = min(step, n_record - aligner.filled)
-                data = ai.read(number_of_samples_per_channel=m, timeout=CHUNK_S + 5.0)
-                aligner.add(np.asarray(data, dtype=float).T)
-            ao.wait_until_done(timeout=duration + 5.0)
-        finally:
-            self._stop_close(ai, ao)
-            self._open_dc_task()  # back to DC mode at 0 V
+        with self._dc_task_closed():  # the DC task owns ao0:1
+            ao = ai = None
+            try:
+                ao = self._ao_wave_task(waveform, rate, continuous=False)
+                ai = self._ai_task(n_record, ai_rate, AI_RANGE_V)
+                ai.start()
+                t_ai = time.perf_counter()
+                ao.start()
+                aligner.fallback_lag = (time.perf_counter() - t_ai) * ai_rate
+                while aligner.filled < n_record:
+                    if stop is not None and stop.is_set():
+                        raise Stopped
+                    m = min(step, n_record - aligner.filled)
+                    data = ai.read(number_of_samples_per_channel=m, timeout=CHUNK_S + 5.0)
+                    aligner.add(np.asarray(data, dtype=float).T)
+                ao.wait_until_done(timeout=duration + 5.0)
+            finally:
+                self._stop_close(ai, ao)
         return aligner.finish()
 
     def close(self):
