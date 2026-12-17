@@ -2,3 +2,5 @@ ni-venv/
 __pycache__/
 .pytest_cache/
 *.pyc
+/daq_data.npz
+graphify-out/cache/hook_sessions/
