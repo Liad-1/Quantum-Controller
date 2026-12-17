@@ -19,8 +19,9 @@ import numpy as np
 from matplotlib.transforms import Bbox
 
 from app.config import SCALE
+from app.theme import BLUE, CORAL, DARK_GREEN, GRAY, GREEN
 
-COLORS = ("royalblue", "tomato")  # channel 0, channel 1 (as in ao_outputs.py)
+COLORS = (BLUE, CORAL)  # channel 0, channel 1 (as in ao_outputs.py)
 
 GRID = "Grid position"
 TIME = "Over time"
@@ -47,8 +48,8 @@ class GridPosition:
         fig.clear()
         self.ax = ax = fig.add_subplot()
         gx, gy = np.meshgrid(x_um, y_um)
-        ax.plot(gx.ravel(), gy.ravel(), ".", color="royalblue", ms=3, label="Grid points")
-        self.marker = ax.plot([], [], "o", color="limegreen", mec="darkgreen", ms=9,
+        ax.plot(gx.ravel(), gy.ravel(), ".", color=BLUE, ms=3, label="Grid points")
+        self.marker = ax.plot([], [], "o", color=GREEN, mec=DARK_GREEN, ms=9,
                               zorder=3, label="Current point")[0]
         # Animated artists are left out of full draws and drawn by blitting
         self.marker.set_animated(True)
@@ -159,7 +160,7 @@ def _setup_transfer(fig, sent, sent_labels, received_labels, received=None):
         lo, hi = float(values.min()), float(values.max())
         pad = max(0.1 * (hi - lo), 0.05)
         lim = (lo - pad, hi + pad)
-        ax.plot(lim, lim, "--", color="gray", lw=0.8, label="ideal (y = x)")
+        ax.plot(lim, lim, "--", color=GRAY, lw=0.8, label="ideal (y = x)")
         ax.set_xlim(lim)
         ax.set_ylim(lim)
         ax.set_box_aspect(1)
@@ -221,7 +222,7 @@ class LiveComparison:
                              label=sent_labels[ch])
                 self.recv_lines.append(ax_recv.plot([], [], color=COLORS[ch], lw=0.8,
                                                     label=received_labels[ch])[0])
-            self.cursors = [ax.axvline(0, color="#2a2", lw=1) for ax in (ax_sent, ax_recv)]
+            self.cursors = [ax.axvline(0, color=GREEN, lw=1) for ax in (ax_sent, ax_recv)]
             ax_recv.set_xlim(0, len(sent) / rate)
             lo, hi = sent.min(), sent.max()
             pad = max(0.1 * (hi - lo), 0.05)

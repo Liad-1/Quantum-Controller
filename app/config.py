@@ -22,7 +22,7 @@ LIVE_POINT_MS    = 0            # Imaging live view: show each output sample
 MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in Instruments > myDAQ
 
 # ---------------------------------------------------------------------------
-# Microscope (Nikon TE2000 on COM4, through Micro-Manager) - Instruments > Microscope
+# Microscope (Nikon TE2000 on COM4, through Micro-Manager) - Instruments > NikonTE2000
 # ---------------------------------------------------------------------------
 MM_CONFIG        = r'C:\Program Files\Micro-Manager-2.0\LabMicroScope.cfg'
 MM_PATH          = None          # Micro-Manager install folder; None = auto-detect
@@ -35,11 +35,17 @@ FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
 #     "Photon counter": ["Time Tagger", "myDAQ"],
 # A scan is online if every role could be filled when the app started.
 # Scans are named as in the Scan config select box, devices as in Instruments:
-# "myDAQ", "Microscope", "Time Tagger".
+# "myDAQ", "NikonTE2000", "Time Tagger", "Laser".
 # ---------------------------------------------------------------------------
 SCAN_REQUIREMENTS = {
     "Imaging": {
-        "Optics":         ["Microscope"],
+        "Optics":         ["NikonTE2000"],
         "Photon counter": ["Time Tagger"],
+        "Photon source":  ["Laser"],
+    },
+    "G2": {
+        "Optics":         ["NikonTE2000"],
+        "Photon counter": ["Time Tagger"],
+        "Photon source":  ["Laser"],
     },
 }

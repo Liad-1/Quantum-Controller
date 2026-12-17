@@ -1,0 +1,112 @@
+"""
+The app-wide look: the colors of app/theme.py applied to Qt.
+
+The palette colors everything, including dialogs, matplotlib's toolbar and the
+pymmcore-widgets controls; STYLESHEET adds the shapes and the status colors
+behind qtbase.set_status.
+"""
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
+
+from app.theme import (ACCENT, BACKGROUND, BORDER, BUTTON, DISABLED, FIELD, HOVER, MUTED, OK,
+                       PANEL, SELECTION, TEXT, VIOLET, WARN)
+
+STYLE = "Fusion"  # the Qt style that follows the palette fully
+ASSETS = (Path(__file__).parent / "assets").as_posix()
+
+STYLESHEET = f"""
+QTabWidget::pane {{ border: none; border-top: 1px solid {BORDER}; }}
+QTabBar::tab {{
+    color: {MUTED}; background: transparent;
+    padding: 8px 16px; border: none; border-bottom: 2px solid transparent;
+}}
+QTabBar::tab:hover {{ color: {TEXT}; }}
+QTabBar::tab:selected {{ color: {TEXT}; border-bottom-color: {ACCENT}; }}
+
+QGroupBox {{
+    background: {PANEL}; border: 1px solid {BORDER}; border-radius: 8px;
+    margin-top: 20px; padding-top: 4px;
+}}
+QGroupBox::title {{
+    subcontrol-origin: margin; subcontrol-position: top left;
+    left: 2px; color: {TEXT};
+}}
+QGroupBox::title:disabled {{ color: {DISABLED}; }}
+
+QPushButton {{
+    background: {BUTTON}; border: 1px solid {BORDER}; border-radius: 5px; padding: 4px 10px;
+}}
+QPushButton:hover {{ background: {HOVER}; }}
+QPushButton:focus {{ border-color: {ACCENT}; }}
+QPushButton:pressed {{ background: {SELECTION}; }}
+QPushButton:disabled {{ color: {DISABLED}; background: transparent; }}
+
+QLineEdit, QComboBox {{
+    background: {FIELD}; border: 1px solid {BORDER}; border-radius: 5px; padding: 3px 6px;
+}}
+QLineEdit:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
+QLineEdit:disabled, QComboBox:disabled {{ color: {DISABLED}; background: transparent; }}
+QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox::down-arrow {{ image: url("{ASSETS}/chevron.svg"); width: 12px; height: 12px; }}
+
+QCheckBox::indicator, QRadioButton::indicator {{
+    width: 14px; height: 14px; background: {FIELD}; border: 1px solid {MUTED};
+}}
+QCheckBox::indicator {{ border-radius: 3px; }}
+QRadioButton::indicator {{ border-radius: 8px; }}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {ACCENT}; }}
+QCheckBox::indicator:checked {{
+    background: {ACCENT}; border-color: {ACCENT}; image: url("{ASSETS}/check.svg");
+}}
+QRadioButton::indicator:checked {{
+    border-color: {ACCENT};
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+                                stop:0 white, stop:0.4 white, stop:0.5 {ACCENT}, stop:1 {ACCENT});
+}}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{
+    background: transparent; border-color: {DISABLED};
+}}
+QCheckBox::indicator:checked:disabled {{ background: {DISABLED}; }}
+QRadioButton::indicator:checked:disabled {{
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+                                stop:0 {DISABLED}, stop:0.4 {DISABLED},
+                                stop:0.5 transparent, stop:1 transparent);
+}}
+
+QToolBar {{ background: transparent; border: none; }}
+QToolButton:checked {{ background: {SELECTION}; border-radius: 4px; }}
+QHeaderView::section {{
+    color: {MUTED}; background: {PANEL}; padding: 5px 8px;
+    border: none; border-bottom: 1px solid {BORDER};
+}}
+QToolTip {{ color: {TEXT}; background: {PANEL}; border: 1px solid {BORDER}; }}
+
+/* Labels with the dynamic property "status", see qtbase.set_status */
+QLabel[status="muted"] {{ color: {MUTED}; }}
+QLabel[status="warn"]  {{ color: {WARN}; }}
+QLabel[status="ok"]    {{ color: {OK}; }}
+"""
+
+
+def make_palette():
+    role = QPalette.ColorRole
+    palette = QPalette(QColor(BUTTON), QColor(BACKGROUND))
+    for r, color in {
+            role.WindowText: TEXT, role.Text: TEXT, role.ButtonText: TEXT,
+            role.ToolTipText: TEXT, role.PlaceholderText: DISABLED,
+            role.Base: FIELD, role.AlternateBase: PANEL, role.ToolTipBase: PANEL,
+            role.Highlight: SELECTION, role.HighlightedText: "#ffffff",
+            role.Accent: ACCENT, role.Link: ACCENT, role.LinkVisited: VIOLET}.items():
+        palette.setColor(r, QColor(color))
+    for r in (role.WindowText, role.Text, role.ButtonText):
+        palette.setColor(QPalette.ColorGroup.Disabled, r, QColor(DISABLED))
+    return palette
+
+
+def apply_style(app):
+    app.styleHints().setColorScheme(Qt.ColorScheme.Dark)  # dark title bars
+    app.setPalette(make_palette())
+    app.setStyleSheet(STYLESHEET)

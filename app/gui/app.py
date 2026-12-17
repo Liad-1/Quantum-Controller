@@ -4,9 +4,9 @@ The main window of the Quantum Controller GUI.
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
     app's name; Imaging sets ao0 / ao1 by hand, and sends the scan signal
-    while recording it back.
-  * Instruments - choose an instrument (myDAQ, Microscope, Time Tagger) to
-    connect and configure it.
+    while recording it back; G2 is still empty.
+  * Instruments - choose an instrument (myDAQ, NikonTE2000, Time Tagger) to
+    connect and configure it. Laser is still empty.
   * Signal Configuration (only with --debug) - choose the signal Imaging sends.
   * Devices (only with --debug) - which instruments were found at start-up.
 
@@ -22,23 +22,30 @@ Run from the project root:
 """
 
 import argparse
+import ctypes
 import sys
 import traceback
 from functools import partial
+from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
 from app.config import CLOCK_RATE, SCAN_REQUIREMENTS
 from app.gui.device_check import DeviceCheck, DevicesTab
 from app.gui.imaging import ImagingPage
 from app.gui.microscope import MicroscopeTab
 from app.gui.mydaq import DeviceSession, MydaqPage
-from app.gui.qtbase import STYLESHEET, set_status
+from app.gui.qtbase import set_status
 from app.gui.selector_tab import SelectorTab
 from app.gui.signal_tab import SignalTab
+from app.gui.style import STYLE, apply_style
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
+
+LOGO = Path(__file__).parent / "assets" / "logo.ico"
+APP_ID = "QuantumController.GUI"  # what Windows groups taskbar buttons by
 
 
 class App(QMainWindow):
@@ -65,6 +72,7 @@ class App(QMainWindow):
         self.scan_tab = SelectorTab("Mode")
         self.scan_tab.add_page("", self.title_page)  # blank choice, shown at start
         self.scan_tab.add_page("Imaging", self.imaging_page)
+        self.scan_tab.add_page("G2", QWidget())  # no controls yet
         ui.tabs.addTab(self.scan_tab, "Scan config")
 
         self.mydaq_page = MydaqPage(self.daq_session, auto_connect=auto_connect,
@@ -72,12 +80,17 @@ class App(QMainWindow):
         self.scope_page = MicroscopeTab(auto_connect=auto_connect)
         self.tagger_page = TimeTaggerPage(auto_connect=auto_connect, simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
-        instruments = {"myDAQ": self.mydaq_page, "Microscope": self.scope_page,
+        instruments = {"myDAQ": self.mydaq_page, "NikonTE2000": self.scope_page,
                        "Time Tagger": self.tagger_page}
-        self.device_check = DeviceCheck(instruments, self)
+        self.device_check = DeviceCheck([*instruments, "Laser"], self)
         for name, page in instruments.items():
             self.instruments_tab.add_page(name, page)
             page.checked.connect(partial(self.device_check.report, name))
+        # Blank until a model is chosen. Then give it a page like the others, in
+        # `instruments` above (and in closeEvent).
+        self.laser_page = QWidget()
+        self.instruments_tab.add_page("Laser", self.laser_page)
+        self.device_check.report("Laser", False, "Not supported yet")
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
         if debug:
@@ -116,7 +129,7 @@ class App(QMainWindow):
 
 
 def _role_names(roles):
-    """'Optics (Microscope), Photon counter (Time Tagger or myDAQ)'"""
+    """'Optics (NikonTE2000), Photon counter (Time Tagger or myDAQ)'"""
     return ", ".join(role if devices == [role] else f"{role} ({' or '.join(devices)})"
                      for role, devices in roles.items())
 
@@ -131,9 +144,16 @@ def parse_args(argv=None):
 
 
 def make_application(argv=None):
-    """The QApplication with the app-wide style (reuses a running one)."""
-    app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
-    app.setStyleSheet(STYLESHEET)
+    """The QApplication with the app-wide style and logo (reuses a running one)."""
+    if sys.platform == "win32":
+        # Otherwise the taskbar shows Python's icon. Must be before any window opens.
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    app = QApplication.instance()
+    if app is None:
+        QApplication.setStyle(STYLE)  # before the app is made, so -style still overrides it
+        app = QApplication(argv if argv is not None else sys.argv)
+    apply_style(app)
+    app.setWindowIcon(QIcon(str(LOGO)))  # title bar and taskbar, for every window
     return app
 
 

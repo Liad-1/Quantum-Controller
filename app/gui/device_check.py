@@ -37,8 +37,9 @@ class DeviceCheck(QObject):
         return next((d for d in devices if d in self.available()), None)
 
     def checking(self, devices):
-        """True while the check of any of `devices` is still running."""
-        return any(self.results[d] is None for d in devices)
+        """True while the check of any of `devices` is still running.
+        One the app has no page for is never checked, so it is not available."""
+        return any(d in self.results and self.results[d] is None for d in devices)
 
 
 class DevicesTab(QWidget):

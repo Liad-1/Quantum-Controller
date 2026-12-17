@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QGroupBox
 
 from app.gui.qtbase import show_error
 from app.gui.ui.ui_counts_panel import Ui_CountsPanel
+from app.theme import BLUE
 
 REDRAW_MS = 100
 
@@ -24,11 +25,11 @@ class CountsPanel(QGroupBox):
         self._device = None  # the tagger whose channels are listed
 
         self.ax = figure.add_subplot()
-        (self.line,) = self.ax.plot([], [])
+        (self.line,) = self.ax.plot([], [], color=BLUE)
         self.ax.set_xlabel("time [s]")
         self.ax.set_ylabel("count rate [counts/s]")
         self.ax.set_title("Connect a Time Tagger and press Start")
-        self.ax.grid(True)
+        self.ax.grid(True, alpha=0.3)
 
         self._timer = QTimer(self)
         self._timer.setInterval(REDRAW_MS)

@@ -8,8 +8,11 @@ Instruments that failed to load are listed in red above the table.
 Layout: app/gui/ui/properties_panel.ui.
 """
 
+from PySide6.QtGui import QColor
+
 from app.gui.microscope.base import ScopePanel
 from app.gui.ui.ui_properties_panel import Ui_PropertiesPanel
+from app.theme import BUTTON, TEXT
 from pymmcore_widgets.device_properties import DevicePropertyTable
 
 
@@ -47,6 +50,7 @@ class PropertiesPanel(ScopePanel):
     def _build(self):
         self._clear()
         self.table = DevicePropertyTable(enable_property_widgets=False, mmcore=self.session.core)
+        _apply_theme(self.table)
         self.ui.tableLayout.addWidget(self.table)
         self._built_for = self.session.scope
         self._apply_filter()
@@ -64,3 +68,16 @@ class PropertiesPanel(ScopePanel):
             self.table = None
         self._built_for = None
         self.ui.placeholder.setVisible(True)
+
+
+def _apply_theme(table):
+    """The table marks read-only properties in a light gray, unreadable with the
+    theme's light text; and its values are disabled, but still there to be read."""
+    for row in range(table.rowCount()):
+        item, value = table.item(row, 0), table.cellWidget(row, 1)
+        read_only = item.data(table.PROP_ROLE).isReadOnly()
+        if read_only:
+            item.setBackground(QColor(BUTTON))
+        if value is not None:
+            background = f"background: {BUTTON};" if read_only else ""
+            value.setStyleSheet(f"QLabel {{ {background} }} *:disabled {{ color: {TEXT}; }}")

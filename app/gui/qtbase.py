@@ -4,33 +4,27 @@ Shared Qt helpers for the GUI.
   * Worker       - runs a job on a background thread; its result comes back
                    on the GUI thread through a Relay (or is polled).
   * Relay        - runs calls from background threads on the GUI thread.
-  * PlotWidget   - a matplotlib Figure with its canvas and zoom/pan toolbar.
+  * PlotWidget   - a matplotlib Figure with its canvas and zoom/pan toolbar,
+                   dark in the window and white when saved.
   * show_error   - a modal error message.
   * set_status   - a grey (normal), red (warning) or green (ok) status label.
-  * STYLESHEET   - the app-wide style behind set_status.
 """
 
 import threading
+from contextlib import contextmanager
 
 import matplotlib
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtWidgets import QApplication, QMessageBox, QVBoxLayout, QWidget
 
+from app.theme import PLOT_STYLE, PRINT_COLORS
+
 matplotlib.use("QtAgg")
+matplotlib.rcParams.update(PLOT_STYLE)
 from matplotlib.backends.backend_qtagg import (  # noqa: E402
     FigureCanvasQTAgg, NavigationToolbar2QT)
+from matplotlib.colors import to_hex  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
-
-MUTED = "#444"
-WARN = "#c0392b"
-OK = "#1e8449"
-
-# Labels with the dynamic property "status" ("muted" / "warn" / "ok"), see set_status
-STYLESHEET = f"""
-QLabel[status="muted"] {{ color: {MUTED}; }}
-QLabel[status="warn"]  {{ color: {WARN}; }}
-QLabel[status="ok"]    {{ color: {OK}; }}
-"""
 
 
 class Relay(QObject):
@@ -107,6 +101,43 @@ class Worker:
             self._done.wait()
 
 
+@contextmanager
+def print_colors(figure):
+    """Dark text on white while inside: the theme's colors in `figure` are
+    swapped for PRINT_COLORS, then put back."""
+    changed = []
+    for artist in figure.findobj():
+        for name in ("color", "facecolor", "edgecolor", "markerfacecolor", "markeredgecolor"):
+            getter = getattr(artist, f"get_{name}", None)
+            setter = getattr(artist, f"set_{name}", None)
+            if getter is None or setter is None:
+                continue
+            color = getter()
+            try:
+                new = PRINT_COLORS.get(to_hex(color))
+            except ValueError:  # "none", or one color per point
+                continue
+            if new is not None:
+                changed.append((setter, color))
+                setter(new)
+    try:
+        yield
+    finally:
+        for setter, color in reversed(changed):
+            setter(color)
+
+
+class PlotCanvas(FigureCanvasQTAgg):
+    """Saves images with a white background."""
+
+    def print_figure(self, *args, **kwargs):
+        try:
+            with print_colors(self.figure):
+                return super().print_figure(*args, **kwargs)
+        finally:
+            self.draw_idle()  # saving drew the white version
+
+
 class PlotWidget(QWidget):
     """A matplotlib figure with the zoom/pan toolbar above it.
     `figure` and `canvas` are what app.plotting draws on."""
@@ -114,7 +145,7 @@ class PlotWidget(QWidget):
     def __init__(self, parent=None, figsize=(9, 6)):
         super().__init__(parent)
         self.figure = Figure(figsize=figsize, dpi=100)
-        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas = PlotCanvas(self.figure)
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

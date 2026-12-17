@@ -38,12 +38,17 @@ def test_two_tabs_by_default(make_window):
 
 def test_scan_config_starts_blank_with_the_title(make_window):
     window = make_window()
-    assert _choices(window.scan_tab) == ["", "Imaging"]
+    assert _choices(window.scan_tab) == ["", "Imaging", "G2"]
     assert window.scan_tab.ui.selector.currentText() == ""
     assert window.title_page.isVisible() and not window.imaging_page.isVisible()
     assert not window.title_page._picture.isNull(), "the picture loads"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert window.imaging_page.isVisible() and not window.title_page.isVisible()
+
+
+def test_window_has_the_logo(make_window):
+    sizes = {size.width() for size in make_window().windowIcon().availableSizes()}
+    assert {16, 32, 256} <= sizes, "the logo loads, with its small versions"
 
 
 def test_debug_adds_signal_configuration(make_window):
@@ -67,10 +72,10 @@ def test_debug_option():
 
 def test_select_box_switches_instrument(make_window):
     window = make_window()
-    assert _choices(window.instruments_tab) == ["myDAQ", "Microscope", "Time Tagger"]
+    assert _choices(window.instruments_tab) == ["myDAQ", "NikonTE2000", "Time Tagger", "Laser"]
     window.ui.tabs.setCurrentWidget(window.instruments_tab)
-    pages = {"myDAQ": window.mydaq_page, "Microscope": window.scope_page,
-             "Time Tagger": window.tagger_page}
+    pages = {"myDAQ": window.mydaq_page, "NikonTE2000": window.scope_page,
+             "Time Tagger": window.tagger_page, "Laser": window.laser_page}
     for name, page in pages.items():
         window.instruments_tab.ui.selector.setCurrentText(name)
         assert [p.isVisible() for p in pages.values()] == [p is page for p in pages.values()]
@@ -104,12 +109,19 @@ def test_close_shuts_the_devices_down(make_window, monkeypatch):
     assert closed == ["tagger"], "closed although the microscope failed"
 
 
-def test_scan_is_online_when_its_devices_are_available(make_window):
+@pytest.fixture
+def two_roles(monkeypatch):
+    """Fixed requirements, whatever config.py says."""
+    monkeypatch.setattr(app_mod, "SCAN_REQUIREMENTS", {"Imaging": {
+        "Optics": ["NikonTE2000"], "Photon counter": ["Time Tagger"]}})
+
+
+def test_scan_is_online_when_its_devices_are_available(make_window, two_roles):
     window = make_window()
     status = window.scan_tab.ui.status
     assert status.text() == "", "no scan selected"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
-    assert status.text() == "Checking Optics (Microscope), Photon counter (Time Tagger)…"
+    assert status.text() == "Checking Optics (NikonTE2000), Photon counter (Time Tagger)…"
     window.mydaq_page.checked.emit(False, "")  # not on Imaging's list
     window.scope_page.checked.emit(True, "")
     assert status.text() == "Checking Photon counter (Time Tagger)…"
@@ -117,7 +129,7 @@ def test_scan_is_online_when_its_devices_are_available(make_window):
     assert status.text() == "Online" and status.property("status") == "ok"
 
 
-def test_scan_is_offline_for_the_session_when_a_device_is_missing(make_window):
+def test_scan_is_offline_for_the_session_when_a_device_is_missing(make_window, two_roles):
     window = make_window()
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     window.scope_page.checked.emit(True, "")
@@ -127,15 +139,23 @@ def test_scan_is_offline_for_the_session_when_a_device_is_missing(make_window):
     assert status.property("status") == "warn"
 
 
+def test_device_the_app_does_not_have_is_not_available(make_window, monkeypatch):
+    monkeypatch.setattr(app_mod, "SCAN_REQUIREMENTS", {"G2": {"Photon source": ["Other"]}})
+    window = make_window()
+    window.scan_tab.ui.selector.setCurrentText("G2")
+    assert window.scan_tab.ui.status.text() == "Offline - not available: Photon source (Other)"
+
+
 def test_debug_lists_the_devices(make_window):
     window = make_window(debug=True)
     tab = window.ui.tabs.widget(3)
     window.mydaq_page.checked.emit(True, "Connected: myDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
-    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(3)]
+    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(4)]
     assert rows == [["myDAQ", "Available", "Connected: myDAQ1"],
-                    ["Microscope", "Not available", "Could not connect"],
-                    ["Time Tagger", "Checking…", ""]]
+                    ["NikonTE2000", "Not available", "Could not connect"],
+                    ["Time Tagger", "Checking…", ""],
+                    ["Laser", "Not available", "Not supported yet"]]
     assert tab.summary.text() == "Available at start-up: myDAQ"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert window.scan_tab.ui.status.text() == ""
@@ -159,7 +179,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
     assert window.daq_session.connected, "to the simulated myDAQ, which does not count"
     assert check.available() == []
-    assert "Micro-Manager install not found" in check.results["Microscope"][1]
+    assert "Micro-Manager install not found" in check.results["NikonTE2000"][1]
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
 
 
