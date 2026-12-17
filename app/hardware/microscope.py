@@ -27,6 +27,7 @@ import os
 from pymmcore_plus import CMMCorePlus, DeviceType, find_micromanager
 
 from app.config import FOCUS_Z_RANGE, MM_CONFIG, MM_PATH
+from app.settings import WHERE
 
 DEFAULT_CONFIG = MM_CONFIG
 
@@ -42,7 +43,7 @@ def find_mm(mm_path: str | None = None) -> str:
     path = mm_path or find_micromanager()
     if not path or not os.path.isdir(path):
         raise FileNotFoundError("Micro-Manager install not found; pass --mm-path "
-                                "(or set MM_PATH in app/config.py).")
+                                f"(or set MM_PATH in {WHERE}).")
     return path
 
 
@@ -50,9 +51,8 @@ def new_core(mm_path: str) -> CMMCorePlus:
     """A headless Micro-Manager core that finds its device adapters in mm_path."""
     # Vendor SDK DLLs often live next to the adapters, so Windows must be able to find them.
     os.environ["PATH"] = mm_path + os.pathsep + os.environ.get("PATH", "")
-    core = CMMCorePlus()
-    core.setDeviceAdapterSearchPaths([mm_path])
-    return core
+    # Given the folder, the core doesn't search for an installed Micro-Manager
+    return CMMCorePlus(mm_path=mm_path)
 
 
 def _check_config(config: str) -> str:

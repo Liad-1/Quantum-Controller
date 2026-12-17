@@ -38,7 +38,7 @@ def test_two_tabs_by_default(make_window):
 
 def test_scan_config_starts_blank_with_the_title(make_window):
     window = make_window()
-    assert _choices(window.scan_tab) == ["", "Imaging", "G2"]
+    assert _choices(window.scan_tab) == ["", "Imaging", "G2", "Lifetime"]
     assert window.scan_tab.ui.selector.currentText() == ""
     assert window.title_page.isVisible() and not window.imaging_page.isVisible()
     assert not window.title_page._picture.isNull(), "the picture loads"

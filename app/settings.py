@@ -1,0 +1,161 @@
+"""
+Settings and log of an installed copy of the app.
+
+Run from source, the settings are simply app/config.py. An installed copy has
+no config.py to edit, so it keeps its own files in
+%LOCALAPPDATA%/Quantum Controller, which updates leave alone:
+
+  settings.toml - the user's changes to the defaults in config.py. Written on
+                  the first start with every setting commented out, so the
+                  settings the user didn't change follow the app's updates.
+  log.txt       - errors, as there is no console to show them.
+"""
+
+import contextlib
+import faulthandler
+import math
+import os
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+INSTALLED = getattr(sys, "frozen", False)  # set by PyInstaller
+DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Quantum Controller"
+SETTINGS_FILE = DATA_DIR / "settings.toml"
+LOG_FILE = DATA_DIR / "log.txt"
+MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
+WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
+
+
+class SettingsError(ValueError):
+    """The settings file can't be used."""
+
+
+# --- What a value may be: each returns True if it is fine -------------------------
+def _number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _positive(v):
+    return _number(v) and v > 0
+
+
+def _not_negative(v):
+    return _number(v) and v >= 0
+
+
+def _pair(v):
+    return isinstance(v, list) and len(v) == 2 and all(map(_number, v))
+
+
+def _positive_pair(v):
+    return _pair(v) and min(v) > 0
+
+
+def _range(v):
+    return _pair(v) and v[0] < v[1]
+
+
+def _text(v):
+    return isinstance(v, str) and bool(v.strip())
+
+
+def _one_of(*choices):
+    return lambda v: v in choices
+
+
+# name: (check, what it must be, explanation, example if the default is None)
+SETTINGS = {
+    "SCAN_CENTER": (_pair, "two numbers", "Center of the scan, X and Y (um)", None),
+    "SCAN_SIZE": (_positive_pair, "two positive numbers", "Size of the scan, X and Y (um)", None),
+    "STEP_SIZE": (_positive_pair, "two positive numbers", "Pixel size, X and Y (um)", None),
+    "SCALE": (_positive_pair, "two positive numbers",
+              "Mirror calibration, X and Y (um per volt); depends on the objective", None),
+    "RASTER_DIRECTION": (_one_of("x", "y"), "'x' or 'y'", "Fast axis: 'x' or 'y'", None),
+    "SCAN_PATTERN": (_one_of("raster", "serpentine"), "'raster' or 'serpentine'",
+                     "'raster' (every line same direction) or 'serpentine' (alternating)", None),
+    "SCAN_TYPE": (_one_of("matrix", "vector"), "'matrix' or 'vector'",
+                  "'matrix' (2D) or 'vector' (one line)", None),
+    "CLOCK_RATE": (_positive, "a positive number", "Samples per second sent by the myDAQ", None),
+    "LIVE_POINT_MS": (_not_negative, "0 or a positive number",
+                      "Live view: time each point is shown (ms); 0 = real time", None),
+    "MYDAQ_DEVICE": (_text, "a name in quotes", "The myDAQ's name in NI MAX", None),
+    "MM_CONFIG": (_text, "a path in single quotes",
+                  "Micro-Manager configuration file of the microscope", None),
+    "MM_PATH": (_text, "a path in single quotes",
+                "Folder with the Micro-Manager drivers; leave out to use the app's own",
+                r"C:\Program Files\Micro-Manager-2.0"),
+    "FOCUS_Z_RANGE": (_range, "two numbers, the smaller one first",
+                      "Safety limit on focus moves, lowest and highest (um); "
+                      "leave out for the microscope's own limits", [0, 100]),
+}
+
+
+def template(defaults):
+    """The settings file of a new installation: every setting, commented out."""
+    lines = ["# Quantum Controller settings",
+             "# To change one, remove the # in front of it and edit the value.",
+             "# Restart the app afterwards. Delete this file to start over.", ""]
+    for name, (_check, _must_be, explanation, example) in SETTINGS.items():
+        value = defaults[name] if defaults[name] is not None else example
+        # Single quotes: backslashes in paths are kept as they are
+        text = f"'{value}'" if isinstance(value, str) else str(value)
+        lines += [f"# {explanation}", f"#{name} = {text}", ""]
+    return "\n".join(lines)
+
+
+def read_settings(path):
+    """{name: value} of the settings in the file. Raises SettingsError."""
+    try:
+        values = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as err:  # ValueError: not TOML, or not UTF-8
+        raise SettingsError(f"Can't read the settings file:\n{path}\n\n{err}") from err
+    problems = []
+    for name, value in values.items():
+        if name not in SETTINGS:
+            problems.append(f"{name}: there is no such setting")
+        elif not SETTINGS[name][0](value):
+            problems.append(f"{name} must be {SETTINGS[name][1]}, not {value!r}")
+    if problems:
+        raise SettingsError(f"Please correct the settings file:\n{path}\n\n"
+                            + "\n".join(problems))
+    return values
+
+
+def apply_settings(config, path=SETTINGS_FILE):
+    """
+    Replace the defaults in `config` (a dict) by the user's settings, and write
+    the settings file if there is none. Returns the error, or None: config.py
+    is imported before there is a window to show it in. On an error no
+    setting is changed.
+    """
+    path = Path(path)
+    if not path.exists():
+        with contextlib.suppress(OSError):  # the app works without it
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(template(config), encoding="utf-8")
+        return None
+    try:
+        config.update(read_settings(path))
+    except SettingsError as err:
+        return err
+    return None
+
+
+def start_log(version, path=LOG_FILE):
+    """Without a console, send everything printed (errors too) to the log file."""
+    if sys.stderr is not None:
+        return
+    path = Path(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > MAX_LOG_BYTES:
+            with contextlib.suppress(OSError):  # in use by another copy of the app
+                path.replace(path.with_suffix(".old.txt"))
+        log = open(path, "a", encoding="utf-8", buffering=1, errors="replace")
+    except OSError:
+        return
+    sys.stdout = sys.stderr = log
+    print(f"\n--- Quantum Controller {version}, {time.strftime('%Y-%m-%d %H:%M:%S')}")
+    faulthandler.enable(log)  # crashes inside a driver

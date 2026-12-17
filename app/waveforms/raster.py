@@ -15,6 +15,7 @@ import numpy as np
 
 from app import config
 from app.hardware.mydaq import AO_LIMIT_V
+from app.settings import WHERE
 
 
 class ScanConfigError(ValueError):
@@ -38,7 +39,7 @@ def check_scan_fits(queued_data, scale=None):
     if problems:
         raise ScanConfigError(
             "Scan grid doesn't fit the outputs:\n" + "\n".join(problems)
-            + "\n\nReduce SCAN_SIZE or move SCAN_CENTER in app/config.py.")
+            + f"\n\nReduce SCAN_SIZE or move SCAN_CENTER in {WHERE}.")
 
 
 def generate_raster_waveform(

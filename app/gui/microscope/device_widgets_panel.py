@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QLabel
 from app.gui.microscope.base import NOT_LOADED, ScopePanel
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_device_widgets_panel import Ui_DeviceWidgetsPanel
+from pymmcore_widgets import PropertyWidget, ShuttersWidget
 
 TURRETS = ("Nosepiece", "OpticalPath", "FilterBlock")
 SHUTTER = "Uniblitz-Shutter"
@@ -92,14 +93,12 @@ class DeviceWidgetsPanel(ScopePanel):
 
 def _property_widget(device, prop):
     def factory(core):
-        from pymmcore_widgets import PropertyWidget
         return PropertyWidget(device, prop, mmcore=core)
     return factory
 
 
 def _shutter_widget(device):
     def factory(core):
-        from pymmcore_widgets import ShuttersWidget
         return ShuttersWidget(device, autoshutter=False, button_text_open="Open",
                               button_text_closed="Closed", mmcore=core)
     return factory

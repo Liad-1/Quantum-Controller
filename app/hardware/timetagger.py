@@ -14,6 +14,8 @@ import time
 
 import numpy as np
 
+from app.settings import INSTALLED
+
 SIMULATED = "Simulated Time Tagger"
 PS_PER_S = 1e12
 PS_PER_MS = 1e9
@@ -24,6 +26,9 @@ def _library():
     try:
         from Swabian import TimeTagger
     except ImportError as err:
+        if INSTALLED:
+            raise RuntimeError("This copy of the app does not include the Time Tagger "
+                               "library.") from err
         raise RuntimeError(
             "The Time Tagger library is not installed. Install the Swabian Time Tagger "
             "software, then: pip install Swabian-TimeTagger "

@@ -6,15 +6,15 @@
     "semantic_hash": ""
   },
   "app/__init__.py": {
-    "mtime": 1795618416.0,
-    "seen": 1797495828.5470965,
-    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
-    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2830582,
+    "ast_hash": "2bc3a8852c2bdf825db9ff55034d4a29",
+    "semantic_hash": ""
   },
   "app/config.py": {
-    "mtime": 1797541656.0,
-    "seen": 1797541684.8197649,
-    "ast_hash": "2561ca49057cc2dcec5a766708482b1d",
+    "mtime": 1797542724.0,
+    "seen": 1797542752.9100883,
+    "ast_hash": "f0e253fd040549ecfac943489ce52597",
     "semantic_hash": ""
   },
   "app/gui/__init__.py": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "app/gui/app.py": {
-    "mtime": 1797541656.0,
-    "seen": 1797541684.8197694,
-    "ast_hash": "ab2620827298bf303eca26c8bb91a3b7",
+    "mtime": 1797541870.0,
+    "seen": 1797541900.102387,
+    "ast_hash": "e400ebc8f5514c80f0ac1563f1eefe57",
     "semantic_hash": ""
   },
   "app/gui/channel_panel.py": {
@@ -84,9 +84,9 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "app/waveforms/raster.py": {
-    "mtime": 1795637732.0,
-    "seen": 1797495828.5471714,
-    "ast_hash": "aa1ba94237d6477ed5ea9c743b2d16f6",
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2831752,
+    "ast_hash": "7058e7bb7f0bbadf112ef39a2800c953",
     "semantic_hash": ""
   },
   "app/waveforms/signals.py": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "main.py": {
-    "mtime": 1797499186.0,
-    "seen": 1797499219.6781297,
-    "ast_hash": "045cbfc5d6297a885512d9726fabf2de",
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2831802,
+    "ast_hash": "5441d2aaa0bf5f0bba8f369e1409cad5",
     "semantic_hash": ""
   },
   "tests/conftest.py": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "app/hardware/microscope.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2936018,
-    "ast_hash": "d185865a77530b56a1751d3d5ea47309",
+    "mtime": 1797542908.0,
+    "seen": 1797542942.0040686,
+    "ast_hash": "7fb3d62206320cc5a1da1671183ad706",
     "semantic_hash": ""
   },
   "TODO.md": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "app/gui/microscope/device_widgets_panel.py": {
-    "mtime": 1797018874.0,
-    "seen": 1797495828.547112,
-    "ast_hash": "a038d5a5065cf166bdc9db3cbf8af9b7",
+    "mtime": 1797542908.0,
+    "seen": 1797542942.0039942,
+    "ast_hash": "d314fb701acfa030eec5766bcc08bf60",
     "semantic_hash": ""
   },
   "app/gui/qtbase.py": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_app.py": {
-    "mtime": 1797541656.0,
-    "seen": 1797541684.8198903,
-    "ast_hash": "eacb332054301caf7260279d1bd751a5",
+    "mtime": 1797541870.0,
+    "seen": 1797541900.1025078,
+    "ast_hash": "2d86291ea8bc09b32767a4b0a75e0294",
     "semantic_hash": ""
   },
   "tests/gui/test_microscope_tab.py": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797541656.0,
-    "seen": 1797541684.8199263,
-    "ast_hash": "f562bf6ce51644107b279db366b199f0",
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2832232,
+    "ast_hash": "3158410ab0eb04db9b70e4e3a3dd8de3",
     "semantic_hash": ""
   },
   "tests/manual/TimeTagger/live_counts.py": {
@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "app/hardware/timetagger.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2936056,
-    "ast_hash": "38a8a0cf86bf0fa732cd3d42163dc6b5",
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2831612,
+    "ast_hash": "cf5ff87646f2f6ebd02d6b825c0e4105",
     "semantic_hash": ""
   },
   "tests/gui/test_imaging.py": {
@@ -591,6 +591,30 @@
     "mtime": 1797541170.0,
     "seen": 1797541207.8020058,
     "ast_hash": "b6929728d9c9a8f7ae936a4a746e1708",
+    "semantic_hash": ""
+  },
+  "app/settings.py": {
+    "mtime": 1797542724.0,
+    "seen": 1797542752.9101975,
+    "ast_hash": "a455bd08c03e0ec6b1d03d4e750eb8ec",
+    "semantic_hash": ""
+  },
+  "tests/gui/test_settings.py": {
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2831926,
+    "ast_hash": "2be57bbb20faf343f46e56a60b0a7bf0",
+    "semantic_hash": ""
+  },
+  "requirements-app.txt": {
+    "mtime": 1797542352.0,
+    "seen": 1797542511.2832284,
+    "ast_hash": "21b337acd25291f0c0c64b9d78b117e0",
+    "semantic_hash": ""
+  },
+  "drivers/micromanager/README.md": {
+    "mtime": 1797542724.0,
+    "seen": 1797542752.9102578,
+    "ast_hash": "85633378b9f213c095ebd74810f3b1e8",
     "semantic_hash": ""
   }
 }

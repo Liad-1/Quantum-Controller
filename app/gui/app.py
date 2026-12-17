@@ -4,7 +4,7 @@ The main window of the Quantum Controller GUI.
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
     app's name; Imaging sets ao0 / ao1 by hand, and sends the scan signal
-    while recording it back; G2 is still empty.
+    while recording it back; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (myDAQ, NikonTE2000, Time Tagger) to
     connect and configure it. Laser is still empty.
   * Signal Configuration (only with --debug) - choose the signal Imaging sends.
@@ -73,6 +73,7 @@ class App(QMainWindow):
         self.scan_tab.add_page("", self.title_page)  # blank choice, shown at start
         self.scan_tab.add_page("Imaging", self.imaging_page)
         self.scan_tab.add_page("G2", QWidget())  # no controls yet
+        self.scan_tab.add_page("Lifetime", QWidget())  # no controls yet
         ui.tabs.addTab(self.scan_tab, "Scan config")
 
         self.mydaq_page = MydaqPage(self.daq_session, auto_connect=auto_connect,

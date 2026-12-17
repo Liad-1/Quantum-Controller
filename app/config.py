@@ -2,6 +2,10 @@
 Settings for app.
 """
 
+from pathlib import Path
+
+from app.settings import INSTALLED, apply_settings
+
 # ---------------------------------------------------------------------------
 # Scan settings — the single place to change the scan.
 # Read by waveforms.raster.get_scan() and the GUI.
@@ -24,8 +28,11 @@ MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in Instruments > my
 # ---------------------------------------------------------------------------
 # Microscope (Nikon TE2000 on COM4, through Micro-Manager) - Instruments > NikonTE2000
 # ---------------------------------------------------------------------------
-MM_CONFIG        = r'C:\Program Files\Micro-Manager-2.0\LabMicroScope.cfg'
-MM_PATH          = None          # Micro-Manager install folder; None = auto-detect
+# The drivers come with the app (see drivers/micromanager/README.md), so
+# Micro-Manager itself does not have to be installed.
+MM_PATH          = str(Path(__file__).resolve().parents[1] / 'drivers' / 'micromanager')
+                                 # None = auto-detect an installed Micro-Manager
+MM_CONFIG        = str(Path(MM_PATH) / 'LabMicroScope.cfg')
 FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
                                  # None = only the adapter's own limits (if any)
 
@@ -48,4 +55,15 @@ SCAN_REQUIREMENTS = {
         "Photon counter": ["Time Tagger"],
         "Photon source":  ["Laser"],
     },
+    "Lifetime": {
+        "Optics":         ["NikonTE2000"],
+        "Photon counter": ["Time Tagger"],
+        "Photon source":  ["Laser"],
+    },
 }
+
+# ---------------------------------------------------------------------------
+# An installed copy of the app takes the user's own settings from a file
+# (settings.py); they replace the ones above. Not used when run from source.
+# ---------------------------------------------------------------------------
+SETTINGS_ERROR = apply_settings(globals()) if INSTALLED else None
