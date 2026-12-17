@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "app/gui/app.py": {
-    "mtime": 1797498040.0,
-    "seen": 1797498067.1743612,
-    "ast_hash": "9af71b96d8f5fe495faf3a4c4952ae2a",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8241916,
+    "ast_hash": "5fc401256b89dc792bbec4dc5c73f241",
     "semantic_hash": ""
   },
   "app/gui/channel_panel.py": {
@@ -48,9 +48,9 @@
     "semantic_hash": "b9220585fed79c8914bd6d4c16f93af5"
   },
   "app/hardware/mydaq.py": {
-    "mtime": 1797016472.0,
-    "seen": 1797495828.5471613,
-    "ast_hash": "9b6e8cddc9d04712c550361f74ab1c4f",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8242884,
+    "ast_hash": "216d559e735d75e619732a8550c88fe0",
     "semantic_hash": ""
   },
   "app/plotting/__init__.py": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "main.py": {
-    "mtime": 1797497866.0,
-    "seen": 1797497889.8711324,
-    "ast_hash": "94951ca9e118cb5e37114ec8852d7b51",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8243065,
+    "ast_hash": "ac10d67c8d31cc4910325a66497e339d",
     "semantic_hash": ""
   },
   "tests/conftest.py": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_app.py": {
-    "mtime": 1797498040.0,
-    "seen": 1797498067.174479,
-    "ast_hash": "d89b5fdf883ee33d4713a77033d50903",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8243122,
+    "ast_hash": "608d7a87f89c73f853e0f66bb2d28b8d",
     "semantic_hash": ""
   },
   "tests/gui/test_microscope_tab.py": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797497866.0,
-    "seen": 1797497889.8711722,
-    "ast_hash": "fcbd62cc4b3d6fb238d344ba5dd57bbc",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.824348,
+    "ast_hash": "6eb1c0b5000d31eec3a108c70149fa89",
     "semantic_hash": ""
   },
   "tests/manual/TimeTagger/live_counts.py": {
@@ -408,15 +408,15 @@
     "semantic_hash": ""
   },
   "app/gui/mydaq/device_panel.py": {
-    "mtime": 1797018724.0,
-    "seen": 1797497699.2935429,
-    "ast_hash": "8168e43a79bf1231c38bdbbc0a680026",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8242235,
+    "ast_hash": "bd243be2dd992e2a4ddbc45641808e01",
     "semantic_hash": ""
   },
   "app/gui/mydaq/page.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2935448,
-    "ast_hash": "7e9f967e1b0b4fa840b1e3bb72b27dd5",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8242252,
+    "ast_hash": "9861ffba5042a92cc3d69ab2bc4fdda8",
     "semantic_hash": ""
   },
   "app/gui/mydaq/session.py": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "app/gui/timetagger/connect_panel.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2935555,
-    "ast_hash": "d0c70b28d9f577c94cc073bee5e2bea3",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8242366,
+    "ast_hash": "2e538c694bccd58a443331aa1210afd7",
     "semantic_hash": ""
   },
   "app/gui/timetagger/counts_panel.py": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "app/gui/timetagger/page.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2935588,
-    "ast_hash": "36caed38051686a2a9c969fd526b3591",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8242402,
+    "ast_hash": "459f89d5760da8a7504b8c63aa559bf6",
     "semantic_hash": ""
   },
   "app/gui/timetagger/session.py": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_mydaq_page.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2936368,
-    "ast_hash": "38de6d2502d565b134314f59f836731a",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8243177,
+    "ast_hash": "a43a9fcbf5546f2c217c7c2306f56caa",
     "semantic_hash": ""
   },
   "tests/gui/test_signal_tab.py": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_timetagger_page.py": {
-    "mtime": 1797497650.0,
-    "seen": 1797497699.2936404,
-    "ast_hash": "7e37ccc9a51fd3ec6f0eb892e0f5d94e",
+    "mtime": 1797498532.0,
+    "seen": 1797498558.8243213,
+    "ast_hash": "e1ce60b2ec25455cd1fd5b7c310eabe3",
     "semantic_hash": ""
   },
   "app/gui/title_page.py": {

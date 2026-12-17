@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_mydaq_page.py": {
-    "mtime": 1797498532.0,
-    "seen": 1797498558.8243177,
-    "ast_hash": "a43a9fcbf5546f2c217c7c2306f56caa",
+    "mtime": 1797498836.0,
+    "seen": 1797498841.127673,
+    "ast_hash": "3da75f187ddb87b72040ad71bb432600",
     "semantic_hash": ""
   },
   "tests/gui/test_signal_tab.py": {

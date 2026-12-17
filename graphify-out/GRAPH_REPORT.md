@@ -1,7 +1,7 @@
 # Graph Report - Quantum-Controller  (2026-12-17)
 
 ## Corpus Check
-- 90 files · ~30,866 words
+- 90 files · ~30,876 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 23 file(s) not represented in the graph (top: .ui 17, .pyi 4, (none) 1)
 - WARNING: 23 of 115 files seen (20%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 52,106 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `28e174fc`
+- Built from commit: `41ad3cd0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -83,14 +83,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `_setup_axes(fig, rate, k, view)` --references--> `plot_beam_path()`  [EXTRACTED]
   docs/plan_sent_vs_received_view.md → app/plotting/beam_path.py
-- `test_no_simulated_tagger_in_normal_mode()` --calls--> `make_application()`  [EXTRACTED]
-  tests/gui/test_timetagger_page.py → app/gui/app.py
 - `LiveComparison view support` --references--> `LiveComparison`  [EXTRACTED]
   docs/plan_sent_vs_received_view.md → app/plotting/compare.py
+- `test_no_simulated_tagger_in_normal_mode()` --calls--> `make_application()`  [EXTRACTED]
+  tests/gui/test_timetagger_page.py → app/gui/app.py
 - `plot_comparison view parameter (replaces remove_fit)` --references--> `plot_comparison()`  [EXTRACTED]
   docs/plan_sent_vs_received_view.md → app/plotting/compare.py
-- `test_debug_option()` --calls--> `parse_args()`  [EXTRACTED]
-  tests/gui/test_app.py → app/gui/app.py
+- `page()` --calls--> `make_application()`  [EXTRACTED]
+  tests/gui/test_mydaq_page.py → app/gui/app.py
 
 ## Import Cycles
 - None detected.
@@ -232,17 +232,17 @@ Nodes (3): SelectorTab, Ui_MainWindow, Ui_SelectorTab
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `set_status()` connect `set_status` to `device_widgets_panel.py`, `test_signal_tab.py`, `pyside6_qtwidgets`, `FocusPanel`, `LoopbackPanel`, `ConnectPanel`, `tab.py`, `ConnectPanel`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `ScopeSession` connect `ScopeSession` to `make_application`, `MicroscopeTab`, `.run`, `Worker`, `.write`, `tab.py`, `TaggerSession`, `microscope.py`?**
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `ScopeSession` (e.g. with `Relay` and `Worker`) actually correct?**
   _`ScopeSession` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `test_signal_tab.py` be split into smaller, more focused modules?**
   _Cohesion score 0.05311676909569798 - nodes in this community are weakly interconnected._
-- **Why does `ScopeSession` connect `ScopeSession` to `make_application`, `MicroscopeTab`, `.run`, `Worker`, `.write`, `tab.py`, `TaggerSession`, `microscope.py`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Why does `set_status()` connect `set_status` to `device_widgets_panel.py`, `test_signal_tab.py`, `pyside6_qtwidgets`, `FocusPanel`, `LoopbackPanel`, `ConnectPanel`, `tab.py`, `ConnectPanel`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `pyside6_qtwidgets` be split into smaller, more focused modules?**
   _Cohesion score 0.1455026455026455 - nodes in this community are weakly interconnected._
-- **Why does `show_error()` connect `show_error` to `DcPanel`, `SettingsPanel`, `test_signal_tab.py`, `pyside6_qtwidgets`, `Worker`, `LoopbackPanel`, `.write`, `test_app.py`, `microscope.py`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `TaggerSession` connect `TaggerSession` to `Worker`, `timetagger.py`, `pyside6_qtwidgets`, `PlotWidget`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._

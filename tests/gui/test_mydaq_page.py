@@ -37,7 +37,8 @@ def test_connect_and_disconnect(page, qtbot):
 
 @pytest.fixture
 def real_page(qtbot, monkeypatch):
-    """The page without simulated devices, on a PC whose NI devices are `found`."""
+    """(page, found): the page without simulated devices, on a PC whose NI
+    devices are the list `found`."""
     import app.gui.mydaq.session as session_mod
     import app.hardware.mydaq as mydaq
     make_application()
@@ -49,25 +50,26 @@ def real_page(qtbot, monkeypatch):
     monkeypatch.setattr(session_mod, "open_device", fail)
     p = MydaqPage(DeviceSession(), auto_connect=False)
     qtbot.addWidget(p)
-    p.found = found
-    return p
+    return p, found
 
 
 def test_no_simulated_device_in_normal_mode(real_page):
-    panel = real_page.device_panel
-    real_page.found.append(SimpleNamespace(name="NI MAX simulated", is_simulated=True))
+    page, found = real_page
+    panel = page.device_panel
+    found.append(SimpleNamespace(name="NI MAX simulated", is_simulated=True))
     panel.auto_connect()
     assert panel.device_names() == []
-    assert not real_page.session.connected
+    assert not page.session.connected
     assert "No myDAQ found" in panel.ui.status.text()
     assert not panel.ui.connectButton.isEnabled()
 
 
 def test_failed_mydaq_does_not_fall_back_in_normal_mode(real_page):
-    panel = real_page.device_panel
-    real_page.found.append(SimpleNamespace(name="myDAQ1", is_simulated=False))
+    page, found = real_page
+    panel = page.device_panel
+    found.append(SimpleNamespace(name="myDAQ1", is_simulated=False))
     panel.auto_connect()
     assert panel.device_names() == ["myDAQ1"]
-    assert not real_page.session.connected
+    assert not page.session.connected
     assert "Could not open myDAQ1" in panel.ui.status.text()
     assert panel.ui.connectButton.isEnabled(), "can be retried"
