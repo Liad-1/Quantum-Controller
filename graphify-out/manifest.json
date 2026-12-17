@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_signal_tab.py": {
-    "mtime": 1797543560.0,
-    "seen": 1797543576.9668758,
-    "ast_hash": "8589549e5c0290554eb2cf367d59f8ea",
+    "mtime": 1797546196.0,
+    "seen": 1797546237.265374,
+    "ast_hash": "fc3934a714e253a297c3400e6aee1a34",
     "semantic_hash": ""
   },
   "tests/gui/test_timetagger_page.py": {

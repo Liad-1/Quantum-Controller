@@ -1,7 +1,7 @@
 # Graph Report - Quantum-Controller  (2026-12-18)
 
 ## Corpus Check
-- 102 files · ~37,894 words
+- 102 files · ~37,917 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 26 file(s) not represented in the graph (top: .ui 17, .pyi 4, .dll 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 52,106 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b12b2c69`
+- Built from commit: `e25f36ac`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -274,17 +274,17 @@ Nodes (6): analyze(), ChannelResult, clarity_word(), format_table(), LoopbackRes
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `show_error()` connect `raster.py` to `tab.py`, `DcPanel`, `test_signal_tab.py`, `pyside6_qtwidgets`, `show_error`, `LoopbackPanel`, `signal_tab.py`, `Worker`, `.write`, `show_error`, `qtbase.py`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Why does `set_status()` connect `set_status` to `app.py`, `tab.py`, `ConnectPanel`, `test_app.py`, `test_signal_tab.py`, `pyside6_qtwidgets`, `DeviceWidgetsPanel`, `mydaq.py`, `signal_tab.py`, `.__init__`, `ConnectPanel`, `ConnectPanel`, `ImagingPage`, `qtbase.py`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `ScopeSession` (e.g. with `Relay` and `Worker`) actually correct?**
   _`ScopeSession` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `test_timetagger_page.py` be split into smaller, more focused modules?**
   _Cohesion score 0.0611764705882353 - nodes in this community are weakly interconnected._
+- **Why does `Worker` connect `Worker` to `tab.py`, `.wait`, `ScopeSession`, `DeviceSession`, `TaggerSession`, `qtbase.py`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `test_signal_tab.py` be split into smaller, more focused modules?**
   _Cohesion score 0.07358156028368794 - nodes in this community are weakly interconnected._
-- **Should `pyside6_qtwidgets` be split into smaller, more focused modules?**
-  _Cohesion score 0.14393939393939395 - nodes in this community are weakly interconnected._
-- **Should `pytest` be split into smaller, more focused modules?**
-  _Cohesion score 0.07948717948717948 - nodes in this community are weakly interconnected._
+- **Why does `ScopeSession` connect `ScopeSession` to `make_application`, `tab.py`, `Relay`, `.__init__`, `Worker`, `.write`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._

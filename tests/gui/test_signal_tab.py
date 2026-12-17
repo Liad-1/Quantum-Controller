@@ -15,6 +15,9 @@ def tab(qtbot):
     make_application()
     w = SignalTab()
     qtbot.addWidget(w)
+    # Offscreen, an unsized window leaves the plot ~85 px wide, too narrow
+    # for tight_layout (it warns on every redraw).
+    w.resize(1000, 700)
     w.show()
     return w
 
