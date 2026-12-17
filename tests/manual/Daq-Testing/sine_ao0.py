@@ -19,6 +19,7 @@ MAX_RATE = 200_000     # myDAQ max AO sample rate (S/s)
 
 
 def main():
+    assert __doc__ is not None
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--device", help="NI device name (default: first one found)")
     p.add_argument("--freq", type=float, default=100.0, help="frequency in Hz")

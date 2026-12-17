@@ -406,5 +406,17 @@
     "seen": 1797080227.7513688,
     "ast_hash": "ae6b7d37563d7e3db86ce5e2f9d1cdeb",
     "semantic_hash": ""
+  },
+  "tests/manual/Daq-Testing/d_a_sync.py": {
+    "mtime": 1797172742.0,
+    "seen": 1797175089.682195,
+    "ast_hash": "eabaa227793c9fb1e265e33e7375b9db",
+    "semantic_hash": ""
+  },
+  "tests/manual/Daq-Testing/test.py": {
+    "mtime": 1797174924.0,
+    "seen": 1797175089.6821995,
+    "ast_hash": "8ee9c39a4d14d8ed1022e50539526f60",
+    "semantic_hash": ""
   }
 }
