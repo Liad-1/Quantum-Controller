@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 /daq_data.npz
 graphify-out/cache/hook_sessions/
+graphify-out/20*/
