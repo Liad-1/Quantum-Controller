@@ -4,7 +4,7 @@ Entry point for the Quantum Controller GUI.
 Run from anywhere:
 
     python main.py           # Scan config and Instruments tabs
-    python main.py --debug   # + Signal Configuration and simulated instruments
+    python main.py --debug   # + Signal Configuration, Devices, simulated instruments
 """
 
 import os

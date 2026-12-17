@@ -28,3 +28,18 @@ MM_CONFIG        = r'C:\Program Files\Micro-Manager-2.0\LabMicroScope.cfg'
 MM_PATH          = None          # Micro-Manager install folder; None = auto-detect
 FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
                                  # None = only the adapter's own limits (if any)
+
+# ---------------------------------------------------------------------------
+# What each scan needs: {scan: {role: [devices that can fill it]}}.
+# One available device per role is enough; list the preferred one first, e.g.
+#     "Photon counter": ["Time Tagger", "myDAQ"],
+# A scan is online if every role could be filled when the app started.
+# Scans are named as in the Scan config select box, devices as in Instruments:
+# "myDAQ", "Microscope", "Time Tagger".
+# ---------------------------------------------------------------------------
+SCAN_REQUIREMENTS = {
+    "Imaging": {
+        "Optics":         ["Microscope"],
+        "Photon counter": ["Time Tagger"],
+    },
+}

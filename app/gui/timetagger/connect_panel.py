@@ -25,11 +25,11 @@ class ConnectPanel(QGroupBox):
         session.subscribe(self._update)
         self._update()
 
-    def auto_connect(self):
-        """Connect to the first Time Tagger found, if any."""
-        self.refresh(then_connect=True)
+    def auto_connect(self, on_finished=lambda: None):
+        """Connect to the first Time Tagger found, if any; then on_finished()."""
+        self.refresh(then_connect=True, on_finished=on_finished)
 
-    def refresh(self, then_connect=False):
+    def refresh(self, then_connect=False, on_finished=lambda: None):
         self._set_status("Looking for Time Taggers…")
 
         def done(serials):
@@ -39,13 +39,17 @@ class ConnectPanel(QGroupBox):
                                  if self._extra else
                                  "No Time Tagger found. Check the USB cable, then press Refresh.")
             elif then_connect:
-                self.connect()
+                self.connect(on_finished)
+                return
             else:
                 self._set_status(f"Found: {', '.join(serials)}")
+            on_finished()
 
         def failed(err):
             self._set_serials([])
-            self._set_status(f"{err}\nSimulated device available." if self._extra else str(err), warn=True)
+            self._set_status(f"{err}\nSimulated device available." if self._extra else str(err),
+                             warn=True)
+            on_finished()
 
         self.session.scan(done, failed)
 
@@ -63,7 +67,8 @@ class ConnectPanel(QGroupBox):
         else:
             self.connect()
 
-    def connect(self):
+    def connect(self, on_finished=lambda: None):
+        """on_finished() is called once connected or failed."""
         serial = self.ui.device.currentText()
         self._set_status(f"Connecting to {serial}…")
 
@@ -71,11 +76,13 @@ class ConnectPanel(QGroupBox):
             device = self.session.device
             self._set_status(f"Connected: {device.model} (no hardware)" if serial == SIMULATED
                              else f"Connected: {device.model}, serial {device.serial}")
+            on_finished()
 
         def failed(err):
             self._set_status(f"Could not connect to {serial}: {err}\n"
                              "Check the USB cable, and close other programs using the "
                              "Time Tagger.", warn=True)
+            on_finished()
 
         self.session.open(serial, done, failed)
 

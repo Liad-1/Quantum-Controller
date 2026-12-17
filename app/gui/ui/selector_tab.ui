@@ -15,6 +15,11 @@
       </widget>
      </item>
      <item>
+      <widget class="QLabel" name="status">
+       <property name="status" stdset="0"><string>muted</string></property>
+      </widget>
+     </item>
+     <item>
       <spacer name="selectorSpacer">
        <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
       </spacer>

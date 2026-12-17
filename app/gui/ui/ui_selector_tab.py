@@ -39,6 +39,11 @@ class Ui_SelectorTab(object):
 
         self.selectorRow.addWidget(self.selector)
 
+        self.status = QLabel(SelectorTab)
+        self.status.setObjectName(u"status")
+
+        self.selectorRow.addWidget(self.status)
+
         self.selectorSpacer = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.selectorRow.addItem(self.selectorSpacer)
@@ -59,6 +64,7 @@ class Ui_SelectorTab(object):
     # setupUi
 
     def retranslateUi(self, SelectorTab):
+        self.status.setProperty(u"status", QCoreApplication.translate("SelectorTab", u"muted", None))
         pass
     # retranslateUi
 

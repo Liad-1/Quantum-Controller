@@ -13,7 +13,13 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 
 `python main.py --debug` adds the **Signal Configuration** tab, which changes
 the signal Imaging sends. Without it, that signal is the scan in `app/config.py`.
-It also offers a simulated myDAQ and Time Tagger; without `--debug` the app only
+
+At start-up the app tries to connect every instrument. A scan is shown as online
+if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one
+available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
+lists what was found instead.
+
+`--debug` also offers a simulated myDAQ and Time Tagger; without `--debug` the app only
 uses real hardware.
 
 The Time Tagger needs the Swabian Time Tagger software and

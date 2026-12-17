@@ -28,7 +28,8 @@ class ConnectPanel(QGroupBox):
         else:
             self.connect()
 
-    def connect(self):
+    def connect(self, on_finished=lambda: None):
+        """on_finished() is called once connected or failed."""
         self._set_status(f"Connecting… (loading {MM_CONFIG})")
 
         def done():
@@ -40,9 +41,11 @@ class ConnectPanel(QGroupBox):
                                  "(see the Read panel).", warn=True)
             else:
                 self._set_status(f"Connected: all {loaded} instruments loaded.")
+            on_finished()
 
         def failed(err):
             self._set_status(f"Could not connect to the microscope: {err}", warn=True)
+            on_finished()
 
         self.session.open(done, failed)
 

@@ -4,7 +4,7 @@ shared TaggerSession, with the live count rate on the right.
 Layout: app/gui/ui/timetagger_page.ui.
 """
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QWidget
 
 from app.gui.timetagger.connect_panel import ConnectPanel
@@ -15,6 +15,8 @@ from app.gui.ui.ui_timetagger_page import Ui_TimeTaggerPage
 
 
 class TimeTaggerPage(QWidget):
+    checked = Signal(bool, str)  # start-up connection ended: available, details
+
     def __init__(self, auto_connect=True, simulated=False, parent=None):
         """
         auto_connect: connect to a Time Tagger, if found, once the window is up.
@@ -32,7 +34,12 @@ class TimeTaggerPage(QWidget):
             ui.panelsLayout.addWidget(panel)
 
         if auto_connect:
-            QTimer.singleShot(200, self.connect_panel.auto_connect)
+            QTimer.singleShot(200, self._startup)
+
+    def _startup(self):
+        # Never connects to the simulated tagger, so connected = a real one
+        self.connect_panel.auto_connect(lambda: self.checked.emit(
+            self.session.connected, self.connect_panel.ui.status.text()))
 
     def shutdown(self):
         """Let a running scan or connect finish, then free the tagger."""

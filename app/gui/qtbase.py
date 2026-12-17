@@ -6,7 +6,7 @@ Shared Qt helpers for the GUI.
   * Relay        - runs calls from background threads on the GUI thread.
   * PlotWidget   - a matplotlib Figure with its canvas and zoom/pan toolbar.
   * show_error   - a modal error message.
-  * set_status   - a grey (normal) or red (warning) status label.
+  * set_status   - a grey (normal), red (warning) or green (ok) status label.
   * STYLESHEET   - the app-wide style behind set_status.
 """
 
@@ -23,11 +23,13 @@ from matplotlib.figure import Figure  # noqa: E402
 
 MUTED = "#444"
 WARN = "#c0392b"
+OK = "#1e8449"
 
-# Labels with the dynamic property "status" ("muted" / "warn"), see set_status
+# Labels with the dynamic property "status" ("muted" / "warn" / "ok"), see set_status
 STYLESHEET = f"""
 QLabel[status="muted"] {{ color: {MUTED}; }}
 QLabel[status="warn"]  {{ color: {WARN}; }}
+QLabel[status="ok"]    {{ color: {OK}; }}
 """
 
 
@@ -124,9 +126,9 @@ def show_error(title, text, parent=None):
     QMessageBox.critical(parent or QApplication.activeWindow(), title, str(text))
 
 
-def set_status(label, text, warn=False):
-    """Show `text` on a status label, red if `warn`."""
+def set_status(label, text, warn=False, ok=False):
+    """Show `text` on a status label, red if `warn`, green if `ok`."""
     label.setText(text)
-    label.setProperty("status", "warn" if warn else "muted")
+    label.setProperty("status", "warn" if warn else "ok" if ok else "muted")
     label.style().unpolish(label)  # re-apply the stylesheet for the new property
     label.style().polish(label)

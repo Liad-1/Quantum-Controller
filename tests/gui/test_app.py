@@ -4,6 +4,8 @@ The main window: tabs, select boxes, --debug and shutdown.
 
 import pytest
 
+import app.gui.app as app_mod
+from app.config import SCAN_REQUIREMENTS
 from app.gui.app import App, make_application, parse_args
 from app.hardware.mydaq import SIMULATED
 from app.waveforms.signals import SCAN_X, SCAN_Y
@@ -46,7 +48,7 @@ def test_scan_config_starts_blank_with_the_title(make_window):
 
 def test_debug_adds_signal_configuration(make_window):
     window = make_window(debug=True)
-    assert _tabs(window) == ["Scan config", "Instruments", "Signal Configuration"]
+    assert _tabs(window) == ["Scan config", "Instruments", "Signal Configuration", "Devices"]
 
 
 @pytest.mark.parametrize("debug", [False, True])
@@ -100,3 +102,93 @@ def test_close_shuts_the_devices_down(make_window, monkeypatch):
     window.close()
     assert not window.daq_session.connected
     assert closed == ["tagger"], "closed although the microscope failed"
+
+
+def test_scan_is_online_when_its_devices_are_available(make_window):
+    window = make_window()
+    status = window.scan_tab.ui.status
+    assert status.text() == "", "no scan selected"
+    window.scan_tab.ui.selector.setCurrentText("Imaging")
+    assert status.text() == "Checking Optics (Microscope), Photon counter (Time Tagger)…"
+    window.mydaq_page.checked.emit(False, "")  # not on Imaging's list
+    window.scope_page.checked.emit(True, "")
+    assert status.text() == "Checking Photon counter (Time Tagger)…"
+    window.tagger_page.checked.emit(True, "")
+    assert status.text() == "Online" and status.property("status") == "ok"
+
+
+def test_scan_is_offline_for_the_session_when_a_device_is_missing(make_window):
+    window = make_window()
+    window.scan_tab.ui.selector.setCurrentText("Imaging")
+    window.scope_page.checked.emit(True, "")
+    window.tagger_page.checked.emit(False, "not found")
+    status = window.scan_tab.ui.status
+    assert status.text() == "Offline - not available: Photon counter (Time Tagger)"
+    assert status.property("status") == "warn"
+
+
+def test_debug_lists_the_devices(make_window):
+    window = make_window(debug=True)
+    tab = window.ui.tabs.widget(3)
+    window.mydaq_page.checked.emit(True, "Connected: myDAQ1")
+    window.scope_page.checked.emit(False, "Could not connect")
+    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(3)]
+    assert rows == [["myDAQ", "Available", "Connected: myDAQ1"],
+                    ["Microscope", "Not available", "Could not connect"],
+                    ["Time Tagger", "Checking…", ""]]
+    assert tab.summary.text() == "Available at start-up: myDAQ"
+    window.scan_tab.ui.selector.setCurrentText("Imaging")
+    assert window.scan_tab.ui.status.text() == ""
+
+
+def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
+    """The real start-up path, with no device found (debug: only simulated ones)."""
+    import app.gui.microscope.session as scope_session
+    import app.gui.mydaq.device_panel as device_panel
+    import app.gui.timetagger.session as tagger_session
+
+    def no_mm(_path):
+        raise FileNotFoundError("Micro-Manager install not found")
+    window = make_window(debug=True)
+    monkeypatch.setattr(scope_session, "find_mm", no_mm)
+    monkeypatch.setattr(device_panel, "list_devices", lambda simulated: [SIMULATED])
+    monkeypatch.setattr(tagger_session, "list_taggers", lambda: [])
+    for page in (window.mydaq_page, window.scope_page, window.tagger_page):
+        page._startup()
+    check = window.device_check
+    qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
+    assert window.daq_session.connected, "to the simulated myDAQ, which does not count"
+    assert check.available() == []
+    assert "Micro-Manager install not found" in check.results["Microscope"][1]
+    assert "No Time Tagger found" in check.results["Time Tagger"][1]
+
+
+def test_one_available_substitute_is_enough(make_window, monkeypatch):
+    monkeypatch.setattr(app_mod, "SCAN_REQUIREMENTS",
+                        {"Imaging": {"Photon counter": ["Time Tagger", "myDAQ"]}})
+    window = make_window()
+    window.scan_tab.ui.selector.setCurrentText("Imaging")
+    status, check = window.scan_tab.ui.status, window.device_check
+    counters = ["Time Tagger", "myDAQ"]
+
+    window.tagger_page.checked.emit(False, "")
+    assert status.text().startswith("Checking"), "the myDAQ may still fill the role"
+    window.mydaq_page.checked.emit(True, "")
+    assert status.text() == "Online"
+    assert check.choose(counters) == "myDAQ"
+
+    window.tagger_page.checked.emit(True, "")
+    assert check.choose(counters) == "Time Tagger", "the preferred one"
+
+    window.tagger_page.checked.emit(False, "")
+    window.mydaq_page.checked.emit(False, "")
+    assert status.text() == ("Offline - not available: "
+                             "Photon counter (Time Tagger or myDAQ)")
+
+
+def test_scan_requirements_name_real_scans_and_devices(make_window):
+    window = make_window()
+    for scan, roles in SCAN_REQUIREMENTS.items():
+        assert scan in _choices(window.scan_tab)
+        for role, devices in roles.items():
+            assert devices and set(devices) <= set(window.device_check.results), role

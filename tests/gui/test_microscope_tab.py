@@ -87,3 +87,23 @@ def test_session_wait_abandons_the_callback(qtbot):
     assert not session.busy
     qtbot.wait(50)  # let the queued finished signal arrive
     assert seen == [], "a call waited for on shutdown does not call back"
+
+
+@pytest.mark.parametrize("failed, available", [({}, True), ({"Lamp": "stuck"}, True),
+                                               ({"HUB": "no answer"}, False)])
+def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
+    """A switched-off microscope still "connects", without its hub."""
+    from types import SimpleNamespace
+
+    from app.hardware.microscope import TE2000Hub
+    failed = {TE2000Hub.label if k == "HUB" else k: v for k, v in failed.items()}
+
+    def fake_open(on_done, _on_error):
+        tab.session.scope = SimpleNamespace(instruments={})
+        tab.session.failed = failed
+        on_done()
+    monkeypatch.setattr(tab.session, "open", fake_open)
+    with qtbot.waitSignal(tab.checked) as blocker:
+        tab._startup()
+    tab.session.scope = None
+    assert blocker.args[0] is available
