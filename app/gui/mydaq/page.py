@@ -37,4 +37,4 @@ class MydaqPage(QWidget):
 
     def shutdown(self):
         """Close the device (outputs to 0 V)."""
-        self.device_panel.disconnect()
+        self.device_panel.disconnect_device()

@@ -1,0 +1,141 @@
+# Builds the app on the lab PC for every new master commit, and points the
+# "Quantum Controller" shortcut on the desktop at the new build.
+#
+# master moves only when the tests workflow pushes a tested commit. It pushes
+# with the deploy key, which (unlike the job token) starts this workflow. Then
+# the lab PC:
+#   1. checks out the new master,
+#   2. makes a build venv with requirements-app.txt and PyInstaller, from the
+#      Python of CI_PYTHON (see tests.yml). The venv is kept between runs and
+#      made again only when the requirements, PyInstaller or Python change,
+#   3. builds the app with tools/QuantumController.spec,
+#   4. copies it to a new folder in APP_ROOT, points the shortcut at it, and
+#      deletes the older builds. A build that is open is kept until a later
+#      run finds it closed, so updating never breaks a running app.
+#
+# The shortcut is on the Public desktop, which every user of the PC sees.
+#
+# One-time setup on the lab PC, in an administrator PowerShell, so the runner
+# (NETWORK SERVICE) may write the shortcut:
+#     icacls "C:\Users\Public\Desktop" /grant "*S-1-5-20:(OI)(CI)M"
+# The runner also needs internet access to PyPI for the build venv.
+
+name: build-exe
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Only the newest master matters: a newer commit cancels an older build.
+concurrency:
+  group: build-exe
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYINSTALLER_VERSION: '6.22.3'  # keep the same as in tools/QuantumController.spec
+  APP_ROOT: C:\ProgramData\Quantum Controller
+  SHORTCUT_DIR: C:\Users\Public\Desktop
+
+jobs:
+  build:
+    name: build-exe
+    # A run started by hand on another branch would put untested code on the desktop
+    if: github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, lab-pc]
+    # A build takes 2-5 minutes. A stuck one would hold the lab PC's only
+    # runner, and the tests workflow would wait behind it.
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      # Before the long build: fail early if the result cannot be put in place.
+      - name: Check the install folder and desktop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try { New-Item -ItemType Directory -Force -Path $env:APP_ROOT | Out-Null } catch {
+            throw "The runner ($env:USERNAME) cannot create $env:APP_ROOT. $_"
+          }
+          $probe = Join-Path $env:SHORTCUT_DIR "build-exe-$([guid]::NewGuid()).tmp"
+          try { [IO.File]::WriteAllText($probe, ''); Remove-Item -LiteralPath $probe } catch {
+            throw ("The runner ($env:USERNAME) cannot write to $env:SHORTCUT_DIR. Once, in an " +
+                   "administrator PowerShell: icacls `"$env:SHORTCUT_DIR`" /grant `"*S-1-5-20:(OI)(CI)M`"")
+          }
+
+      - name: Set up build venv
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $py = $env:CI_PYTHON
+          if (-not $py) {
+            throw "CI_PYTHON is not set. Add CI_PYTHON=<venv>\Scripts\python.exe to C:\actions-runner\.env and restart the runner service."
+          }
+          $venv = Join-Path $env:RUNNER_TOOL_CACHE 'QuantumController-build-venv'
+          $stamp = Join-Path $venv 'build-key.txt'
+          $key = @(
+            (Get-FileHash requirements-app.txt).Hash,
+            (Get-FileHash requirements.txt).Hash,
+            $env:PYINSTALLER_VERSION,
+            (& $py -c "import sys; print(sys.version)")
+          ) -join ' '
+          if ((Test-Path -LiteralPath $stamp) -and (Get-Content -LiteralPath $stamp -Raw).Trim() -eq $key) {
+            Write-Host "Reusing $venv"
+          } else {
+            if (Test-Path -LiteralPath $venv) { Remove-Item -LiteralPath $venv -Recurse -Force }
+            & $py -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw "Could not make the build venv with $py" }
+            # requirements.txt as constraints: the exact versions the tests ran with
+            & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check `
+              -r requirements-app.txt -c requirements.txt "pyinstaller==$env:PYINSTALLER_VERSION"
+            if ($LASTEXITCODE -ne 0) { throw "pip install into the build venv failed" }
+            Set-Content -LiteralPath $stamp -Value $key -Encoding ascii  # written last: only a complete venv is reused
+          }
+          "BUILD_PY=$venv\Scripts\python.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'build-exe'
+          & $env:BUILD_PY -m PyInstaller --noconfirm --distpath "$out\dist" --workpath "$out\work" tools\QuantumController.spec
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
+          "BUILT=$out\dist\QuantumController" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # Each build gets its own folder, so a copy of the app that is open keeps
+      # working. Windows refuses to rename a folder that a running app was
+      # started from, so an old build is renamed first and deleted only if that
+      # works.
+      - name: Install and point the desktop shortcut at it
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:GITHUB_SHA.Substring(0, 7)
+          $name = "{0}_{1}" -f (Get-Date -Format 'yyyy-MM-dd_HHmmss'), $sha
+          $target = Join-Path $env:APP_ROOT $name
+          Copy-Item -LiteralPath $env:BUILT -Destination $target -Recurse
+          $exe = Join-Path $target 'QuantumController.exe'
+
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $env:SHORTCUT_DIR 'Quantum Controller.lnk'))
+          $link.TargetPath = $exe
+          $link.WorkingDirectory = $target
+          $link.IconLocation = "$exe,0"
+          $link.Description = "Quantum Controller, master $sha"
+          $link.Save()
+          Write-Host "Shortcut now opens $exe"
+
+          foreach ($old in Get-ChildItem -LiteralPath $env:APP_ROOT -Directory | Where-Object Name -ne $name) {
+            $trash = ".old-$([guid]::NewGuid())"
+            try { Rename-Item -LiteralPath $old.FullName -NewName $trash } catch {
+              Write-Host "Kept $($old.Name): it is open."
+              continue
+            }
+            try {
+              Remove-Item -LiteralPath (Join-Path $env:APP_ROOT $trash) -Recurse -Force
+              Write-Host "Deleted $($old.Name)"
+            } catch {
+              Write-Warning "Could not delete $($old.Name) (now $trash): $_"
+            }
+          }

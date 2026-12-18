@@ -120,6 +120,16 @@ jobs:
           }
           "VENV_PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # The app resets the myDAQ when it connects and keeps its outputs open
+      # while connected, so an open copy and the hardware tests would break each
+      # other. This finds the built app (the desktop shortcut), not one run from
+      # source with python.
+      - name: Check Quantum Controller is closed
+        run: |
+          if (Get-Process QuantumController -ErrorAction SilentlyContinue) {
+            throw "Quantum Controller is open on the lab PC, and it uses the myDAQ the hardware tests need. Close it, then re-run this job."
+          }
+
       - name: Run tests (non-hardware + analog hardware)
         run: |
           & $env:VENV_PY -m pytest -v --hardware analog

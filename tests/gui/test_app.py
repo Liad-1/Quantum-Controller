@@ -90,7 +90,7 @@ def test_imaging_sends_the_scan_without_debug(make_window):
 def test_imaging_uses_the_mydaq_connected_in_instruments(make_window):
     window = make_window(debug=True)  # offers the simulated myDAQ
     window.mydaq_page.device_panel.ui.device.setCurrentText(SIMULATED)
-    assert window.mydaq_page.device_panel.connect()
+    assert window.mydaq_page.device_panel.connect_device()
     assert window.imaging_page.loopback_panel.ui.runButton.isEnabled()
 
 

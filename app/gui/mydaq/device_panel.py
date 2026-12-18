@@ -44,10 +44,10 @@ class DevicePanel(QGroupBox):
             combo.setCurrentText(MYDAQ_DEVICE)
         if not self.session.connected:
             if not names:
-                self._set_status("No myDAQ found. Check the USB cable and that NI-DAQmx is "
-                                 "installed, then press Refresh.", warn=True)
+                self._set_status("No myDAQ found. Check the USB cable and "
+                                 "then press Refresh.", warn=True)
             elif names == [SIMULATED]:
-                self._set_status("No myDAQ found (or NI-DAQmx not installed). "
+                self._set_status("No myDAQ found. "
                                  "Simulated device available.")
             else:
                 self._set_status("Not connected")
@@ -62,7 +62,7 @@ class DevicePanel(QGroupBox):
             if name == SIMULATED:
                 continue
             self.ui.device.setCurrentText(name)
-            if self.connect():
+            if self.connect_device():
                 self._set_status(f"Connected: {name} (found automatically)")
                 return
             failed.append(name)
@@ -73,7 +73,7 @@ class DevicePanel(QGroupBox):
                 self._set_status(f"{problem}. Press Connect to retry.", warn=True)
             return
         self.ui.device.setCurrentText(SIMULATED)
-        self.connect()
+        self.connect_device()
         if failed:
             self._set_status(f"{problem} - using the simulated device. "
                              "Press Disconnect, then Connect to retry.", warn=True)
@@ -82,11 +82,11 @@ class DevicePanel(QGroupBox):
 
     def _toggle(self):
         if self.session.connected:
-            self.disconnect()
+            self.disconnect_device()
         else:
-            self.connect()
+            self.connect_device()
 
-    def connect(self):
+    def connect_device(self):
         """Connect to the selected device; returns True on success."""
         name = self.ui.device.currentText()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -105,7 +105,7 @@ class DevicePanel(QGroupBox):
         finally:
             QApplication.restoreOverrideCursor()
 
-    def disconnect(self):
+    def disconnect_device(self):
         name = self.session.device.name if self.session.connected else ""
         try:
             self.session.close()

@@ -1,6 +1,18 @@
 This repo only accepts commits to master after all tests pass
 It tests using live lab equipment on the lab-pc
 
+Before that, every `git push` from your own PC runs the software tests on the
+pushed commit (`tools/pre_push.ps1`). If any fails, nothing is pushed. Install
+the hook once per clone:
+
+    powershell -ExecutionPolicy Bypass -File tools\pre_push.ps1 -Install
+
+`git push --no-verify` skips it for one push.
+
+To try the app as the lab PC builds it, run `tools\build_app.cmd`. It builds
+this folder, including uncommitted changes, with PyInstaller, and points the
+**Quantum Controller** shortcut on your desktop at the build.
+
 ## GUI
 
 The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
@@ -24,6 +36,10 @@ lists what was found instead.
 `--debug` also offers a simulated myDAQ and Time Tagger; without `--debug` the app only
 uses real hardware.
 
+Before any window opens, the app checks that the PC has the NI-DAQmx driver. If
+it is missing, the app says so and doesn't start, with `--debug` too. See
+`app/hardware/requirements.py`.
+
 The Time Tagger needs the Swabian Time Tagger software, for its USB driver, and
 the `Swabian-TimeTagger` package, which is in `requirements.txt`. The rest of the
 app runs without them.
@@ -38,9 +54,13 @@ the window but saved with a white background.
 
 ### Installed copies
 
-There is no installer yet, but the app is ready for one. An installed copy keeps
-`settings.toml` (the user's changes to `app/config.py`) and `log.txt` (errors) in
-`%LOCALAPPDATA%\Quantum Controller`; see `app/settings.py`. A new setting in
+For every new master commit, the lab PC builds the app with PyInstaller
+(`tools/QuantumController.spec`, run by `.github/workflows/build-exe.yml`) into
+`C:\ProgramData\Quantum Controller`. It then points the **Quantum Controller**
+shortcut on the desktop at the new build. The workflow describes the one-time
+setup. An installed copy keeps `settings.toml` (the user's changes to
+`app/config.py`) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
+see `app/settings.py`. A new setting in
 `config.py` that users may change must be added to `SETTINGS` there. The version is
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.
 

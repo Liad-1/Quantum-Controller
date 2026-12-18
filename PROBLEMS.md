@@ -1,3 +1,6 @@
+Run on lab pc:
+icacls "C:\Users\Public\Desktop" /grant "*S-1-5-20:(OI)(CI)M"
+
 # Known problems
 
 From a code review on 2026-12-17 (commit `b9d8653`). No lab hardware was used. The
@@ -160,6 +163,25 @@ The lab PC therefore installs far more than it needs. Test and development
 packages could have their own files, next to
 [requirements-app.txt](requirements-app.txt).
 
+### 16. The app and the hardware tests can still disturb each other
+
+- **Where:** the "Check Quantum Controller is closed" step in
+  [tests.yml](.github/workflows/tests.yml), `MyDaq` in [mydaq.py](app/hardware/mydaq.py)
+- **Status:** from code
+- **Problem:** the app resets the myDAQ when it connects and keeps its outputs
+  open while connected. The hardware tests reset it too. The gate refuses to run
+  the tests while the built app is open, but it misses two cases: the app opened
+  while the tests run, and the app run from source (`python.exe`). Either one
+  makes the gate fail. Untested code still never reaches master, but the run has
+  to be repeated.
+- **Fix:** a shared lock file in `C:\ProgramData\Quantum Controller`, used both
+  ways. The gate creates one while the tests run, and at start-up the app sees it
+  and says the lab PC is running hardware tests instead of connecting. The app
+  keeps its own lock file open while it runs (from source too), and the gate
+  checks for that file instead of a process name. Other programs that use the
+  myDAQ, such as NI MAX test panels, would still not be caught. Worth doing if
+  failed gate runs from this start happening.
+
 ## Missing features
 
 - **Imaging does not produce an image.** It plays the scan and records the
@@ -167,3 +189,24 @@ packages could have their own files, next to
 - **Scans always show as offline.** Each one requires a laser in
   `SCAN_REQUIREMENTS`, and no laser is supported yet.
 - **G2 and Lifetime** are empty pages.
+
+## Possible start-up checks
+
+At start-up the app checks only for the NI-DAQmx driver
+([requirements.py](app/hardware/requirements.py)). These are also needed and are
+not in the repo. Without one of them a single instrument fails, but the app still
+opens.
+
+- **Time Tagger USB driver.** It comes with Swabian's Time Tagger software, not
+  with the `Swabian-TimeTagger` package. Without it the Time Tagger page finds no
+  device. The driver can't be asked directly, so a check would have to look for
+  Swabian's install in the registry.
+- **The microscope's serial port, COM4.** `COM4` is fixed in `LabMicroScope.cfg`,
+  in `SerialPort` in [microscope.py](app/hardware/microscope.py), and on the
+  connect panel's label. A PC that reaches the TE2000 through a USB-to-serial
+  adapter needs that adapter's driver, and Windows must name the port COM4.
+  Otherwise connecting fails. The port could become a setting.
+- **Visual C++ runtime.** The Micro-Manager drivers and the Time Tagger DLLs need
+  `msvcp140.dll` and `vcruntime140.dll`. The build has its own copies, from Qt
+  and the Swabian package, but it has not been tried on a PC without the runtime
+  installed. Windows Sandbox would show it.
