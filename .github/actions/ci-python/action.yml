@@ -1,0 +1,54 @@
+# The lab PC's project Python, shared by tests.yml and build-exe.yml.
+#
+# It is the python.exe of the project venv on the lab PC, named by CI_PYTHON
+# in C:\actions-runner\.env (e.g. ...\quantum-venv\Scripts\python.exe);
+# restart the runner service after changing that file. The workflows never
+# create or modify that venv: keep it up to date with requirements.txt and
+# pytest. The runner account (NETWORK SERVICE) needs read/execute access to
+# the venv and to its base Python.
+#
+# A local action is read from the checked-out files, so use it after
+# actions/checkout:
+#     - uses: ./.github/actions/ci-python
+#       with:
+#         modules: pytest
+# Later steps of the job then find the Python in $env:VENV_PY.
+
+name: CI Python
+description: Check the lab PC's project Python (CI_PYTHON) and put its path in VENV_PY.
+
+inputs:
+  modules:
+    description: Modules it must be able to import, comma-separated (e.g. 'pytest'). Empty for none.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check CI_PYTHON
+      shell: powershell
+      env:
+        MODULES: ${{ inputs.modules }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $py = $env:CI_PYTHON
+        if (-not $py) {
+          throw "CI_PYTHON is not set. Add CI_PYTHON=<venv>\Scripts\python.exe to C:\actions-runner\.env and restart the runner service."
+        }
+        $exists = $false
+        try { $exists = Test-Path -LiteralPath $py -PathType Leaf } catch {
+          throw "Runner account ($env:USERNAME) cannot read $py. Grant it access: icacls <venv> /grant *S-1-5-20:(OI)(CI)RX /T, and the same on the venv's base Python (see pyvenv.cfg 'home')."
+        }
+        if (-not $exists) { throw "CI_PYTHON points to a missing file: $py" }
+
+        # Print the Python and each module's version, so the log shows what ran.
+        $check = "import sys, importlib; print(sys.executable, sys.version.split()[0])"
+        foreach ($m in ($env:MODULES -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+          $check += "; m = importlib.import_module('$m'); print('$m', getattr(m, '__version__', ''))"
+        }
+        & $py -c $check
+        if ($LASTEXITCODE -ne 0) {
+          throw "$py cannot run, or cannot import '$env:MODULES'. Install what is missing into the venv, and check the runner account can read the venv's base Python."
+        }
+        "VENV_PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8

@@ -6,7 +6,7 @@
 # the lab PC:
 #   1. checks out the new master,
 #   2. makes a build venv with requirements-app.txt and PyInstaller, from the
-#      Python of CI_PYTHON (see tests.yml). The venv is kept between runs and
+#      Python of CI_PYTHON (see .github/actions/ci-python). The venv is kept between runs and
 #      made again only when the requirements, PyInstaller or Python change,
 #   3. builds the app with tools/QuantumController.spec,
 #   4. copies it to a new folder in APP_ROOT, points the shortcut at it, and
@@ -68,13 +68,14 @@ jobs:
                    "administrator PowerShell: icacls `"$env:SHORTCUT_DIR`" /grant `"*S-1-5-20:(OI)(CI)M`"")
           }
 
+      # Sets VENV_PY, the lab PC's project Python, used only to make the build venv.
+      - name: Find the lab PC's Python
+        uses: ./.github/actions/ci-python
+
       - name: Set up build venv
         run: |
           $ErrorActionPreference = 'Stop'
-          $py = $env:CI_PYTHON
-          if (-not $py) {
-            throw "CI_PYTHON is not set. Add CI_PYTHON=<venv>\Scripts\python.exe to C:\actions-runner\.env and restart the runner service."
-          }
+          $py = $env:VENV_PY
           $venv = Join-Path $env:RUNNER_TOOL_CACHE 'QuantumController-build-venv'
           $stamp = Join-Path $venv 'build-key.txt'
           $key = @(

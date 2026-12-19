@@ -48,16 +48,18 @@ binaries += collect_dynamic_libs('Swabian.TimeTagger')
 datas, binaries = collect_delvewheel_libs_directory(
     'Swabian.TimeTagger', libdir_name='swabian_timetagger.libs', datas=datas, binaries=binaries)
 
-# vispy, imported by pymmcore_widgets: its shaders and fonts, and the Qt
-# backend it imports by name.
-datas += collect_data_files('vispy')
+# The controls copied from pymmcore-widgets (app/gui/microscope/mm_widgets):
+# their icons, and the licenses that must go with them.
+MM_WIDGETS = ROOT / 'app' / 'gui' / 'microscope' / 'mm_widgets'
+datas += [(str(MM_WIDGETS / 'icons'), 'app/gui/microscope/mm_widgets/icons'),
+          (str(MM_WIDGETS / 'LICENSE'), 'app/gui/microscope/mm_widgets')]
 
 a = Analysis(  # noqa: F821
     [str(ROOT / 'main.py')],
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
-    hiddenimports=['Swabian.TimeTagger', 'vispy.app.backends._pyside6'],
+    hiddenimports=['Swabian.TimeTagger'],
     excludes=[
         'tensorstore',  # about 60 MB, pulled in by pymmcore-plus but never loaded by the app
         'tkinter',      # matplotlib draws with Qt

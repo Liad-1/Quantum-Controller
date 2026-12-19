@@ -97,28 +97,12 @@ jobs:
           Write-Host "Commit under test: $tested"
           "TESTED_SHA=$tested" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      # Run the tests with the lab PC's own project venv, named by CI_PYTHON
-      # in C:\actions-runner\.env (e.g. ...\quantum-venv\Scripts\python.exe).
-      # The gate does not create or modify a venv: keep that one up to date
-      # with requirements.txt and pytest. The runner account (NETWORK SERVICE)
-      # needs read/execute access to the venv and to its base Python.
+      # Run the tests with the lab PC's own project venv (CI_PYTHON); the
+      # action explains how to set it up. It sets VENV_PY.
       - name: Set up Python environment
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $py = $env:CI_PYTHON
-          if (-not $py) {
-            throw "CI_PYTHON is not set. Add CI_PYTHON=<venv>\Scripts\python.exe to C:\actions-runner\.env and restart the runner service."
-          }
-          $exists = $false
-          try { $exists = Test-Path -LiteralPath $py -PathType Leaf } catch {
-            throw "Runner account ($env:USERNAME) cannot read $py. Grant it access: icacls <venv> /grant *S-1-5-20:(OI)(CI)RX /T, and the same on the venv's base Python (see pyvenv.cfg 'home')."
-          }
-          if (-not $exists) { throw "CI_PYTHON points to a missing file: $py" }
-          & $py -c "import sys, pytest; print(sys.executable, sys.version.split()[0], 'pytest', pytest.__version__)"
-          if ($LASTEXITCODE -ne 0) {
-            throw "$py cannot run or lacks pytest. Install it into the venv (pip install pytest) and check the runner account can read the venv's base Python."
-          }
-          "VENV_PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        uses: ./.github/actions/ci-python
+        with:
+          modules: pytest
 
       # The app resets the myDAQ when it connects and keeps its outputs open
       # while connected, so an open copy and the hardware tests would break each

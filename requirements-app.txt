@@ -8,6 +8,7 @@ nidaqmx==1.7.0
 numpy==2.5.5
 pymmcore==12.5.1.75.0
 pymmcore-plus==0.19.0
-pymmcore-widgets==0.12.1
 PySide6_Essentials==6.12.1
+# QtPy: for pymmcore-plus's Qt signals (PYMM_SIGNALS_BACKEND)
+QtPy==2.4.3
 Swabian-TimeTagger==2.23.2

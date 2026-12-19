@@ -8,7 +8,7 @@ comes back on the GUI thread through the session's Relay.
 
 The session owns one Micro-Manager core (`core`) for the app's lifetime,
 created on the first connect; every connect loads the config into it and
-every disconnect unloads it. The pymmcore-widgets panels are built on that
+every disconnect unloads it. The mm_widgets panels are built on that
 core after a connect, and torn down on `closing`, before the devices go.
 The core is created on the GUI thread after the QApplication, so
 pymmcore-plus uses Qt signals: device events raised on the worker thread

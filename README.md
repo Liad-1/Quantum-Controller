@@ -66,4 +66,4 @@ in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs t
 
 The GUI tests in `tests/gui/` run without a screen and never open real
 hardware. The lab PC's venv needs everything in `requirements.txt`, including
-PySide6, pymmcore-widgets and pytest-qt.
+PySide6, pymmcore-plus and pytest-qt.

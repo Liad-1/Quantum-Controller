@@ -1,6 +1,6 @@
 """
 PropertiesPanel: the read side. Lists every property of every loaded device
-in pymmcore-widgets' DevicePropertyTable, read-only (changes go through the
+in DevicePropertyTable (mm_widgets), read-only (changes go through the
 write panels). The table follows the core's property-change events, so it
 updates after every write; "Read all" re-reads every instrument (the values
 the write panels show) and rebuilds the table from the devices.
@@ -11,9 +11,9 @@ Layout: app/gui/ui/properties_panel.ui.
 from PySide6.QtGui import QColor
 
 from app.gui.microscope.base import ScopePanel
+from app.gui.microscope.mm_widgets import DevicePropertyTable
 from app.gui.ui.ui_properties_panel import Ui_PropertiesPanel
 from app.theme import BUTTON, TEXT
-from pymmcore_widgets.device_properties import DevicePropertyTable
 
 
 class PropertiesPanel(ScopePanel):

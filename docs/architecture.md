@@ -1,0 +1,238 @@
+# Quantum Controller — architecture
+
+Diagrams generated from the actual `import` statements in `main.py` and `app/`.
+
+## 1. Package overview
+
+Only the libraries tied to the lab hardware are drawn. The general ones
+(PySide6, matplotlib, numpy) are left out.
+
+```mermaid
+flowchart TD
+    main["main.py<br/>entry point"]
+
+    core["app/ shared<br/>settings.py · config.py · theme.py"]
+    gui["app/gui<br/>PySide6 main window, pages, panels"]
+    waveforms["app/waveforms<br/>raster scans, signal shapes"]
+    plotting["app/plotting<br/>matplotlib figures"]
+    hardware["app/hardware<br/>instrument drivers"]
+
+    subgraph ext["External SDKs and devices"]
+        nidaqmx["nidaqmx<br/>NI myDAQ"]
+        swabian["Swabian.TimeTagger"]
+        pymm["pymmcore-plus<br/>Micro-Manager"]
+        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs"]
+    end
+
+    userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt")]
+
+    main --> gui
+    main --> waveforms
+    main --> hardware
+    main --> core
+
+    gui --> waveforms
+    gui --> plotting
+    gui --> hardware
+    waveforms --> hardware
+
+    gui --> core
+    waveforms --> core
+    plotting --> core
+    hardware --> core
+
+    hardware --> nidaqmx
+    hardware --> swabian
+    hardware --> pymm
+    gui -- "mm_widgets" --> pymm
+    pymm --> drivers
+    core -. "MM_PATH / MM_CONFIG" .-> drivers
+    core -. "installed copy only" .-> userdata
+```
+
+## 2. Module dependencies
+
+Solid arrow: real use (classes, functions). Dotted arrow: only constants,
+exceptions or types (`SIMULATED`, `AO_LIMIT_V`, `Stopped`, `TE2000Hub`, ...).
+
+Left out to keep it readable, because nearly every module imports them:
+`app/config.py`, `app/settings.py`, `app/theme.py`, `app/gui/qtbase.py`
+(Worker, Relay, show_error, set_status), `app/gui/style.py` and the generated
+`app/gui/ui/ui_*.py` forms. The general libraries PySide6, matplotlib and
+numpy are left out too.
+
+```mermaid
+flowchart LR
+    main["main.py"]
+
+    subgraph gui["app/gui"]
+        App["app.py<br/>App window"]
+        title["title_page.py"]
+        selector["selector_tab.py"]
+        devcheck["device_check.py<br/>DevicesTab"]
+        sigtab["signal_tab.py"]
+        channel["channel_panel.py"]
+
+        subgraph g_mydaq["mydaq/"]
+            md_page["page.py<br/>MydaqPage"]
+            md_dev["device_panel.py"]
+            md_sess["session.py<br/>DeviceSession"]
+        end
+
+        subgraph g_img["imaging/"]
+            im_page["page.py<br/>ImagingPage"]
+            im_dc["dc_panel.py"]
+            im_loop["loopback_panel.py"]
+        end
+
+        subgraph g_tt["timetagger/"]
+            tt_page["page.py<br/>TimeTaggerPage"]
+            tt_conn["connect_panel.py"]
+            tt_counts["counts_panel.py"]
+            tt_set["settings_panel.py"]
+            tt_sess["session.py<br/>TaggerSession"]
+        end
+
+        subgraph g_sc["microscope/"]
+            sc_tab["tab.py<br/>MicroscopeTab"]
+            sc_conn["connect_panel.py"]
+            sc_focus["focus_panel.py"]
+            sc_lamp["lamp_panel.py"]
+            sc_props["properties_panel.py"]
+            sc_wid["device_widgets_panel.py"]
+            sc_mmw["mm_widgets/<br/>copied from pymmcore-widgets"]
+            sc_base["base.py<br/>ScopePanel"]
+            sc_sess["session.py<br/>ScopeSession"]
+        end
+    end
+
+    subgraph wf["app/waveforms"]
+        raster["raster.py<br/>get_scan"]
+        signals["signals.py"]
+    end
+
+    subgraph pl["app/plotting"]
+        ao["ao_outputs.py"]
+        beam["beam_path.py"]
+        compare["compare.py"]
+    end
+
+    subgraph hw["app/hardware"]
+        h_req["requirements.py"]
+        h_mydaq["mydaq.py"]
+        h_loop["loopback.py"]
+        h_tt["timetagger.py"]
+        h_scope["microscope.py"]
+    end
+
+    nidaqmx[("nidaqmx")]
+    swabian[("Swabian.TimeTagger")]
+    pymm[("pymmcore-plus")]
+
+    %% entry point
+    main --> App
+    main --> raster
+    main --> h_req
+
+    %% main window tabs
+    App --> title
+    App --> selector
+    App --> devcheck
+    App --> sigtab
+    App --> md_page
+    App --> md_sess
+    App --> im_page
+    App --> tt_page
+    App --> sc_tab
+
+    %% scan config / signal tab
+    sigtab --> channel
+    sigtab --> raster
+    sigtab --> signals
+    sigtab --> ao
+    sigtab --> beam
+    sigtab -.-> h_mydaq
+    channel --> signals
+
+    %% myDAQ
+    md_page --> md_dev
+    md_page -.-> h_mydaq
+    md_dev --> h_mydaq
+    md_sess --> h_mydaq
+
+    %% imaging
+    im_page --> im_dc
+    im_page --> im_loop
+    im_page -.-> h_mydaq
+    im_dc --> raster
+    im_loop --> raster
+    im_loop --> compare
+    im_loop --> h_loop
+    im_loop -.-> h_mydaq
+
+    %% time tagger
+    tt_page --> tt_conn
+    tt_page --> tt_counts
+    tt_page --> tt_set
+    tt_page --> tt_sess
+    tt_conn -.-> h_tt
+    tt_sess --> h_tt
+
+    %% microscope
+    sc_tab --> sc_conn
+    sc_tab --> sc_focus
+    sc_tab --> sc_lamp
+    sc_tab --> sc_props
+    sc_tab --> sc_wid
+    sc_tab --> sc_sess
+    sc_tab -.-> h_scope
+    sc_focus --> sc_base
+    sc_lamp --> sc_base
+    sc_props --> sc_base
+    sc_wid --> sc_base
+    sc_base --> sc_sess
+    sc_lamp -.-> h_scope
+    sc_sess --> h_scope
+
+    %% waveforms -> hardware
+    raster -.-> h_mydaq
+
+    %% hardware -> SDKs
+    h_req --> nidaqmx
+    h_mydaq --> nidaqmx
+    h_tt --> swabian
+    h_scope --> pymm
+
+    %% microscope GUI -> its copied widgets (bypass app/hardware,
+    %% built on the session's core after a connect)
+    sc_wid --> sc_mmw
+    sc_props --> sc_mmw
+    sc_mmw --> pymm
+```
+
+## 3. Build, test and release
+
+```mermaid
+flowchart LR
+    ui_src["app/gui/ui/*.ui<br/>edited in Qt Designer"]
+    ui_py["app/gui/ui/ui_*.py<br/>generated, never edited"]
+    ui_src -->|"tools/build_ui.py<br/>pyside6-uic"| ui_py
+
+    branch["feature branch"]
+    prepush["tools/pre_push.ps1<br/>git pre-push hook:<br/>pytest without hardware"]
+    dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
+    gate["tests.yml on lab PC<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
+    master["master"]
+    build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>venv from requirements-app.txt"]
+    install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
+    local["tools/build_app.cmd<br/>local build of the working tree"]
+    local_install["this PC's install<br/>LOCALAPPDATA folder +<br/>your desktop shortcut"]
+
+    branch -->|"git push"| prepush
+    prepush -->|"PR into master<br/>or push to-master/*"| gate
+    gate -->|"all tests pass:<br/>push tested commit"| master
+    dependabot --> gate
+    master --> build
+    build --> install
+    local --> local_install
+```

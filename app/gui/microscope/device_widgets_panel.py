@@ -1,5 +1,5 @@
 """
-DeviceWidgetsPanel: a group of ready-made pymmcore-widgets controls, one row
+DeviceWidgetsPanel: a group of ready-made controls from mm_widgets, one row
 per device, built on the session's core after each connect and torn down
 before each disconnect (the widgets need loaded devices to exist).
 
@@ -19,9 +19,9 @@ Layout: app/gui/ui/device_widgets_panel.ui.
 from PySide6.QtWidgets import QLabel
 
 from app.gui.microscope.base import NOT_LOADED, ScopePanel
+from app.gui.microscope.mm_widgets import PropertyWidget, ShuttersWidget
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_device_widgets_panel import Ui_DeviceWidgetsPanel
-from pymmcore_widgets import PropertyWidget, ShuttersWidget
 
 TURRETS = ("Nosepiece", "OpticalPath", "FilterBlock")
 SHUTTER = "Uniblitz-Shutter"

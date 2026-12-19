@@ -2,7 +2,7 @@
 The app-wide look: the colors of app/theme.py applied to Qt.
 
 The palette colors everything, including dialogs, matplotlib's toolbar and the
-pymmcore-widgets controls; STYLESHEET adds the shapes and the status colors
+mm_widgets controls; STYLESHEET adds the shapes and the status colors
 behind qtbase.set_status.
 """
 
