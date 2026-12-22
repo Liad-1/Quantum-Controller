@@ -109,8 +109,11 @@ class TimeTaggerDevice:
 
     def counts(self):
         """(time in s with 0 = now, count rate in counts/s)"""
-        t = self._counter.getIndex() / PS_PER_S
-        return t - t[-1], self._counter.getData()[0] / (self._binwidth_ps / PS_PER_S)
+        counter = self._counter
+        if counter is None:
+            raise RuntimeError("Not counting: call start_counts first.")
+        t = counter.getIndex() / PS_PER_S
+        return t - t[-1], counter.getData()[0] / (self._binwidth_ps / PS_PER_S)
 
     def stop_counts(self):
         counter, self._counter = self._counter, None
