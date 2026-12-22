@@ -1,5 +1,5 @@
 """
-CountsPanel: live count rate of one input channel.
+CountsPanel: live count rate of the input channel chosen in the SettingsPanel.
 Layout: app/gui/ui/counts_panel.ui.
 """
 
@@ -14,15 +14,17 @@ REDRAW_MS = 100
 
 
 class CountsPanel(QGroupBox):
-    def __init__(self, session, figure, canvas, parent=None):
-        """figure, canvas : where the count rate is plotted"""
+    def __init__(self, session, channel, figure, canvas, parent=None):
+        """
+        channel() : the input channel to count
+        figure, canvas : where the count rate is plotted
+        """
         super().__init__(parent)
         self.ui = ui = Ui_CountsPanel()
         ui.setupUi(self)
         self.session = session
+        self._channel = channel
         self.canvas = canvas
-        self.running = False
-        self._device = None  # the tagger whose channels are listed
 
         self.ax = figure.add_subplot()
         (self.line,) = self.ax.plot([], [], color=BLUE)
@@ -39,6 +41,10 @@ class CountsPanel(QGroupBox):
         session.subscribe(self._update)
         self._update()
 
+    @property
+    def running(self):
+        return self.session.counting
+
     def _toggle(self):
         if self.running:
             self.stop()
@@ -52,7 +58,7 @@ class CountsPanel(QGroupBox):
         except ValueError:
             show_error("Invalid input", "Bin width and time window must be numbers.", self)
             return
-        self._shown_channel = int(ui.channel.currentText())
+        self._shown_channel = self._channel()
         try:
             self.session.device.start_counts(self._shown_channel, binwidth_ms, window_s)
         except ValueError as err:
@@ -61,16 +67,14 @@ class CountsPanel(QGroupBox):
         except Exception as err:
             show_error("Time Tagger error", err, self)
             return
-        self.running = True
         self._timer.start()
-        self._update()
+        self.session.set_counting(True)
 
     def stop(self):
         if not self.running:
             return
-        self.running = False
         self._timer.stop()
-        self._update()
+        self.session.set_counting(False)
         try:
             self.session.device.stop_counts()
         except Exception as err:
@@ -94,11 +98,6 @@ class CountsPanel(QGroupBox):
 
     def _update(self):
         ui, device = self.ui, self.session.device
-        if device is not self._device:
-            self._device = device
-            ui.channel.clear()
-            if device is not None:
-                ui.channel.addItems([str(c) for c in device.channels])
         ui.inputs.setEnabled(device is not None and not self.running)
         ui.startButton.setEnabled(device is not None)
         ui.startButton.setText("Stop" if self.running else "Start")

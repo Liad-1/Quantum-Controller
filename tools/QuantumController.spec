@@ -40,10 +40,9 @@ binaries = [(str(f), 'drivers/micromanager') for f in MM_DIR.glob('*.dll')]
 datas += [(str(f), 'drivers/micromanager') for f in MM_DIR.iterdir()
           if f.is_file() and f.suffix.lower() != '.dll']
 
-# Swabian Time Tagger: imported on first use, so PyInstaller finds the module
-# but not what it loads at run time: the FPGA firmware (searched for next to
-# the package), its own DLLs, and the VC runtime that delvewheel put in
-# site-packages/swabian_timetagger.libs.
+# Swabian Time Tagger: PyInstaller finds the module, but not what it loads at
+# run time: the FPGA firmware (searched for next to the package), its own DLLs,
+# and the VC runtime that delvewheel put in site-packages/swabian_timetagger.libs.
 datas += collect_data_files('Swabian.TimeTagger', includes=['firmware/*.bit'])
 binaries += collect_dynamic_libs('Swabian.TimeTagger')
 datas, binaries = collect_delvewheel_libs_directory(

@@ -29,7 +29,8 @@ class TimeTaggerPage(QWidget):
 
         self.connect_panel = ConnectPanel(self.session, simulated=simulated)
         self.settings_panel = SettingsPanel(self.session)
-        self.counts_panel = CountsPanel(self.session, ui.plot.figure, ui.plot.canvas)
+        self.counts_panel = CountsPanel(self.session, self.settings_panel.channel,
+                                        ui.plot.figure, ui.plot.canvas)
         for panel in (self.connect_panel, self.settings_panel, self.counts_panel):
             ui.panelsLayout.addWidget(panel)
 

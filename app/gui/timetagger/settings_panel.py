@@ -1,5 +1,6 @@
 """
-SettingsPanel: trigger level and test signal of one input channel.
+SettingsPanel: the input channel, shared with the CountsPanel, and its
+trigger level and test signal.
 Layout: app/gui/ui/tagger_settings_panel.ui.
 """
 
@@ -24,7 +25,7 @@ class SettingsPanel(QGroupBox):
 
     def _update(self):
         device = self.session.device
-        self.setEnabled(device is not None)
+        self.setEnabled(device is not None and not self.session.counting)
         if device is self._device:
             return
         self._device = device
@@ -33,7 +34,8 @@ class SettingsPanel(QGroupBox):
             self.ui.channel.addItems([str(c) for c in device.channels])
         self._show_channel()
 
-    def _channel(self):
+    def channel(self):
+        """The selected input channel."""
         return int(self.ui.channel.currentText())
 
     def _show_channel(self):
@@ -41,8 +43,8 @@ class SettingsPanel(QGroupBox):
         level, test = "", False
         if self._device is not None:
             try:
-                level = f"{self._device.trigger_level(self._channel()):g}"
-                test = self._device.test_signal(self._channel())
+                level = f"{self._device.trigger_level(self.channel()):g}"
+                test = self._device.test_signal(self.channel())
             except Exception as err:
                 show_error("Time Tagger error", err, self)
         self.ui.trigger.setText(level)
@@ -54,10 +56,10 @@ class SettingsPanel(QGroupBox):
         except ValueError:
             show_error("Invalid input", "The trigger level must be a number in V, e.g. 0.5.", self)
             return
-        self._apply(lambda: self._device.set_trigger_level(self._channel(), volts))
+        self._apply(lambda: self._device.set_trigger_level(self.channel(), volts))
 
     def _set_test_signal(self, on):
-        self._apply(lambda: self._device.set_test_signal(self._channel(), on))
+        self._apply(lambda: self._device.set_test_signal(self.channel(), on))
 
     def _apply(self, action):
         try:

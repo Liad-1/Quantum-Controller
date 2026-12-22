@@ -7,7 +7,8 @@ Swabian Time Tagger, with a simulated one for use without hardware.
     t, rate = tagger.counts()      # seconds (0 = now), counts/s
     tagger.close()
 
-The Swabian library is imported on first use, so the app runs without it.
+If the Swabian library is missing the app still runs: only connecting to a
+real tagger fails, with an error that says how to install it.
 """
 
 import time
@@ -16,6 +17,12 @@ import numpy as np
 
 from app.settings import INSTALLED
 
+try:
+    from Swabian import TimeTagger
+    _import_error = None
+except ImportError as err:
+    TimeTagger, _import_error = None, err
+
 SIMULATED = "Simulated Time Tagger"
 PS_PER_S = 1e12
 PS_PER_MS = 1e9
@@ -23,15 +30,16 @@ MAX_BINS = 100_000  # keeps the live plot responsive
 
 
 def _library():
-    try:
-        from Swabian import TimeTagger
-    except ImportError as err:
+    """The Swabian TimeTagger module; raises if it could not be imported."""
+    if TimeTagger is None:
         if INSTALLED:  # it comes with the app, so pip would not help
-            raise RuntimeError(f"The Time Tagger library could not be loaded: {err}") from err
+            raise RuntimeError(
+                f"The Time Tagger library could not be loaded: {_import_error}"
+            ) from _import_error
         raise RuntimeError(
             "The Time Tagger library is not installed. Install the Swabian Time Tagger "
             "software, then: pip install Swabian-TimeTagger "
-            '(not "timetagger", an unrelated app).') from err
+            '(not "timetagger", an unrelated app).') from _import_error
     return TimeTagger
 
 

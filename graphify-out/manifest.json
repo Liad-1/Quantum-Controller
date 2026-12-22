@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/tests.yml": {
-    "mtime": 1797946707.3864183,
-    "seen": 1797947317.4134154,
-    "ast_hash": "fc2a9e4f13edc114fbaf4e2841cdbc08",
+    "mtime": 1797948193.4382615,
+    "seen": 1797948834.3675191,
+    "ast_hash": "77e65ba1dda3be8f0d9f7725d465289a",
     "semantic_hash": ""
   },
   "app/gui/microscope/device_widgets_panel.py": {
@@ -323,12 +323,6 @@
     "ast_hash": "44bad19d886fa38c93ce5d3608b28d51",
     "semantic_hash": ""
   },
-  "tests/manual/Daq-Testing/sine_ao0.py": {
-    "mtime": 1797946707.5273876,
-    "seen": 1797947317.413483,
-    "ast_hash": "d35b34d1d1aa75aba0abcca19e44824a",
-    "semantic_hash": ""
-  },
   "tests/manual/MicroScope-Testing/instruments.py": {
     "mtime": 1797946707.5273876,
     "seen": 1797947317.4134843,
@@ -357,18 +351,6 @@
     "mtime": 1797346424.023035,
     "seen": 1797947317.4134855,
     "ast_hash": "f650a15b86c3bf847ec4455c9358bd74",
-    "semantic_hash": ""
-  },
-  "tests/manual/Daq-Testing/d_a_sync.py": {
-    "mtime": 1797946707.5253837,
-    "seen": 1797947317.4134822,
-    "ast_hash": "eabaa227793c9fb1e265e33e7375b9db",
-    "semantic_hash": ""
-  },
-  "tests/manual/Daq-Testing/test.py": {
-    "mtime": 1797946707.5273876,
-    "seen": 1797947317.4134836,
-    "ast_hash": "97b09bb74b0efaaeaf337c81d39e21cb",
     "semantic_hash": ""
   },
   "app/gui/imaging/__init__.py": {
@@ -504,9 +486,9 @@
     "semantic_hash": ""
   },
   "app/hardware/timetagger.py": {
-    "mtime": 1797946707.4222922,
-    "seen": 1797947317.4134614,
-    "ast_hash": "7fd37a51e0686d0ae31bf81db57a758f",
+    "mtime": 1797948818.691984,
+    "seen": 1797948834.3675992,
+    "ast_hash": "bc6e1d718f4bbb03f232e8ac865c0377",
     "semantic_hash": ""
   },
   "tests/gui/test_imaging.py": {
@@ -528,9 +510,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_timetagger_page.py": {
-    "mtime": 1797946707.5253837,
-    "seen": 1797947317.4134774,
-    "ast_hash": "c46c6e0fb594bd0284cc7b5d9ba09094",
+    "mtime": 1797948823.3493092,
+    "seen": 1797948834.367626,
+    "ast_hash": "3ba7e563b87eca1630734e9a4d176882",
     "semantic_hash": ""
   },
   "app/gui/title_page.py": {
@@ -660,9 +642,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/build-exe.yml": {
-    "mtime": 1797947222.3251872,
-    "seen": 1797947317.4134142,
-    "ast_hash": "abc30126e91c476588c1935a6171dfb5",
+    "mtime": 1797948193.4382615,
+    "seen": 1797948834.3675172,
+    "ast_hash": "21bd8e6fa8b53176bc142a0c98171b22",
     "semantic_hash": ""
   },
   "tools/pre_push.ps1": {
@@ -849,6 +831,30 @@
     "mtime": 1797946707.402689,
     "seen": 1797947317.4135146,
     "ast_hash": "ae2ac535adab69929ffed6b80a780925",
+    "semantic_hash": ""
+  },
+  "tests/manual/mioDaq/test.py": {
+    "mtime": 1797948519.2464075,
+    "seen": 1797948834.3676372,
+    "ast_hash": "9ada82a7a71e5e57dd7d3347d083acb4",
+    "semantic_hash": ""
+  },
+  "tests/manual/myDaq-Testing/d_a_sync.py": {
+    "mtime": 1797946707.5253837,
+    "seen": 1797948834.3676388,
+    "ast_hash": "eabaa227793c9fb1e265e33e7375b9db",
+    "semantic_hash": ""
+  },
+  "tests/manual/myDaq-Testing/sine_ao0.py": {
+    "mtime": 1797946707.5273876,
+    "seen": 1797948834.3676398,
+    "ast_hash": "d35b34d1d1aa75aba0abcca19e44824a",
+    "semantic_hash": ""
+  },
+  "tests/manual/myDaq-Testing/test.py": {
+    "mtime": 1797946707.5273876,
+    "seen": 1797948834.3676407,
+    "ast_hash": "97b09bb74b0efaaeaf337c81d39e21cb",
     "semantic_hash": ""
   }
 }

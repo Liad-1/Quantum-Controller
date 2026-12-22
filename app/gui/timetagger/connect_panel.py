@@ -101,6 +101,6 @@ class ConnectPanel(QGroupBox):
         s, ui = self.session, self.ui
         free = not s.connected and not s.busy
         ui.connectButton.setText("Disconnect" if s.connected else "Connect")
-        ui.connectButton.setEnabled(not s.busy and ui.device.count() > 0)
+        ui.connectButton.setEnabled(not s.busy and not s.counting and ui.device.count() > 0)
         ui.device.setEnabled(free)
         ui.refreshButton.setEnabled(free)

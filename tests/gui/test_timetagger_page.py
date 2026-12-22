@@ -3,9 +3,7 @@ The Time Tagger page on the simulated tagger, and the real driver's calls on a
 fake Swabian library.
 """
 
-import sys
 import threading
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -39,7 +37,7 @@ def test_connect_and_disconnect(page, qtbot):
     assert not page.counts_panel.ui.startButton.isEnabled()
     connect(page, qtbot)
     assert page.settings_panel.isEnabled()
-    assert page.counts_panel.ui.channel.count() == 8
+    assert page.settings_panel.ui.channel.count() == 8
     assert "no hardware" in page.connect_panel.ui.status.text()
     page.connect_panel.disconnect()
     assert not page.session.connected
@@ -77,6 +75,29 @@ def test_live_counts(page, qtbot, errors):
     assert not errors
 
 
+def test_counts_the_settings_channel(page, qtbot):
+    connect(page, qtbot)
+    page.settings_panel.ui.channel.setCurrentText("3")
+    page.counts_panel.start()
+    assert page.session.device._channel == 3
+    page.counts_panel.stop()
+
+
+def test_everything_but_stop_is_greyed_while_counting(page, qtbot):
+    connect(page, qtbot)
+    connect_ui, counts_ui = page.connect_panel.ui, page.counts_panel.ui
+    page.counts_panel.start()
+    assert not page.settings_panel.isEnabled()
+    assert not counts_ui.inputs.isEnabled()
+    assert not connect_ui.connectButton.isEnabled()
+    assert not connect_ui.device.isEnabled() and not connect_ui.refreshButton.isEnabled()
+    assert counts_ui.startButton.isEnabled() and counts_ui.startButton.text() == "Stop"
+
+    qtbot.mouseClick(counts_ui.startButton, Qt.MouseButton.LeftButton)
+    assert page.settings_panel.isEnabled() and counts_ui.inputs.isEnabled()
+    assert connect_ui.connectButton.isEnabled()
+
+
 @pytest.mark.parametrize("binwidth, window", [("abc", "10"), ("0", "10"), ("10", "nan"),
                                               ("0.0001", "10")])
 def test_bad_count_settings_are_refused(page, qtbot, errors, binwidth, window):
@@ -104,7 +125,8 @@ def test_count_error_is_shown_once(page, qtbot, errors, monkeypatch):
     (False, "pip install"), (True, "could not be loaded")])
 def test_missing_library_is_explained(page, qtbot, monkeypatch, installed, message):
     monkeypatch.setattr(tagger_mod, "INSTALLED", installed)
-    monkeypatch.setitem(sys.modules, "Swabian", None)  # makes the import fail
+    monkeypatch.setattr(tagger_mod, "TimeTagger", None)  # as if the import failed
+    monkeypatch.setattr(tagger_mod, "_import_error", ImportError("No module named 'Swabian'"))
     page.connect_panel.auto_connect()
     qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
     assert message in page.connect_panel.ui.status.text()
@@ -165,7 +187,7 @@ def test_real_driver_calls(monkeypatch):
     counter = lib.Counter.return_value
     counter.getIndex.return_value = np.array([0, 10e9, 20e9])
     counter.getData.return_value = np.array([[0, 5, 10]])
-    monkeypatch.setitem(sys.modules, "Swabian", SimpleNamespace(TimeTagger=lib))
+    monkeypatch.setattr(tagger_mod, "TimeTagger", lib)
 
     device = TimeTaggerDevice("1234")
     assert device.channels == [1, 2]
