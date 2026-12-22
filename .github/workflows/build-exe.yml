@@ -53,7 +53,7 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Before the long build: fail early if the result cannot be put in place.
       - name: Check the install folder and desktop
