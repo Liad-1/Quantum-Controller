@@ -223,7 +223,7 @@ flowchart LR
     dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
     gate["tests.yml on lab PC<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
     master["master"]
-    build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>venv from requirements-app.txt"]
+    build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>in the lab PC's venv (CI_PYTHON)"]
     install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
     local["tools/build_app.cmd<br/>local build of the working tree"]
     local_install["this PC's install<br/>LOCALAPPDATA folder +<br/>your desktop shortcut"]

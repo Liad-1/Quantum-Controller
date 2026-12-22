@@ -5,9 +5,9 @@
 # with the deploy key, which (unlike the job token) starts this workflow. Then
 # the lab PC:
 #   1. checks out the new master,
-#   2. makes a build venv with requirements-app.txt and PyInstaller, from the
-#      Python of CI_PYTHON (see .github/actions/ci-python). The venv is kept between runs and
-#      made again only when the requirements, PyInstaller or Python change,
+#   2. checks the lab PC's project venv, quantum-venv (CI_PYTHON, see
+#      .github/actions/ci-python), has PYINSTALLER_VERSION. The workflow never
+#      changes that venv: install PyInstaller into it with requirements.txt,
 #   3. builds the app with tools/QuantumController.spec,
 #   4. copies it to a new folder in APP_ROOT, points the shortcut at it, and
 #      deletes the older builds. A build that is open is kept until a later
@@ -18,7 +18,6 @@
 # One-time setup on the lab PC, in an administrator PowerShell, so the runner
 # (NETWORK SERVICE) may write the shortcut:
 #     icacls "C:\Users\Public\Desktop" /grant "*S-1-5-20:(OI)(CI)M"
-# The runner also needs internet access to PyPI for the build venv.
 
 name: build-exe
 
@@ -36,7 +35,7 @@ permissions:
   contents: read
 
 env:
-  PYINSTALLER_VERSION: '6.22.3'  # keep the same as in tools/QuantumController.spec
+  PYINSTALLER_VERSION: '6.22.3'  # keep the same as in tools/QuantumController.spec and requirements.txt
   APP_ROOT: C:\ProgramData\Quantum Controller
   SHORTCUT_DIR: C:\Users\Public\Desktop
 
@@ -68,41 +67,25 @@ jobs:
                    "administrator PowerShell: icacls `"$env:SHORTCUT_DIR`" /grant `"*S-1-5-20:(OI)(CI)M`"")
           }
 
-      # Sets VENV_PY, the lab PC's project Python, used only to make the build venv.
+      # Sets VENV_PY: quantum-venv's python.exe, the venv the app is built in.
       - name: Find the lab PC's Python
         uses: ./.github/actions/ci-python
+        with:
+          modules: PyInstaller
 
-      - name: Set up build venv
+      - name: Check the PyInstaller version
         run: |
           $ErrorActionPreference = 'Stop'
-          $py = $env:VENV_PY
-          $venv = Join-Path $env:RUNNER_TOOL_CACHE 'QuantumController-build-venv'
-          $stamp = Join-Path $venv 'build-key.txt'
-          $key = @(
-            (Get-FileHash requirements-app.txt).Hash,
-            (Get-FileHash requirements.txt).Hash,
-            $env:PYINSTALLER_VERSION,
-            (& $py -c "import sys; print(sys.version)")
-          ) -join ' '
-          if ((Test-Path -LiteralPath $stamp) -and (Get-Content -LiteralPath $stamp -Raw).Trim() -eq $key) {
-            Write-Host "Reusing $venv"
-          } else {
-            if (Test-Path -LiteralPath $venv) { Remove-Item -LiteralPath $venv -Recurse -Force }
-            & $py -m venv $venv
-            if ($LASTEXITCODE -ne 0) { throw "Could not make the build venv with $py" }
-            # requirements.txt as constraints: the exact versions the tests ran with
-            & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check `
-              -r requirements-app.txt -c requirements.txt "pyinstaller==$env:PYINSTALLER_VERSION"
-            if ($LASTEXITCODE -ne 0) { throw "pip install into the build venv failed" }
-            Set-Content -LiteralPath $stamp -Value $key -Encoding ascii  # written last: only a complete venv is reused
+          $have = (& $env:VENV_PY -c "import PyInstaller; print(PyInstaller.__version__)").Trim()
+          if ($have -ne $env:PYINSTALLER_VERSION) {
+            throw "$env:VENV_PY has PyInstaller $have, not $env:PYINSTALLER_VERSION. Update the venv: pip install -r requirements.txt"
           }
-          "BUILD_PY=$venv\Scripts\python.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build
         run: |
           $ErrorActionPreference = 'Stop'
           $out = Join-Path $env:RUNNER_TEMP 'build-exe'
-          & $env:BUILD_PY -m PyInstaller --noconfirm --distpath "$out\dist" --workpath "$out\work" tools\QuantumController.spec
+          & $env:VENV_PY -m PyInstaller --noconfirm --distpath "$out\dist" --workpath "$out\work" tools\QuantumController.spec
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
           "BUILT=$out\dist\QuantumController" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 

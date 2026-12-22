@@ -3,15 +3,16 @@
 PyInstaller build of the app, without a console (errors go to the log, see
 app/settings.py).
 
-    pip install -r requirements-app.txt -c requirements.txt pyinstaller==6.22.3
-    pyinstaller --noconfirm tools/QuantumController.spec
+    quantum-venv/Scripts/python -m pip install -r requirements.txt  # includes pyinstaller==6.22.3
+    quantum-venv/Scripts/python -m PyInstaller --noconfirm tools/QuantumController.spec
 
 The app is written to dist/QuantumController/: QuantumController.exe and the
 _internal folder it needs. It is a folder rather than a single exe because a
 single exe unpacks about 250 MB at every start, which took 13 s instead of 3.5 s.
 
 .github/workflows/build-exe.yml runs this on the lab PC for every new master
-commit. Keep the PyInstaller version above the same as PYINSTALLER_VERSION there.
+commit. Keep the PyInstaller version above the same as PYINSTALLER_VERSION there
+and in requirements.txt.
 """
 
 from pathlib import Path

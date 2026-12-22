@@ -2,16 +2,16 @@
 Builds the app from this folder, including changes not yet committed, the way
 .github/workflows/build-exe.yml does on the lab PC. It then installs it for this
 user and points the "Quantum Controller" shortcut on the desktop at it:
-  1. a build venv with only requirements-app.txt and PyInstaller, in
-     build\build-venv (made again only when those or the Python change),
-  2. tools/QuantumController.spec, built in build\dist,
+  1. checks quantum-venv has PYINSTALLER_VERSION from build-exe.yml (it is
+     in requirements.txt),
+  2. tools/QuantumController.spec, built with quantum-venv in build\dist,
   3. a copy in %LOCALAPPDATA%\Programs\Quantum Controller\<date>_<commit>, which
      the desktop shortcut then opens. Older copies are deleted, except one that
      is open: it keeps working and is deleted by a later build.
 
     tools\build_app.cmd
 
-QC_PYTHON may name another Python than quantum-venv\Scripts\python.exe.
+QC_PYTHON may name another venv's python.exe than quantum-venv\Scripts\python.exe.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -21,8 +21,6 @@ $python = if ($env:QC_PYTHON) { $env:QC_PYTHON } else { Join-Path $repo 'quantum
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     throw "No Python at $python. Make quantum-venv, or set QC_PYTHON to the project venv's python.exe."
 }
-$buildVenv = Join-Path $repo 'build\build-venv'
-$buildPython = Join-Path $buildVenv 'Scripts\python.exe'
 $appRoot = Join-Path $env:LOCALAPPDATA 'Programs\Quantum Controller'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Quantum Controller.lnk'
 
@@ -37,29 +35,13 @@ try {
         -Pattern "PYINSTALLER_VERSION:\s*'([^']+)'").Matches | Select-Object -First 1
     if (-not $pyinstaller) { throw 'PYINSTALLER_VERSION not found in .github\workflows\build-exe.yml.' }
     $pyinstallerVersion = $pyinstaller.Groups[1].Value
-    $stamp = Join-Path $buildVenv 'build-key.txt'
-    $key = @(
-        (Get-FileHash requirements-app.txt).Hash,
-        (Get-FileHash requirements.txt).Hash,
-        $pyinstallerVersion,
-        (& $python -c "import sys; print(sys.version)")
-    ) -join ' '
-    if ((Test-Path -LiteralPath $stamp) -and (Get-Content -LiteralPath $stamp -Raw).Trim() -eq $key) {
-        Write-Host "Reusing $buildVenv"
-    } else {
-        Write-Host "Making $buildVenv (a few minutes)"
-        if (Test-Path -LiteralPath $buildVenv) { Remove-Item -LiteralPath $buildVenv -Recurse -Force }
-        & $python -m venv $buildVenv
-        if ($LASTEXITCODE -ne 0) { throw "Could not make the build venv with $python." }
-        # requirements.txt as constraints: the exact versions the tests ran with
-        & $buildPython -m pip install -q --disable-pip-version-check `
-            -r requirements-app.txt -c requirements.txt "pyinstaller==$pyinstallerVersion"
-        if ($LASTEXITCODE -ne 0) { throw 'pip install into the build venv failed.' }
-        Set-Content -LiteralPath $stamp -Value $key -Encoding ascii  # last: only a complete venv is reused
+    $have = (& $python -c "import PyInstaller; print(PyInstaller.__version__)")
+    if ($LASTEXITCODE -ne 0 -or "$have".Trim() -ne $pyinstallerVersion) {
+        throw "$python needs PyInstaller $pyinstallerVersion. Update the venv: pip install -r requirements.txt"
     }
 
     Write-Host 'Running PyInstaller (about 2 minutes)'
-    & $buildPython -m PyInstaller --noconfirm --log-level WARN `
+    & $python -m PyInstaller --noconfirm --log-level WARN `
         --distpath build\dist --workpath build\work tools\QuantumController.spec
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 
