@@ -24,7 +24,7 @@ flowchart TD
         drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs"]
     end
 
-    userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt")]
+    userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt · theme.txt")]
 
     main --> gui
     main --> waveforms
@@ -47,7 +47,8 @@ flowchart TD
     gui -- "mm_widgets" --> pymm
     pymm --> drivers
     core -. "MM_PATH / MM_CONFIG" .-> drivers
-    core -. "installed copy only" .-> userdata
+    core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
+    core -. "theme.txt: theme switch" .-> userdata
 ```
 
 ## 2. Module dependencies
@@ -69,6 +70,7 @@ flowchart LR
         App["app.py<br/>App window"]
         title["title_page.py"]
         selector["selector_tab.py"]
+        themesw["theme_switch.py"]
         devcheck["device_check.py<br/>DevicesTab"]
         sigtab["signal_tab.py"]
         channel["channel_panel.py"]
@@ -138,6 +140,7 @@ flowchart LR
     %% main window tabs
     App --> title
     App --> selector
+    App --> themesw
     App --> devcheck
     App --> sigtab
     App --> md_page
@@ -145,6 +148,7 @@ flowchart LR
     App --> im_page
     App --> tt_page
     App --> sc_tab
+    App -.-> h_mydaq
 
     %% scan config / signal tab
     sigtab --> channel

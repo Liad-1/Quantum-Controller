@@ -18,15 +18,18 @@ plot_comparison - the final graphs from a LoopbackResult.
 import numpy as np
 from matplotlib.transforms import Bbox
 
+from app import theme
 from app.config import SCALE
-from app.theme import BLUE, CORAL, DARK_GREEN, GRAY, GREEN
-
-COLORS = (BLUE, CORAL)  # channel 0, channel 1 (as in ao_outputs.py)
 
 GRID = "Grid position"
 TIME = "Over time"
 TRANSFER = "Sent vs received"
 VIEWS = [GRID, TIME, TRANSFER]
+
+
+def channel_color(ch):
+    """The line color of channel 0 or 1 (as in ao_outputs.py)."""
+    return (theme.BLUE, theme.CORAL)[ch]
 
 
 class GridPosition:
@@ -48,8 +51,8 @@ class GridPosition:
         fig.clear()
         self.ax = ax = fig.add_subplot()
         gx, gy = np.meshgrid(x_um, y_um)
-        ax.plot(gx.ravel(), gy.ravel(), ".", color=BLUE, ms=3, label="Grid points")
-        self.marker = ax.plot([], [], "o", color=GREEN, mec=DARK_GREEN, ms=9,
+        ax.plot(gx.ravel(), gy.ravel(), ".", color=theme.BLUE, ms=3, label="Grid points")
+        self.marker = ax.plot([], [], "o", color=theme.GREEN, mec=theme.DARK_GREEN, ms=9,
                               zorder=3, label="Current point")[0]
         # Animated artists are left out of full draws and drawn by blitting
         self.marker.set_animated(True)
@@ -160,7 +163,7 @@ def _setup_transfer(fig, sent, sent_labels, received_labels, received=None):
         lo, hi = float(values.min()), float(values.max())
         pad = max(0.1 * (hi - lo), 0.05)
         lim = (lo - pad, hi + pad)
-        ax.plot(lim, lim, "--", color=GRAY, lw=0.8, label="ideal (y = x)")
+        ax.plot(lim, lim, "--", color=theme.GRAY, lw=0.8, label="ideal (y = x)")
         ax.set_xlim(lim)
         ax.set_ylim(lim)
         ax.set_box_aspect(1)
@@ -169,7 +172,7 @@ def _setup_transfer(fig, sent, sent_labels, received_labels, received=None):
         ax.set_ylabel(f"Received {received_labels[ch]} (V)")
         ax.grid(True, alpha=0.3)
         ax.legend(loc="upper left", fontsize=8)
-        points.append(ax.plot([], [], ".", color=COLORS[ch], ms=3)[0])
+        points.append(ax.plot([], [], ".", color=channel_color(ch), ms=3)[0])
     fig.suptitle("Received vs sent")
     return axes, points
 
@@ -218,11 +221,11 @@ class LiveComparison:
             ax_sent, ax_recv = _setup_time(fig, rate, oversample)
             t_ao = np.arange(len(sent)) / rate
             for ch in range(2):
-                ax_sent.step(t_ao, sent[:, ch], where="post", color=COLORS[ch],
+                ax_sent.step(t_ao, sent[:, ch], where="post", color=channel_color(ch),
                              label=sent_labels[ch])
-                self.recv_lines.append(ax_recv.plot([], [], color=COLORS[ch], lw=0.8,
+                self.recv_lines.append(ax_recv.plot([], [], color=channel_color(ch), lw=0.8,
                                                     label=received_labels[ch])[0])
-            self.cursors = [ax.axvline(0, color=GREEN, lw=1) for ax in (ax_sent, ax_recv)]
+            self.cursors = [ax.axvline(0, color=theme.GREEN, lw=1) for ax in (ax_sent, ax_recv)]
             ax_recv.set_xlim(0, len(sent) / rate)
             lo, hi = sent.min(), sent.max()
             pad = max(0.1 * (hi - lo), 0.05)
@@ -308,9 +311,9 @@ def plot_comparison(fig, result, view=TIME, sent_labels=("ao0", "ao1"),
         c = result.channels[ch]
         clarity = (f" - {c.snr_db:.0f} dB, {c.clarity}" if not np.isnan(c.snr_db)
                    else " - constant")
-        ax_sent.step(t_ao, result.sent[:, ch], where="post", color=COLORS[ch],
+        ax_sent.step(t_ao, result.sent[:, ch], where="post", color=channel_color(ch),
                      label=sent_labels[ch])
-        ax_recv.plot(t_ai, result.received[:, ch], color=COLORS[ch], lw=0.8,
+        ax_recv.plot(t_ai, result.received[:, ch], color=channel_color(ch), lw=0.8,
                      label=received_labels[ch] + clarity)
     ax_recv.set_xlim(0, len(result.sent) / rate)  # same span as the live view
     for ax in (ax_sent, ax_recv):

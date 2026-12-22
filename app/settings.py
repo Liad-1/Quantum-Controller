@@ -9,6 +9,9 @@ no config.py to edit, so it keeps its own files in
                   the first start with every setting commented out, so the
                   settings the user didn't change follow the app's updates.
   log.txt       - errors, as there is no console to show them.
+
+The theme switch also keeps its choice there, in theme.txt (app/theme.py),
+installed or not.
 """
 
 import contextlib

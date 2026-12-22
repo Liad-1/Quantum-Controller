@@ -7,8 +7,7 @@
 # Secrets and variables > Dependabot > New repository secret, with the same
 # private key as the Actions secret of that name.
 #
-# Python packages are left out on purpose: requirements.txt and
-# requirements-app.txt must keep the same versions, and the gate tests with
+# Python packages are left out on purpose: the gate tests with
 # the lab PC's own venv (CI_PYTHON), which is updated by hand, so a version
 # bump here would not be what the tests ran.
 

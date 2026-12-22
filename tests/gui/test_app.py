@@ -127,7 +127,7 @@ def test_scan_is_online_when_its_devices_are_available(make_window, two_roles):
     assert status.text() == "", "no scan selected"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert status.text() == "Checking Optics (NikonTE2000), Photon counter (Time Tagger)…"
-    window.generator_page.checked.emit(False, "")  # not on Imaging's list
+    window.generator_page.checked.emit("myDAQ", False, "")  # not on Imaging's list
     window.scope_page.checked.emit(True, "")
     assert status.text() == "Checking Photon counter (Time Tagger)…"
     window.tagger_page.checked.emit(True, "")
@@ -154,14 +154,15 @@ def test_device_the_app_does_not_have_is_not_available(make_window, monkeypatch)
 def test_debug_lists_the_devices(make_window):
     window = make_window(debug=True)
     tab = window.ui.tabs.widget(2)
-    window.generator_page.checked.emit(True, "Connected: myDAQ1")
+    window.generator_page.checked.emit("myDAQ", True, "Connected: myDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
-    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(4)]
-    assert rows == [["Waveform Generator", "Available", "Connected: myDAQ1"],
+    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(5)]
+    assert rows == [["myDAQ", "Available", "Connected: myDAQ1"],
+                    ["mioDAQ", "Checking…", ""],
                     ["NikonTE2000", "Not available", "Could not connect"],
                     ["Time Tagger", "Checking…", ""],
                     ["Laser", "Not available", "Not supported yet"]]
-    assert tab.summary.text() == "Available at start-up: Waveform Generator"
+    assert tab.summary.text() == "Available at start-up: myDAQ"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert window.scan_tab.ui.status.text() == ""
 
@@ -188,27 +189,42 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
 
 
+def test_only_the_generator_kind_connected_is_available(make_window, monkeypatch):
+    window = make_window()
+    page = window.generator_page
+
+    class FakeMioDaq:
+        name, kind = "mioDAQ1", "mioDAQ"
+    monkeypatch.setattr(page.device_panel, "auto_connect",
+                        lambda: setattr(window.daq_session, "device", FakeMioDaq()))
+    page._startup()
+    results = window.device_check.results
+    assert results["mioDAQ"][0] and not results["myDAQ"][0]
+    assert results["myDAQ"][1] == "Not connected: the app uses the mioDAQ"
+    window.daq_session.device = None  # nothing real to close
+
+
 def test_one_available_substitute_is_enough(make_window, monkeypatch):
     monkeypatch.setattr(app_mod, "SCAN_REQUIREMENTS",
-                        {"Imaging": {"Photon counter": ["Time Tagger", "Waveform Generator"]}})
+                        {"Imaging": {"Photon counter": ["Time Tagger", "myDAQ"]}})
     window = make_window()
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     status, check = window.scan_tab.ui.status, window.device_check
-    counters = ["Time Tagger", "Waveform Generator"]
+    counters = ["Time Tagger", "myDAQ"]
 
     window.tagger_page.checked.emit(False, "")
     assert status.text().startswith("Checking"), "the myDAQ may still fill the role"
-    window.generator_page.checked.emit(True, "")
+    window.generator_page.checked.emit("myDAQ", True, "")
     assert status.text() == "Online"
-    assert check.choose(counters) == "Waveform Generator"
+    assert check.choose(counters) == "myDAQ"
 
     window.tagger_page.checked.emit(True, "")
     assert check.choose(counters) == "Time Tagger", "the preferred one"
 
     window.tagger_page.checked.emit(False, "")
-    window.generator_page.checked.emit(False, "")
+    window.generator_page.checked.emit("myDAQ", False, "")
     assert status.text() == ("Offline - not available: "
-                             "Photon counter (Time Tagger or Waveform Generator)")
+                             "Photon counter (Time Tagger or myDAQ)")
 
 
 def test_scan_requirements_name_real_scans_and_devices(make_window):

@@ -9,7 +9,29 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_API", "pyside6")
 
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+
 import pytest  # noqa: E402
+
+from app import theme  # noqa: E402
+
+# Never the user's own theme choice, whatever a test does (see theme_file)
+theme.CHOICE_FILE = Path(tempfile.mkdtemp()) / "theme.txt"
+
+
+@pytest.fixture(autouse=True)
+def theme_file(tmp_path, monkeypatch):
+    """The theme switch saves its choice in a temporary file, not the user's,
+    and the look is put back after the test."""
+    monkeypatch.setattr(theme, "CHOICE_FILE", tmp_path / "theme.txt")
+    choice = theme.CHOICE
+    yield theme.CHOICE_FILE
+    if theme.CHOICE != choice:
+        from PySide6.QtWidgets import QApplication
+
+        from app.gui.style import set_theme
+        set_theme(QApplication.instance(), choice)
 
 
 @pytest.fixture

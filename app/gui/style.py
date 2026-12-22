@@ -2,22 +2,28 @@
 The app-wide look: the colors of app/theme.py applied to Qt.
 
 The palette colors everything, including dialogs, matplotlib's toolbar and the
-mm_widgets controls; STYLESHEET adds the shapes and the status colors
+mm_widgets controls; the stylesheet adds the shapes and the status colors
 behind qtbase.set_status.
+
+set_theme switches the look while the app runs: widgets that keep colors of
+their own (the plots, the properties table) define follow_theme(), which
+apply_style calls on every widget, shown or not.
 """
 
+from functools import partial
 from pathlib import Path
 
+import matplotlib
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 
-from app.theme import (ACCENT, BACKGROUND, BORDER, BUTTON, DISABLED, FIELD, HOVER, MUTED, OK,
-                       PANEL, SELECTION, TEXT, VIOLET, WARN)
+from app import theme
 
 STYLE = "Fusion"  # the Qt style that follows the palette fully
 ASSETS = (Path(__file__).parent / "assets").as_posix()
 
-STYLESHEET = f"""
+# {NAME} is a color of app/theme.py; {{ }} are the stylesheet's own braces
+STYLESHEET_TEMPLATE = """
 QTabWidget::pane {{ border: none; border-top: 1px solid {BORDER}; }}
 QTabBar::tab {{
     color: {MUTED}; background: transparent;
@@ -41,7 +47,7 @@ QPushButton {{
 }}
 QPushButton:hover {{ background: {HOVER}; }}
 QPushButton:focus {{ border-color: {ACCENT}; }}
-QPushButton:pressed {{ background: {SELECTION}; }}
+QPushButton:pressed {{ background: {SELECTION}; color: {SELECTED_TEXT}; }}
 QPushButton:disabled {{ color: {DISABLED}; background: transparent; }}
 
 QLineEdit, QComboBox {{
@@ -76,8 +82,11 @@ QRadioButton::indicator:checked:disabled {{
                                 stop:0.5 transparent, stop:1 transparent);
 }}
 
-QToolBar {{ background: transparent; border: none; }}
+/* No background here: matplotlib picks dark or light toolbar icons from it */
+QToolBar {{ border: none; }}
 QToolButton:checked {{ background: {SELECTION}; border-radius: 4px; }}
+QToolButton#themeSwitch {{ color: {MUTED}; padding: 4px 8px; margin: 2px 6px 2px 0; }}
+QToolButton#themeSwitch:hover {{ color: {TEXT}; background: {HOVER}; border-radius: 5px; }}
 QHeaderView::section {{
     color: {MUTED}; background: {PANEL}; padding: 5px 8px;
     border: none; border-bottom: 1px solid {BORDER};
@@ -91,22 +100,54 @@ QLabel[status="ok"]    {{ color: {OK}; }}
 """
 
 
+def make_stylesheet():
+    return STYLESHEET_TEMPLATE.format(**theme.colors(), ASSETS=ASSETS)
+
+
 def make_palette():
+    t = theme
     role = QPalette.ColorRole
-    palette = QPalette(QColor(BUTTON), QColor(BACKGROUND))
+    palette = QPalette(QColor(t.BUTTON), QColor(t.BACKGROUND))
     for r, color in {
-            role.WindowText: TEXT, role.Text: TEXT, role.ButtonText: TEXT,
-            role.ToolTipText: TEXT, role.PlaceholderText: DISABLED,
-            role.Base: FIELD, role.AlternateBase: PANEL, role.ToolTipBase: PANEL,
-            role.Highlight: SELECTION, role.HighlightedText: "#ffffff",
-            role.Accent: ACCENT, role.Link: ACCENT, role.LinkVisited: VIOLET}.items():
+            role.WindowText: t.TEXT, role.Text: t.TEXT, role.ButtonText: t.TEXT,
+            role.ToolTipText: t.TEXT, role.PlaceholderText: t.DISABLED,
+            role.Base: t.FIELD, role.AlternateBase: t.PANEL, role.ToolTipBase: t.PANEL,
+            role.Highlight: t.SELECTION, role.HighlightedText: t.SELECTED_TEXT,
+            role.Accent: t.ACCENT, role.Link: t.ACCENT, role.LinkVisited: t.VIOLET}.items():
         palette.setColor(r, QColor(color))
     for r in (role.WindowText, role.Text, role.ButtonText):
-        palette.setColor(QPalette.ColorGroup.Disabled, r, QColor(DISABLED))
+        palette.setColor(QPalette.ColorGroup.Disabled, r, QColor(t.DISABLED))
     return palette
 
 
 def apply_style(app):
-    app.styleHints().setColorScheme(Qt.ColorScheme.Dark)  # dark title bars
+    """The current look (app/theme.py) on the whole app."""
+    hints = app.styleHints()
+    if theme.CHOICE == "system":
+        hints.unsetColorScheme()  # title bars follow Windows, and so does colorSchemeChanged
+    else:
+        hints.setColorScheme(Qt.ColorScheme.Dark if theme.IS_DARK else Qt.ColorScheme.Light)
+    matplotlib.rcParams.update(theme.PLOT_STYLE)  # for what is drawn from now on
     app.setPalette(make_palette())
-    app.setStyleSheet(STYLESHEET)
+    app.setStyleSheet(make_stylesheet())
+    for widget in app.allWidgets():
+        follow = getattr(widget, "follow_theme", None)
+        if callable(follow):
+            follow()
+    if not app.property("followsWindows"):
+        hints.colorSchemeChanged.connect(partial(_windows_changed, app))
+        app.setProperty("followsWindows", True)
+
+
+def set_theme(app, choice):
+    """Switch to `choice` ('system', 'light' or 'dark') now, and remember it."""
+    theme.use(choice)
+    theme.save_choice(choice)
+    apply_style(app)
+
+
+def _windows_changed(app, _scheme):
+    """Windows' app mode changed: follow it if the choice is 'system'."""
+    if theme.CHOICE == "system" and theme.system_is_light() == theme.IS_DARK:
+        theme.use("system")
+        apply_style(app)

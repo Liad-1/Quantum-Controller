@@ -11,6 +11,9 @@ Tabs:
     configuration (signal_tab.py), which also chooses the signal Imaging sends.
   * Devices (only with --debug) - which instruments were found at start-up.
 
+At the top right, beside the tabs, the theme switch (theme_switch.py)
+chooses the look: System, Light or Dark.
+
 At start-up the app tries to connect every instrument (device_check.py).
 Without --debug, the result decides whether the selected scan is shown as
 online or offline (SCAN_REQUIREMENTS in config.py).
@@ -29,6 +32,7 @@ import traceback
 from functools import partial
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
@@ -41,9 +45,11 @@ from app.gui.qtbase import set_status
 from app.gui.selector_tab import SelectorTab
 from app.gui.signal_tab import SignalTab
 from app.gui.style import STYLE, apply_style
+from app.gui.theme_switch import ThemeSwitch
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
+from app.hardware.mydaq import KINDS
 
 LOGO = Path(__file__).parent / "assets" / "logo.ico"
 APP_ID = "QuantumController.GUI"  # what Windows groups taskbar buttons by
@@ -60,6 +66,8 @@ class App(QMainWindow):
         super().__init__()
         self.ui = ui = Ui_MainWindow()
         ui.setupUi(self)
+        self.theme_switch = ThemeSwitch()  # top right, beside the tabs: on every tab
+        ui.tabs.setCornerWidget(self.theme_switch, Qt.Corner.TopRightCorner)
 
         # The source of the signal Imaging sends, so it exists even when it is
         # not shown. No parent: a child outside a layout would cover the window.
@@ -83,13 +91,15 @@ class App(QMainWindow):
         self.scope_page = MicroscopeTab(auto_connect=auto_connect)
         self.tagger_page = TimeTaggerPage(auto_connect=auto_connect, simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
-        instruments = {"Waveform Generator": self.generator_page,
-                       "NikonTE2000": self.scope_page,
-                       "Time Tagger": self.tagger_page}
-        self.device_check = DeviceCheck([*instruments, "Laser"], self)
+        checked = {"NikonTE2000": self.scope_page, "Time Tagger": self.tagger_page}
+        instruments = {"Waveform Generator": self.generator_page, **checked}
+        # The generator is checked by kind (myDAQ, mioDAQ), the others by name.
+        self.device_check = DeviceCheck([*KINDS, *checked, "Laser"], self)
         for name, page in instruments.items():
             self.instruments_tab.add_page(name, page)
+        for name, page in checked.items():
             page.checked.connect(partial(self.device_check.report, name))
+        self.generator_page.checked.connect(self.device_check.report)
         # Blank until a model is chosen. Then give it a page like the others, in
         # `instruments` above (and in closeEvent).
         self.laser_page = QWidget()
@@ -133,7 +143,7 @@ class App(QMainWindow):
 
 
 def _role_names(roles):
-    """'Optics (NikonTE2000), Photon counter (Time Tagger or Waveform Generator)'"""
+    """'Optics (NikonTE2000), Waveform Generator (myDAQ or mioDAQ)'"""
     return ", ".join(role if devices == [role] else f"{role} ({' or '.join(devices)})"
                      for role, devices in roles.items())
 

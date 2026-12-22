@@ -44,7 +44,7 @@ it is missing, the app says so and doesn't start, with `--debug` too. See
 `app/hardware/requirements.py`.
 
 The Time Tagger needs the Swabian Time Tagger software, for its USB driver, and
-the `Swabian-TimeTagger` package, which is in `requirements.txt`. The rest of the
+the `Swabian-TimeTagger` package, which is in `requirements-app.txt`. The rest of the
 app runs without them.
 
 Panel layouts are Qt Designer files in `app/gui/ui/*.ui`. Edit them with
@@ -52,8 +52,12 @@ Panel layouts are Qt Designer files in `app/gui/ui/*.ui`. Edit them with
 and commit both. Never edit the generated `ui_*.py` files by hand;
 `tests/gui/test_ui_files.py` fails if they don't match their `.ui` files.
 
-The colors of the window and the plots are in `app/theme.py`. Plots are dark in
-the window but saved with a white background.
+The colors of the window and the plots are in `app/theme.py`, in a dark and a
+light look. The switch at the top right of the window chooses System (follow
+Windows, the default), Light or Dark; it applies at once and is remembered in
+`theme.txt` in the user data folder. Plots are saved with a white background
+either way. Code that draws reads the colors as `theme.BLUE` when it draws, so
+it follows a switch.
 
 ### Installed copies
 
@@ -68,5 +72,5 @@ see `app/settings.py`. A new setting in
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.
 
 The GUI tests in `tests/gui/` run without a screen and never open real
-hardware. The lab PC's venv needs everything in `requirements.txt`, including
-PySide6, pymmcore-plus and pytest-qt.
+hardware. The lab PC's venv needs everything in `requirements.txt`, which
+includes `requirements-app.txt` and adds pytest-qt, pytest and PyInstaller.

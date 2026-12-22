@@ -16,7 +16,9 @@ from app.hardware.mydaq import KINDS, SIMULATED
 
 
 class WaveformGeneratorPage(QWidget):
-    checked = Signal(bool, str)  # start-up connection ended: available, details
+    # Start-up connection ended: emitted once for each kind (myDAQ, mioDAQ)
+    # with kind, available, details. Only the kind connected is available.
+    checked = Signal(str, bool, str)
 
     def __init__(self, session, auto_connect=True, simulated=False, signal_tab=None,
                  parent=None):
@@ -69,8 +71,13 @@ class WaveformGeneratorPage(QWidget):
     def _startup(self):
         self.device_panel.auto_connect()
         device = self.session.device
-        self.checked.emit(device is not None and device.name != SIMULATED,
-                          self.device_panel.ui.status.text())
+        connected = device.kind if device is not None and device.name != SIMULATED else None
+        status = self.device_panel.ui.status.text()
+        for kind in KINDS:
+            if connected is None or kind == connected:
+                self.checked.emit(kind, kind == connected, status)
+            else:
+                self.checked.emit(kind, False, f"Not connected: the app uses the {connected}")
 
     def shutdown(self):
         """Stop the outputs and close the device (analog outputs to 0 V, digital

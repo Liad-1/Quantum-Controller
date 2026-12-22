@@ -10,10 +10,10 @@ Layout: app/gui/ui/properties_panel.ui.
 
 from PySide6.QtGui import QColor
 
+from app import theme
 from app.gui.microscope.base import ScopePanel
 from app.gui.microscope.mm_widgets import DevicePropertyTable
 from app.gui.ui.ui_properties_panel import Ui_PropertiesPanel
-from app.theme import BUTTON, TEXT
 
 
 class PropertiesPanel(ScopePanel):
@@ -56,6 +56,11 @@ class PropertiesPanel(ScopePanel):
         self._apply_filter()
         self.ui.placeholder.setVisible(False)
 
+    def follow_theme(self):
+        """Called by style.apply_style when the theme is switched."""
+        if self.table is not None:
+            _apply_theme(self.table)
+
     def _apply_filter(self):
         if self.table is not None:
             self.table.filterDevices(self.ui.filter.text().strip())
@@ -72,12 +77,13 @@ class PropertiesPanel(ScopePanel):
 
 def _apply_theme(table):
     """The table marks read-only properties in a light gray, unreadable with the
-    theme's light text; and its values are disabled, but still there to be read."""
+    dark theme's light text, so they get the theme's button color instead; and
+    its values are disabled, but still there to be read."""
     for row in range(table.rowCount()):
         item, value = table.item(row, 0), table.cellWidget(row, 1)
         read_only = item.data(table.PROP_ROLE).isReadOnly()
         if read_only:
-            item.setBackground(QColor(BUTTON))
+            item.setBackground(QColor(theme.BUTTON))
         if value is not None:
-            background = f"background: {BUTTON};" if read_only else ""
-            value.setStyleSheet(f"QLabel {{ {background} }} *:disabled {{ color: {TEXT}; }}")
+            background = f"background: {theme.BUTTON};" if read_only else ""
+            value.setStyleSheet(f"QLabel {{ {background} }} *:disabled {{ color: {theme.TEXT}; }}")

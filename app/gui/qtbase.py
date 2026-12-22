@@ -5,7 +5,8 @@ Shared Qt helpers for the GUI.
                    on the GUI thread through a Relay (or is polled).
   * Relay        - runs calls from background threads on the GUI thread.
   * PlotWidget   - a matplotlib Figure with its canvas and zoom/pan toolbar,
-                   dark in the window and white when saved.
+                   in the theme's colors in the window (following a switch of
+                   theme) and white when saved.
   * show_error   - a modal error message.
   * set_status   - a grey (normal), red (warning) or green (ok) status label.
 """
@@ -18,10 +19,10 @@ import matplotlib
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtWidgets import QApplication, QMessageBox, QVBoxLayout, QWidget
 
-from app.theme import PLOT_STYLE, PRINT_COLORS
+from app import theme
 
 matplotlib.use("QtAgg")
-matplotlib.rcParams.update(PLOT_STYLE)
+matplotlib.rcParams.update(theme.PLOT_STYLE)
 from matplotlib.backends.backend_qtagg import (  # noqa: E402
     FigureCanvasQTAgg, NavigationToolbar2QT)
 from matplotlib.colors import to_hex  # noqa: E402
@@ -102,10 +103,9 @@ class Worker:
             self._done.wait()
 
 
-@contextmanager
-def print_colors(figure):
-    """Dark text on white while inside: the theme's colors in `figure` are
-    swapped for PRINT_COLORS, then put back."""
+def swap_colors(figure, colors):
+    """Recolor every part of `figure` whose color is a key of `colors` ({old:
+    new}, lowercase hex). Returns [(setter, old color)] to put them back."""
     changed = []
     for artist in figure.findobj():
         for name in ("color", "facecolor", "edgecolor", "markerfacecolor", "markeredgecolor"):
@@ -115,12 +115,20 @@ def print_colors(figure):
                 continue
             color = getter()
             try:
-                new = PRINT_COLORS.get(to_hex(color))
+                new = colors.get(to_hex(color))
             except ValueError:  # "none", or one color per point
                 continue
             if new is not None:
                 changed.append((setter, color))
                 setter(new)
+    return changed
+
+
+@contextmanager
+def print_colors(figure):
+    """Black text on white while inside: the theme's colors in `figure` are
+    swapped for PRINT_COLORS, then put back."""
+    changed = swap_colors(figure, theme.PRINT_COLORS)
     try:
         yield
     finally:
@@ -128,8 +136,20 @@ def print_colors(figure):
             setter(color)
 
 
+def follow_theme(figure):
+    """Recolor a figure drawn in the other look (app/theme.py) to the current one."""
+    other = theme.LIGHT_COLORS if theme.IS_DARK else theme.DARK_COLORS
+    current = theme.colors()
+    swap_colors(figure, {other[name]: current[name] for name in theme.PLOT_COLORS})
+
+
 class PlotCanvas(FigureCanvasQTAgg):
-    """Saves images with a white background."""
+    """Follows a switch of theme, and saves images with a white background."""
+
+    def follow_theme(self):
+        """Called by style.apply_style when the theme is switched."""
+        follow_theme(self.figure)
+        self.draw_idle()
 
     def print_figure(self, *args, **kwargs):
         try:

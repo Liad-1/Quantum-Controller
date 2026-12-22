@@ -42,26 +42,30 @@ FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
 # ---------------------------------------------------------------------------
 # What each scan needs: {scan: {role: [devices that can fill it]}}.
 # One available device per role is enough; list the preferred one first, e.g.
-#     "Photon counter": ["Time Tagger", "Waveform Generator"],
+#     "Photon counter":     ["Time Tagger", "myDAQ"],
 # A scan is online if every role could be filled when the app started.
 # Scans are named as in the Scan config select box, devices as in Instruments:
-# "Waveform Generator", "NikonTE2000", "Time Tagger", "Laser".
+# "NikonTE2000", "Time Tagger", "Laser", and for the Waveform Generator its kind,
+# "myDAQ" or "mioDAQ".
 # ---------------------------------------------------------------------------
 SCAN_REQUIREMENTS = {
     "Imaging": {
-        "Optics":         ["NikonTE2000"],
-        "Photon counter": ["Time Tagger"],
-        "Photon source":  ["Laser"],
+        "Optics":             ["NikonTE2000"],
+        "Photon counter":     ["Time Tagger"],
+        "Photon source":      ["Laser"],
+        "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
     "G2": {
-        "Optics":         ["NikonTE2000"],
-        "Photon counter": ["Time Tagger"],
-        "Photon source":  ["Laser"],
+        "Optics":             ["NikonTE2000"],
+        "Photon counter":     ["Time Tagger"],
+        "Photon source":      ["Laser"],
+        "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
     "Lifetime": {
-        "Optics":         ["NikonTE2000"],
-        "Photon counter": ["Time Tagger"],
-        "Photon source":  ["Laser"],
+        "Optics":             ["NikonTE2000"],
+        "Photon counter":     ["Time Tagger"],
+        "Photon source":      ["Laser"],
+        "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
 }
 

@@ -78,8 +78,6 @@ def test_installed_copy_reads_its_settings(tmp_path):
     assert out.split() == ["123", "None"]
 
 
-def test_app_requirements_match_the_full_ones():
-    def pins(name):
-        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
-        return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
-    assert pins("requirements-app.txt") <= pins("requirements.txt")
+def test_full_requirements_include_the_app_ones():
+    lines = (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert "-r requirements-app.txt" in [line.strip() for line in lines]

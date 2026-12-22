@@ -1,5 +1,5 @@
-# What the app itself needs to run, for the installer. Everything for
-# development and the tests is in requirements.txt; keep the versions the same.
+# What the app itself needs to run, for the installer. requirements.txt
+# installs these too (-r), plus what development and the tests need.
 #
 # Swabian-TimeTagger is proprietary. The installer is for our own use only; ask
 # Swabian Instruments before giving it to anyone else.
