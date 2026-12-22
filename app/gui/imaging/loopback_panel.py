@@ -209,7 +209,7 @@ class LoopbackPanel(QGroupBox):
             self.ui.results.setText("Stopped. Outputs set to 0 V.")
         elif kind == "error":
             self.ui.results.setText("")
-            title = "Invalid input" if isinstance(value, ValueError) else "myDAQ error"
+            title = "Invalid input" if isinstance(value, ValueError) else "Waveform generator error"
             show_error(title, value, self)
         else:
             self.ui.results.setText(format_table(value))

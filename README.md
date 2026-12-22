@@ -21,12 +21,15 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   app's name. **Imaging** sets the myDAQ outputs by hand, and sends the scan
   signal while recording it back. **G2** and **Lifetime** are
   still empty pages.
-- **Instruments**: pick the myDAQ, NikonTE2000 (microscope) or Time Tagger to connect and
+- **Instruments**: pick the Waveform Generator (a myDAQ or mioDAQ: its analog
+  waves and digital lines), NikonTE2000 (microscope) or Time Tagger to connect and
   configure it. **Laser** is an empty page until a model is chosen, so scans that
   need it are offline.
 
-`python main.py --debug` adds the **Signal Configuration** tab, which changes
-the signal Imaging sends. Without it, that signal is the scan in `app/config.py`.
+`python main.py --debug` sets the Waveform Generator's analog outputs with the
+signal configuration (scan pattern, raster and serpentine scans per channel, a
+test plot), which also changes the signal Imaging sends. Without it, that signal
+is the scan in `app/config.py`.
 
 At start-up the app tries to connect every instrument. A scan is shown as online
 if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one

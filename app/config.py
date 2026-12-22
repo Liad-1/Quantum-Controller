@@ -23,7 +23,10 @@ LIVE_POINT_MS    = 0            # Imaging live view: show each output sample
                                  # this long (slow motion, so every point is seen);
                                  # decimals allowed; below ~17 ms (60 Hz screen) points
                                  # pass faster than the screen shows; 0 = real time
-MYDAQ_DEVICE     = 'myDAQ1'      # myDAQ selected by default in Instruments > myDAQ
+MYDAQ_DEVICE     = 'myDAQ1'      # device selected by default in Instruments >
+                                 # Waveform Generator, if found
+GENERATOR_RATE   = 100_000       # samples per second of the waves played in
+                                 # Instruments > Waveform Generator
 
 # ---------------------------------------------------------------------------
 # Microscope (Nikon TE2000 on COM4, through Micro-Manager) - Instruments > NikonTE2000
@@ -39,10 +42,10 @@ FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
 # ---------------------------------------------------------------------------
 # What each scan needs: {scan: {role: [devices that can fill it]}}.
 # One available device per role is enough; list the preferred one first, e.g.
-#     "Photon counter": ["Time Tagger", "myDAQ"],
+#     "Photon counter": ["Time Tagger", "Waveform Generator"],
 # A scan is online if every role could be filled when the app started.
 # Scans are named as in the Scan config select box, devices as in Instruments:
-# "myDAQ", "NikonTE2000", "Time Tagger", "Laser".
+# "Waveform Generator", "NikonTE2000", "Time Tagger", "Laser".
 # ---------------------------------------------------------------------------
 SCAN_REQUIREMENTS = {
     "Imaging": {

@@ -62,6 +62,11 @@ class ChannelPanel(QGroupBox):
             self._set_options([auto_signal], auto_signal)
         self._update_state()
 
+    def set_enabled(self, enabled):
+        """Unlock or lock (grey out) the whole panel."""
+        self.enabled = enabled
+        self._update_state()
+
     def _on_select(self):
         self._update_state()
         if self.on_change:
@@ -75,7 +80,8 @@ class ChannelPanel(QGroupBox):
         for key, entry in self.entries.items():
             entry.setEnabled(key in used)
 
-    def build(self, scans, clock_rate, pattern):
+    def params(self):
+        """{amplitude, frequency, offset} as numbers; ValueError if one is not."""
         values = {}
         for key, entry in self.entries.items():
             try:
@@ -85,4 +91,7 @@ class ChannelPanel(QGroupBox):
             if not math.isfinite(values[key]):  # float() accepts "nan" and "inf"
                 raise ValueError(f"{self.title()}: {key} must be a finite number, "
                                  f"not '{entry.text()}'")
-        return make_signal(self.signal(), scans, clock_rate, pattern, **values)
+        return values
+
+    def build(self, scans, clock_rate, pattern):
+        return make_signal(self.signal(), scans, clock_rate, pattern, **self.params())

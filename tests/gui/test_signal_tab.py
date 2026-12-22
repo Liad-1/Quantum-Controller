@@ -1,5 +1,5 @@
 """
-The Signal Configuration tab (shown with --debug).
+The signal configuration (shown with --debug in Instruments > Waveform Generator).
 """
 
 import pytest

@@ -150,7 +150,7 @@ class DcPanel(QGroupBox):
         except Exception as err:  # hardware error
             self._stop_repeat()
             self.session.check(err)
-            show_error("myDAQ error", err, self)
+            show_error("Waveform generator error", err, self)
         self._update()
         return False
 
@@ -174,4 +174,4 @@ class DcPanel(QGroupBox):
             v0, v1 = s.device.last_output
             ui.outputStatus.setText(f"Outputs now: ao0 = {v0:+.4f} V, ao1 = {v1:+.4f} V")
         else:
-            ui.outputStatus.setText("Connect the myDAQ in the Instruments tab.")
+            ui.outputStatus.setText("Connect a waveform generator in Instruments > Waveform Generator.")

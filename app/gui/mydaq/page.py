@@ -1,33 +1,70 @@
 """
-myDAQ page of the Instruments tab: connect the myDAQ used by Imaging.
+Waveform Generator page of the Instruments tab: choose the kind of generator
+(myDAQ or mioDAQ; kinds with no device found are greyed out), connect the
+device that Imaging uses too, and drive its channels (outputs.py). In debug
+mode the analog outputs are set with the signal configuration (SignalTab).
+Layout: app/gui/ui/waveform_generator_page.ui.
 """
 
 from PySide6.QtCore import QTimer, Signal
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QWidget
 
 from app.gui.mydaq.device_panel import DevicePanel
-from app.hardware.mydaq import SIMULATED
+from app.gui.mydaq.outputs import Outputs
+from app.gui.ui.ui_waveform_generator_page import Ui_WaveformGeneratorPage
+from app.hardware.mydaq import KINDS, SIMULATED
 
 
-class MydaqPage(QWidget):
+class WaveformGeneratorPage(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, session, auto_connect=True, simulated=False, parent=None):
+    def __init__(self, session, auto_connect=True, simulated=False, signal_tab=None,
+                 parent=None):
         """
-        auto_connect: connect to a myDAQ once the window is up.
+        auto_connect: connect to a device once the window is up.
         simulated: offer simulated devices too (debug mode).
+        signal_tab: a SignalTab to set the analog outputs with (debug mode).
         """
         super().__init__(parent)
+        self.ui = ui = Ui_WaveformGeneratorPage()
+        ui.setupUi(self)
         self.session = session
-        self.device_panel = DevicePanel(session, simulated=simulated)
+        ui.generator.addItems(KINDS)
+
+        self.device_panel = DevicePanel(session, simulated=simulated, kind=KINDS[0])
         self.device_panel.setMaximumWidth(420)
-        layout = QVBoxLayout(self)
-        layout.addWidget(self.device_panel)
-        layout.addStretch(1)
+        ui.panelsLayout.addWidget(self.device_panel)
+        self.outputs = Outputs(session, ui, self, signal_tab)
+        if signal_tab is not None:  # its plot gets the room left
+            ui.outputsRow.setStretch(0, 1)
+            ui.outputsRow.setStretch(2, 0)
+            ui.pageLayout.setStretchFactor(ui.outputsRow, 1)
+
+        ui.generator.activated.connect(
+            lambda _index: self.device_panel.set_kind(ui.generator.currentText()))
+        self.device_panel.found.connect(self._show_available)
+        self.device_panel.kind_chosen.connect(ui.generator.setCurrentText)
+        session.subscribe(self._update)
+        self._show_available()
+        self._update()
 
         if auto_connect:
-            # Connect once the window is up (opening a myDAQ resets it, ~1 s)
+            # Connect once the window is up (opening a device resets it, ~1 s)
             QTimer.singleShot(200, self._startup)
+
+    def _show_available(self):
+        """Grey out the kinds with no device found; if the chosen one is one of
+        them, choose the first available instead (unless connected)."""
+        combo, available = self.ui.generator, self.device_panel.available_kinds()
+        for i, kind in enumerate(KINDS):
+            combo.model().item(i).setEnabled(kind in available)
+        if (combo.currentText() not in available and available
+                and not self.session.connected):
+            combo.setCurrentText(next(kind for kind in KINDS if kind in available))
+            self.device_panel.set_kind(combo.currentText())
+
+    def _update(self):
+        self.ui.generator.setEnabled(not self.session.connected and not self.session.busy)
 
     def _startup(self):
         self.device_panel.auto_connect()
@@ -36,5 +73,7 @@ class MydaqPage(QWidget):
                           self.device_panel.ui.status.text())
 
     def shutdown(self):
-        """Close the device (outputs to 0 V)."""
+        """Stop the outputs and close the device (analog outputs to 0 V, digital
+        lines that were set to LOW)."""
+        self.outputs.stop()
         self.device_panel.disconnect_device()

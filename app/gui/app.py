@@ -5,9 +5,10 @@ Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
     app's name; Imaging sets ao0 / ao1 by hand, and sends the scan signal
     while recording it back; G2 and Lifetime are still empty.
-  * Instruments - choose an instrument (myDAQ, NikonTE2000, Time Tagger) to
-    connect and configure it. Laser is still empty.
-  * Signal Configuration (only with --debug) - choose the signal Imaging sends.
+  * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
+    Time Tagger) to connect and configure it. Laser is still empty. With
+    --debug, the Waveform Generator's analog outputs are set with the signal
+    configuration (signal_tab.py), which also chooses the signal Imaging sends.
   * Devices (only with --debug) - which instruments were found at start-up.
 
 At start-up the app tries to connect every instrument (device_check.py).
@@ -35,7 +36,7 @@ from app.config import CLOCK_RATE, SCAN_REQUIREMENTS
 from app.gui.device_check import DeviceCheck, DevicesTab
 from app.gui.imaging import ImagingPage
 from app.gui.microscope import MicroscopeTab
-from app.gui.mydaq import DeviceSession, MydaqPage
+from app.gui.mydaq import DeviceSession, WaveformGeneratorPage
 from app.gui.qtbase import set_status
 from app.gui.selector_tab import SelectorTab
 from app.gui.signal_tab import SignalTab
@@ -53,8 +54,8 @@ class App(QMainWindow):
         """
         auto_connect: connect the instruments once the window is up (tests
             pass False so they never touch the hardware).
-        debug: show the Signal Configuration and Devices tabs, and offer
-            simulated instruments.
+        debug: show the signal configuration (in Instruments > Waveform
+            Generator) and the Devices tab, and offer simulated instruments.
         """
         super().__init__()
         self.ui = ui = Ui_MainWindow()
@@ -63,7 +64,7 @@ class App(QMainWindow):
         # The source of the signal Imaging sends, so it exists even when it is
         # not shown. No parent: a child outside a layout would cover the window.
         self.signal_tab = SignalTab()
-        self.daq_session = DeviceSession(self)  # shared by Imaging and myDAQ
+        self.daq_session = DeviceSession(self)  # shared by Imaging and Waveform Generator
 
         self.imaging_page = ImagingPage(self.daq_session,
                                         get_signal=self.signal_tab.build_waveform,
@@ -76,12 +77,14 @@ class App(QMainWindow):
         self.scan_tab.add_page("Lifetime", QWidget())  # no controls yet
         ui.tabs.addTab(self.scan_tab, "Scan config")
 
-        self.mydaq_page = MydaqPage(self.daq_session, auto_connect=auto_connect,
-                                    simulated=debug)
+        self.generator_page = WaveformGeneratorPage(
+            self.daq_session, auto_connect=auto_connect, simulated=debug,
+            signal_tab=self.signal_tab if debug else None)
         self.scope_page = MicroscopeTab(auto_connect=auto_connect)
         self.tagger_page = TimeTaggerPage(auto_connect=auto_connect, simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
-        instruments = {"myDAQ": self.mydaq_page, "NikonTE2000": self.scope_page,
+        instruments = {"Waveform Generator": self.generator_page,
+                       "NikonTE2000": self.scope_page,
                        "Time Tagger": self.tagger_page}
         self.device_check = DeviceCheck([*instruments, "Laser"], self)
         for name, page in instruments.items():
@@ -95,7 +98,6 @@ class App(QMainWindow):
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
         if debug:
-            ui.tabs.addTab(self.signal_tab, "Signal Configuration")
             ui.tabs.addTab(DevicesTab(self.device_check), "Devices")
         else:
             self.device_check.changed.connect(self._update_scan_status)
@@ -120,8 +122,9 @@ class App(QMainWindow):
     def closeEvent(self, event):
         # Never leave voltage on the outputs (or an instrument held) when the
         # app closes: a failure in one must not skip the others. Imaging goes
-        # first, so a running test ends before its myDAQ is closed.
-        for page in (self.imaging_page, self.mydaq_page, self.scope_page, self.tagger_page):
+        # first, so a running test ends before its generator is closed.
+        for page in (self.imaging_page, self.generator_page, self.scope_page,
+                     self.tagger_page):
             try:
                 page.shutdown()
             except Exception:
@@ -130,7 +133,7 @@ class App(QMainWindow):
 
 
 def _role_names(roles):
-    """'Optics (NikonTE2000), Photon counter (Time Tagger or myDAQ)'"""
+    """'Optics (NikonTE2000), Photon counter (Time Tagger or Waveform Generator)'"""
     return ", ".join(role if devices == [role] else f"{role} ({' or '.join(devices)})"
                      for role, devices in roles.items())
 
@@ -139,8 +142,9 @@ def parse_args(argv=None):
     """(options, the arguments left for Qt)"""
     parser = argparse.ArgumentParser(description="Quantum Controller GUI")
     parser.add_argument("--debug", action="store_true",
-                        help="also show the Signal Configuration and Devices tabs, "
-                             "and offer simulated instruments")
+                        help="also show the signal configuration (in Instruments > "
+                             "Waveform Generator) and the Devices tab, and offer "
+                             "simulated instruments")
     return parser.parse_known_args(argv)
 
 

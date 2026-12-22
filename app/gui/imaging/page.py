@@ -1,6 +1,6 @@
 """
 Imaging page: lays out the DC and loopback panels, with the plot on the
-right. They use the myDAQ connected in the Instruments tab.
+right. They use the myDAQ or mioDAQ connected in Instruments > Waveform Generator.
 Layout: app/gui/ui/imaging_page.ui.
 """
 
@@ -16,7 +16,7 @@ from app.hardware.mydaq import SIMULATED
 class ImagingPage(QWidget):
     def __init__(self, session, get_signal, clock_rate, parent=None):
         """
-        session : the DeviceSession shared with the myDAQ page.
+        session : the DeviceSession shared with the Waveform Generator page.
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name),
             the signal to send (SignalTab.build_waveform).
         clock_rate : AO sample rate of that signal.
@@ -48,7 +48,10 @@ class ImagingPage(QWidget):
             text = "simulated (no hardware)"
         else:
             text = device.name
-        set_status(self.ui.deviceStatus, f"myDAQ: {text}", warn=bool(problem))
+        if device is not None and device.outputting:
+            text += " - busy playing waves, see Instruments"
+        kind = device.kind if device is not None else "Waveform generator"
+        set_status(self.ui.deviceStatus, f"{kind}: {text}", warn=bool(problem))
 
     def shutdown(self):
         """Stop a running test."""

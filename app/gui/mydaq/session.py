@@ -1,5 +1,6 @@
 """
-DeviceSession: the one open myDAQ shared by the Imaging and myDAQ pages.
+DeviceSession: the one open waveform generator (myDAQ or mioDAQ) shared by
+the Imaging and Waveform Generator pages.
 
 Panels connect to `changed` (or call subscribe()) to be told when the device
 is opened/closed or becomes busy/idle, and grey themselves out accordingly.
@@ -12,7 +13,7 @@ import contextlib
 
 from PySide6.QtCore import QObject, Signal
 
-from app.hardware.mydaq import open_device
+from app.hardware.mydaq import MYDAQ, open_device
 
 
 class DeviceSession(QObject):
@@ -41,10 +42,11 @@ class DeviceSession(QObject):
     def notify(self):
         self.changed.emit()
 
-    def open(self, name):
-        """Open `name`; raises on failure (the session stays disconnected)."""
+    def open(self, name, kind=MYDAQ):
+        """Open `name` (SIMULATED opens a simulated `kind` device); raises on
+        failure (the session stays disconnected)."""
         self.close()
-        self.device = open_device(name)
+        self.device = open_device(name, kind)
         self.notify()
 
     def close(self):

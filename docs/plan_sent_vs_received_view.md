@@ -79,7 +79,8 @@ Analysis (`app/hardware/loopback.py`) is unchanged. `result.sent`,
    offset ≈ 0 and noise ≈ 2 mV.
 3. Run again in "Sent vs received": the transfer points fill in live, and the
    view buttons stay disabled until the run finishes.
-4. Set ao0 to a DC signal in Signal Configuration and run: the ao0 transfer
+4. Set ao0 to a DC signal in the signal configuration (Instruments > Waveform
+   Generator, with --debug) and run: the ao0 transfer
    plot shows a single cluster of points, the title says "constant", and nothing crashes.
 5. `pytest -v --hardware analog --quick` on the real myDAQ still passes
    (the hardware tests use only `loopback.py`, which is unchanged).

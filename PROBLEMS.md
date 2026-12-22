@@ -71,8 +71,8 @@ removed from this list.
 - **Problem:** if writing 0 V fails on Disconnect or when the app closes, the error is
   dropped. The status says "Not connected", although the outputs may still be at the
   last voltage. After a failed scan the user does get this warning.
-- **Fix:** let `close()` raise the error once the task is closed. The myDAQ page
-  already shows errors from closing.
+- **Fix:** let `close()` raise the error once the task is closed. The Waveform
+  Generator page already shows errors from closing.
 
 ### 7. A lost Time Tagger still shows as connected
 

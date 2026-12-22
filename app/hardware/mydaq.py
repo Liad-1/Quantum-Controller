@@ -1,8 +1,10 @@
 """
-NI myDAQ analog I/O (ao0, ao1, ai0, ai1), shared by the GUI and the
-hardware tests in tests/hardware/analog.
+NI myDAQ and mioDAQ I/O, shared by the GUI and the hardware tests in
+tests/hardware/analog. Both have ao0, ao1, ai0 and ai1, which is all the
+analog functions below use; their digital lines differ (do_lines).
 
-    dev = open_device("myDAQ1")     # or open_device(SIMULATED)
+    dev = open_device("myDAQ1")     # or open_device(SIMULATED, MIODAQ)
+    dev.kind, dev.ao_channels, dev.do_lines   # "myDAQ", ["ao0", "ao1"], ["port0/line0", ...]
     dev.set_dc(1.0, -0.5)           # on-demand DC output
     dev.measure()                   # averaged DC reading of ai0, ai1
     dev.read_ai(1000, 10_000)       # raw samples, shape (1000, 2)
@@ -11,7 +13,11 @@ hardware tests in tests/hardware/analog.
     received, notes = dev.play_and_record(waveform, rate,   # loopback test
                                           on_chunk=callback,  # live, optional
                                           stop=event)  # ends it early, optional
-    dev.close()                     # always leaves both outputs at 0 V
+    dev.start_output(data, rate)    # repeat data (N, 2) on ao0/ao1 until
+    dev.stop_output()               # stop_output(), which goes back to 0 V
+    dev.set_do("port0/line0", True) # drive one digital line HIGH (or LOW)
+    dev.close()                     # always leaves both outputs at 0 V and
+                                    # the digital lines it drove LOW
 
 Arrays are always (samples, 2): column 0 = ao0 / ai0, column 1 = ao1 / ai1.
 
@@ -24,11 +30,21 @@ import time
 
 import nidaqmx
 import numpy as np
-from nidaqmx.constants import AcquisitionType, TerminalConfiguration
+from nidaqmx.constants import AcquisitionType, LineGrouping, ProductCategory, TerminalConfiguration
 from nidaqmx.errors import DaqError
 from nidaqmx.system import System
 
 SIMULATED = "Simulated"
+
+# Kinds of device (waveform generators) the app supports
+MYDAQ = "myDAQ"
+MIODAQ = "mioDAQ"
+KINDS = [MYDAQ, MIODAQ]
+
+# Channels of the simulated devices, as on the real ones
+SIM_AO = ["ao0", "ao1"]
+SIM_DO_LINES = {MYDAQ: [f"port0/line{i}" for i in range(8)],
+                MIODAQ: [f"port0/line{i}" for i in range(16)]}
 
 AO_LIMIT_V = 9.5     # software clamp on every AO value
 AO_RANGE_V = 10.0    # task range configured on the myDAQ
@@ -157,14 +173,39 @@ class _Aligner:
         return self.buffer[lag:lag + len(self.held)], notes
 
 
-def list_devices(simulated=False):
-    """Connected NI device names. With simulated=True also the devices simulated
-    in NI MAX, and SIMULATED (always last)."""
+def device_kind(device):
+    """MYDAQ, MIODAQ or None (another NI device) for an nidaqmx Device."""
     try:
-        names = [d.name for d in System.local().devices if simulated or not d.is_simulated]
+        if device.product_category == ProductCategory.MIODAQ:
+            return MIODAQ
+        if "mydaq" in device.product_type.lower():
+            return MYDAQ
+    except Exception:  # unreadable, or not a real nidaqmx Device
+        pass
+    return None
+
+
+def find_devices(simulated=False):
+    """[(name, kind)] of the connected myDAQs and mioDAQs. With simulated=True
+    also the ones simulated in NI MAX, and (SIMULATED, None) (always last):
+    the simulated device can be either kind."""
+    try:
+        found = [(d.name, device_kind(d)) for d in System.local().devices
+                 if simulated or not d.is_simulated]
     except Exception:  # the NI driver is missing
-        names = []
-    return names + [SIMULATED] if simulated else names
+        found = []
+    found = [(name, kind) for name, kind in found if kind is not None]
+    return found + [(SIMULATED, None)] if simulated else found
+
+
+def list_devices(simulated=False, kind=None):
+    """Names from find_devices(simulated), only those of `kind` if given."""
+    return [name for name, k in find_devices(simulated) if kind is None or k in (kind, None)]
+
+
+def _short(channel):
+    """Dev1/port0/line3 -> port0/line3"""
+    return channel.split("/", 1)[1]
 
 
 # --------------------------------------------------------------------------- #
@@ -174,10 +215,14 @@ class SimulatedDaq:
     """Same interface as MyDaq, without hardware: behaves like a loopback
     (ao0 -> ai0, ao1 -> ai1) with RC settling and a little noise."""
 
-    def __init__(self):
+    def __init__(self, kind=MYDAQ):
         self.name = SIMULATED
+        self.kind = kind
+        self.ao_channels = list(SIM_AO)
+        self.do_lines = list(SIM_DO_LINES[kind])
         self.last_output = (0.0, 0.0)
-        self._playing = None  # (waveform, rate) inside waveform()
+        self.do_states = {}  # line: True (HIGH) / False (LOW), for lines driven
+        self._playing = None  # (waveform, rate) inside waveform() / start_output()
         self._rng = np.random.default_rng()
 
     def set_dc(self, v0, v1):
@@ -215,12 +260,30 @@ class SimulatedDaq:
 
     @contextlib.contextmanager
     def waveform(self, data, rate):
-        self._playing = (_check_waveform(data), rate)
+        self.start_output(data, rate)
         try:
             yield
         finally:
+            self.stop_output()
+
+    @property
+    def outputting(self):
+        return self._playing is not None
+
+    def start_output(self, data, rate):
+        if self.outputting:
+            raise RuntimeError("The outputs are already playing a waveform.")
+        self._playing = (_check_waveform(data), rate)
+
+    def stop_output(self):
+        if self._playing is not None:
             self._playing = None
             self.zero()
+
+    def set_do(self, line, high):
+        if line not in self.do_lines:
+            raise ValueError(f"No digital line {line}")
+        self.do_states[line] = bool(high)
 
     def play_and_record(self, waveform, rate, oversample=10, on_chunk=None, stop=None):
         """Like MyDaq.play_and_record, in real time (on_chunk every CHUNK_S)."""
@@ -242,21 +305,33 @@ class SimulatedDaq:
         return received, []
 
     def close(self):
+        self._playing = None
         self.last_output = (0.0, 0.0)
+        self.do_states = dict.fromkeys(self.do_states, False)
 
 
 # --------------------------------------------------------------------------- #
 # Real myDAQ
 # --------------------------------------------------------------------------- #
 class MyDaq:
-    """ao0/ao1 and ai0/ai1 of a real myDAQ."""
+    """ao0/ao1 and ai0/ai1, and the digital lines, of a real myDAQ or mioDAQ."""
 
     def __init__(self, name, reset=True):
         self.name = name
         self.last_output = (0.0, 0.0)
+        self.do_states = {}  # line: True (HIGH) / False (LOW), for lines driven
         self._task = None  # the DC output task; closed while a waveform plays
+        self._wave_task = None  # the task of start_output()
+        self._do_tasks = {}  # line: its digital output task, opened on first use
+        device = System.local().devices[name]
+        self.kind = device_kind(device) or MYDAQ
+        # The myDAQ also lists audioOutputLeft/Right: the same two DACs routed
+        # to the AC-coupled audio jack, which cannot run alongside ao0/ao1.
+        self.ao_channels = [n for n in (_short(c.name) for c in device.ao_physical_chans)
+                            if n in SIM_AO]
+        self.do_lines = [_short(c.name) for c in device.do_lines]
         if reset:
-            System.local().devices[name].reset_device()
+            device.reset_device()
         self._open_dc_task()
 
     # --- DC output ------------------------------------------------------------
@@ -295,14 +370,19 @@ class MyDaq:
             error = err
             raise
         finally:
-            try:
-                self._open_dc_task()
-            except Exception as err:
-                cause = err if error is None or isinstance(error, Stopped) else error
-                raise DeviceLost(
-                    f"{cause}\n\nThe outputs could not be set back to 0 V, so they may "
-                    "still be at the last voltage. Check the myDAQ, then connect it "
-                    "again in the Instruments tab.") from cause
+            self._back_to_dc(error)
+
+    def _back_to_dc(self, error=None):
+        """Open the DC task again (outputs at 0 V). Raises DeviceLost, with
+        `error` (what went wrong before) or else its own error, if that fails."""
+        try:
+            self._open_dc_task()
+        except Exception as err:
+            cause = err if error is None or isinstance(error, Stopped) else error
+            raise DeviceLost(
+                f"{cause}\n\nThe outputs could not be set back to 0 V, so they may "
+                f"still be at the last voltage. Check the {self.kind}, then connect it "
+                "again in the Instruments tab.") from cause
 
     def responds(self):
         """Whether the outputs still work: writes the present voltages again."""
@@ -318,8 +398,8 @@ class MyDaq:
         v0, v1 = float(v0), float(v1)
         _check_ao(v0, v1)
         if self._task is None:
-            raise DeviceLost("The myDAQ's outputs are closed. Connect it again in the "
-                             "Instruments tab.")
+            raise DeviceLost(f"The {self.kind}'s outputs are closed. Connect it again "
+                             "in the Instruments tab.")
         self._task.write([v0, v1])
         self.last_output = (v0, v1)
         time.sleep(AO_SETTLE_S)
@@ -393,6 +473,62 @@ class MyDaq:
             finally:
                 self._stop_close(task)
 
+    @property
+    def outputting(self):
+        """Whether start_output() is playing a waveform."""
+        return self._wave_task is not None
+
+    def start_output(self, data, rate):
+        """Repeat `data` (N, 2) on ao0/ao1 at `rate` until stop_output()."""
+        data = _check_waveform(data)
+        if self.outputting:
+            raise RuntimeError("The outputs are already playing a waveform.")
+        self._close_dc_task()
+        task = None
+        try:
+            task = self._ao_wave_task(data, rate, continuous=True)
+            task.start()
+        except Exception as err:
+            self._stop_close(task)
+            self._back_to_dc(err)
+            raise
+        self._wave_task = task
+
+    def stop_output(self):
+        """Stop start_output()'s waveform; the outputs go back to 0 V."""
+        task, self._wave_task = self._wave_task, None
+        if task is not None:
+            self._stop_close(task)
+            self._back_to_dc()
+
+    # --- Digital output -------------------------------------------------------
+    def set_do(self, line, high):
+        """Drive digital `line` (e.g. "port0/line0") HIGH (True) or LOW (False).
+        A line is only driven once set; the others are left alone."""
+        if line not in self.do_lines:
+            raise ValueError(f"The {self.kind} has no digital line {line}")
+        task = self._do_tasks.get(line)
+        if task is None:
+            task = nidaqmx.Task(f"quantum_controller_do_{line.replace('/', '_')}")
+            try:
+                task.do_channels.add_do_chan(f"{self.name}/{line}",
+                                             line_grouping=LineGrouping.CHAN_PER_LINE)
+            except Exception:
+                task.close()
+                raise
+            self._do_tasks[line] = task
+        task.write(bool(high))
+        self.do_states[line] = bool(high)
+
+    def _close_do_tasks(self):
+        tasks, self._do_tasks = self._do_tasks, {}
+        for line, task in tasks.items():
+            with contextlib.suppress(DaqError):
+                task.write(False)
+                self.do_states[line] = False
+            with contextlib.suppress(DaqError):
+                task.close()
+
     def play_and_record(self, waveform, rate, oversample=10, on_chunk=None, stop=None):
         """
         Play `waveform` (N, 2) once on ao0/ao1 at `rate` while recording
@@ -442,9 +578,19 @@ class MyDaq:
         return aligner.finish()
 
     def close(self):
+        """Stop any waveform; analog outputs to 0 V, driven digital lines LOW."""
+        task, self._wave_task = self._wave_task, None
+        if task is not None:
+            self._stop_close(task)
+            # A stopped task leaves the outputs at its last sample: set them to
+            # 0 V through the DC task (closing it below writes 0 V)
+            with contextlib.suppress(Exception):
+                self._back_to_dc()
+        self._close_do_tasks()
         self._close_dc_task()
 
 
-def open_device(name):
-    """Open `name` (a real device name or SIMULATED); outputs start at 0 V."""
-    return SimulatedDaq() if name == SIMULATED else MyDaq(name)
+def open_device(name, kind=MYDAQ):
+    """Open `name` (a real device name, or SIMULATED as a `kind` device);
+    outputs start at 0 V."""
+    return SimulatedDaq(kind) if name == SIMULATED else MyDaq(name)

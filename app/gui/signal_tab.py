@@ -1,10 +1,12 @@
 """
-Signal Configuration tab (shown with --debug): choose the signal sent to ao0
-and ao1 and a test; the plot updates as you go.
+Signal configuration (shown with --debug, in the Analog outputs of
+Instruments > Waveform Generator): choose the signal sent to ao0 and ao1 and
+a test; the plot updates as you go.
 
-The tab is also the source of the signal that the Imaging page sends
-(build_waveform), so the main window always builds it, shown or not. Until
-something is changed here that signal is the scan set in config.py.
+It is also the source of the signal that the Imaging page sends
+(build_waveform), and of what the Waveform Generator plays in debug mode, so
+the main window always builds it, shown or not. Until something is changed
+here that signal is the scan set in config.py.
 
 Typed values (amplitude, frequency, offset, time window) apply on Enter.
 Layout: app/gui/ui/signal_tab.ui.
@@ -97,6 +99,12 @@ class SignalTab(QWidget):
         for panel, auto_signal in ((self.ao0, SCAN_X), (self.ao1, SCAN_Y)):
             panel.set_manual(manual, options, self.pattern(), auto_signal)
         self.run()
+
+    def set_locked(self, locked):
+        """Lock the signal (e.g. while it plays); the test and plot stay usable."""
+        self.ui.scanBox.setEnabled(not locked)
+        for panel in (self.ao0, self.ao1):
+            panel.setEnabled(panel.enabled and not locked)  # enabled: manual mode
 
     def _on_test_change(self):
         self._update_test_state()

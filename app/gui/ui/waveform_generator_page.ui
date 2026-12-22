@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>WaveformGeneratorPage</class>
+ <widget class="QWidget" name="WaveformGeneratorPage">
+  <layout class="QVBoxLayout" name="pageLayout">
+   <item>
+    <layout class="QHBoxLayout" name="generatorRow">
+     <item>
+      <widget class="QLabel" name="generatorLabel">
+       <property name="text"><string>Generator</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="generator">
+       <property name="minimumWidth"><number>140</number></property>
+       <property name="toolTip"><string>Greyed out: no device of that kind found (press Refresh)</string></property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="generatorSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="deviceRow">
+     <item>
+      <layout class="QVBoxLayout" name="panelsLayout"/>
+     </item>
+     <item>
+      <spacer name="deviceSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="outputsRow" stretch="0,0,1">
+     <item>
+      <widget class="QGroupBox" name="analogBox">
+       <property name="title"><string>Analog outputs</string></property>
+       <layout class="QVBoxLayout" name="analogLayout">
+        <item>
+         <layout class="QHBoxLayout" name="analogChannels"/>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="startRow">
+          <item>
+           <widget class="QPushButton" name="startButton">
+            <property name="text"><string>Start output</string></property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="startSpacer">
+            <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QLabel" name="outputStatus">
+          <property name="status" stdset="0"><string>muted</string></property>
+          <property name="text"><string>Not playing</string></property>
+          <property name="wordWrap"><bool>true</bool></property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="digitalBox">
+       <property name="title"><string>Digital lines</string></property>
+       <layout class="QVBoxLayout" name="digitalLayout">
+        <item>
+         <layout class="QGridLayout" name="digitalGrid"/>
+        </item>
+        <item>
+         <widget class="QLabel" name="digitalHint">
+          <property name="status" stdset="0"><string>muted</string></property>
+          <property name="text"><string>Choose LOW or HIGH for a line; it applies at once. A line is driven only once set.</string></property>
+          <property name="wordWrap"><bool>true</bool></property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="digitalSpacer">
+          <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+         </spacer>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="outputsSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <spacer name="pageSpacer">
+     <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

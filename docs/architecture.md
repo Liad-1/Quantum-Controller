@@ -18,7 +18,7 @@ flowchart TD
     hardware["app/hardware<br/>instrument drivers"]
 
     subgraph ext["External SDKs and devices"]
-        nidaqmx["nidaqmx<br/>NI myDAQ"]
+        nidaqmx["nidaqmx<br/>NI myDAQ / mioDAQ"]
         swabian["Swabian.TimeTagger"]
         pymm["pymmcore-plus<br/>Micro-Manager"]
         drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs"]
@@ -74,8 +74,9 @@ flowchart LR
         channel["channel_panel.py"]
 
         subgraph g_mydaq["mydaq/"]
-            md_page["page.py<br/>MydaqPage"]
+            md_page["page.py<br/>WaveformGeneratorPage"]
             md_dev["device_panel.py"]
+            md_out["outputs.py"]
             md_sess["session.py<br/>DeviceSession"]
         end
 
@@ -154,9 +155,13 @@ flowchart LR
     sigtab -.-> h_mydaq
     channel --> signals
 
-    %% myDAQ
+    %% waveform generator (myDAQ / mioDAQ)
     md_page --> md_dev
+    md_page --> md_out
     md_page -.-> h_mydaq
+    md_out --> channel
+    md_out --> raster
+    md_out --> signals
     md_dev --> h_mydaq
     md_sess --> h_mydaq
 

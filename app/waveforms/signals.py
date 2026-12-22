@@ -1,5 +1,5 @@
 """
-Signal shapes that can be sent to the myDAQ analog outputs (ao0, ao1).
+Signal shapes that can be sent to the analog outputs (ao0, ao1) of the myDAQ or mioDAQ.
 
 Every signal has the same number of samples as the scan from
 waveforms/raster.py, played at CLOCK_RATE, so all channels share one time base.
@@ -12,6 +12,9 @@ Scan signals come in two modes:
             gets separate raster and serpentine options; the slow axis is
             identical in both patterns, so it gets a single "Scan <axis>".
 """
+
+from fractions import Fraction
+from math import lcm
 
 import numpy as np
 
@@ -118,9 +121,13 @@ def make_signal(name, scans, clock_rate, pattern=RASTER,
     if name in SCAN_SIGNALS:
         column, own_pattern = SCAN_SIGNALS[name]
         return scans[own_pattern or pattern][:, column].copy()
+    return make_wave(name, len(scans[pattern]), clock_rate, amplitude, frequency, offset)
 
-    n = len(scans[pattern])
-    t = np.arange(n) / clock_rate
+
+def make_wave(name, n, rate, amplitude=0.1, frequency=1.0, offset=0.0):
+    """n samples at `rate` (samples/s) of a waveform from WAVES; the
+    parameters are as in make_signal."""
+    t = np.arange(n) / rate
     phase = (frequency * t) % 1.0
 
     if name == SINE:
@@ -138,3 +145,23 @@ def make_signal(name, scans, clock_rate, pattern=RASTER,
     if name == ZERO:
         return np.zeros(n)
     raise ValueError(f"Unknown signal: {name}")
+
+
+def loop_samples(frequencies, rate, min_s=0.1, max_s=10.0):
+    """
+    Length of a buffer that is repeated without a jump: every frequency (Hz)
+    completes a whole number of periods in it.
+
+    Returns (samples, seamless). The buffer is at least min_s long. If no
+    such length up to max_s exists, returns max_s worth of samples and False.
+    """
+    min_n, max_n = max(2, round(min_s * rate)), max(2, round(max_s * rate))
+    n = 1
+    for f in frequencies:
+        if not f > 0:
+            raise ValueError(f"A frequency must be above 0 Hz, not {f:g} Hz.")
+        period = Fraction(rate) / Fraction(f).limit_denominator(1000)  # in samples
+        n = lcm(n, period.numerator)  # whole periods once a multiple of this
+        if n > max_n or abs(n * f / rate - round(n * f / rate)) > 1e-6:
+            return max_n, False
+    return n * -(-min_n // n), True  # the first multiple of n from min_n

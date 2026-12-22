@@ -1,5 +1,5 @@
 """
-Plot the myDAQ analog outputs (ao0, ao1) as a function of time.
+Plot the analog outputs (ao0, ao1) as a function of time.
 """
 
 import numpy as np
@@ -20,7 +20,7 @@ def plot_ao_outputs(ax, waveform, clock_rate, t_window=None,
 
     ax.step(t, waveform[:, 0], where='post', color=BLUE, label=ao0_label)
     ax.step(t, waveform[:, 1], where='post', color=CORAL, label=ao1_label)
-    title = f"myDAQ analog outputs at {clock_rate:g} Hz ({total:.2f} s total)"
+    title = f"Analog outputs at {clock_rate:g} Hz ({total:.2f} s total)"
     if t_window:
         ax.set_xlim(0, min(t_window, total))
         title += f" - first {min(t_window, total):.2f} s shown"
