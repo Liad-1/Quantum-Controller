@@ -17,6 +17,14 @@ Playback starts once PREBUFFER_S has arrived and then either
 
 Stop ends the signal early, with the outputs at 0 V, and shows no results. It
 works while the signal is being sent; after that there is nothing to stop.
+
+The scan needs both axes, X and Y (scan_axes.py): if the waveform generator
+has no channel for one of them, the panel is greyed out. With two outputs that
+leaves X on ao0 and Y on ao1, the order of the signal's columns.
+
+The panel shows the ports of the connected generator: the output of each axis,
+the input that records it back (ai0 / ai1 on a myDAQ, MIODAQ_INPUTS on a
+mioDAQ) with its wiring, and the voltages read there now.
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
@@ -31,7 +39,8 @@ from app.config import LIVE_POINT_MS
 from app.gui.qtbase import Worker, show_error
 from app.gui.ui.ui_loopback_panel import Ui_LoopbackPanel
 from app.hardware.loopback import format_table, run_loopback
-from app.hardware.mydaq import Stopped
+from app.hardware.mydaq import Stopped, wiring
+from app.hardware.scan_axes import AXES, axis_channels, from_inputs, input_channels
 from app.plotting.compare import GRID, GridPosition, LiveComparison
 from app.waveforms.raster import get_scan
 
@@ -40,7 +49,7 @@ POLL_MS = 100    # delay before the first look for recorded data
 GRID_LIVE_MS = 16   # real-time Grid playback: one frame per 60 Hz screen refresh
                     # (it only blits the point, ~4 ms)
 PREBUFFER_S = 0.3   # recording to have in hand before live playback starts
-GRID_POLL_MS = 200  # how often the idle grid measures ai0 / ai1
+GRID_POLL_MS = 200  # how often the idle grid measures X / Y
 
 
 def _timer(parent, slot):
@@ -70,6 +79,7 @@ class LoopbackPanel(QGroupBox):
         self._chunks = queue.Queue()  # recording pieces from the worker thread
         self._live = None             # LiveComparison while running
         self._grid = None             # GridPosition while the idle grid is shown
+        self._axes_note = False       # results shows that X or Y has no channel
         self._poll_timer = _timer(self, self._poll)
         self._grid_timer = _timer(self, self._poll_grid)
         _, x_um, y_um, _, _ = get_scan()
@@ -86,7 +96,7 @@ class LoopbackPanel(QGroupBox):
         if self._live is not None:  # pressed while the recording is played back
             self._skip = True
             return
-        if not self.session.ready:
+        if not self.session.ready or not self._has_axes():
             return
         try:
             waveform, _, _ = self.get_signal()
@@ -224,21 +234,33 @@ class LoopbackPanel(QGroupBox):
         self._poll_grid()
 
     def _sync_grid(self):
-        """Measure ai0 / ai1 and put the green point there (idle grid)."""
+        """Measure X / Y and put the green point there (idle grid)."""
         if self._grid is None or self._live is not None:
             return
         device = self.session.device
         if device is None:
             self._grid.set_volts(None, message="Not connected")
+            self.ui.inputStatus.setText("")
+            return
+        if not self._has_axes():
+            self._grid.set_volts(None, message=self._missing_axes_text())
+            self.ui.inputStatus.setText("")
             return
         if self.session.busy:
             return  # another operation owns the device
         try:
-            self._grid.set_volts(*device.measure())
+            axes = axis_channels(device.ao_channels)
+            x, y = from_inputs(axes, device.measure())
         except Exception as err:
+            self.ui.inputStatus.setText("")
             # If it was lost, check() has already updated the grid
             if not self.session.check(err):
                 self._grid.set_volts(None, message=f"Measurement failed: {err}")
+            return
+        self._grid.set_volts(x, y)
+        inputs = input_channels(axes, device.ai_channels)
+        self.ui.inputStatus.setText(f"Inputs now: X ({inputs['X']}) = {x:+.4f} V, "
+                                    f"Y ({inputs['Y']}) = {y:+.4f} V")
 
     def _poll_grid(self):
         """Measure now and every GRID_POLL_MS while the idle grid is shown."""
@@ -251,6 +273,41 @@ class LoopbackPanel(QGroupBox):
         self._grid_timer.stop()
         self._grid = None
 
+    def _has_axes(self):
+        """Whether the connected device has a channel for both X and Y
+        (True with no device: then nothing is missing yet)."""
+        device = self.session.device
+        return device is None or None not in axis_channels(device.ao_channels).values()
+
+    def _missing_axes_text(self):
+        device = self.session.device
+        axes = axis_channels(device.ao_channels)
+        missing = " and ".join(axis for axis in AXES if axes[axis] is None)
+        return f"The {device.kind} has no analog output for {missing}."
+
+    def _show_channels(self):
+        """The ports of the connected generator: X: ao0 → ai6, ..., and its wiring."""
+        device = self.session.device
+        if device is None:
+            self.ui.channels.setText("Connect a waveform generator to see its ports.")
+            return
+        axes = axis_channels(device.ao_channels)
+        inputs = input_channels(axes, device.ai_channels)
+        routes = ", ".join(f"{axis}: {axes[axis]} → {inputs[axis]}" for axis in AXES
+                           if axes[axis] is not None)
+        self.ui.channels.setText(f"{device.kind}: {routes or 'no outputs'}\n"
+                                 f"Wiring: {wiring(device.kind)}")
+
     def _update(self):
-        self.ui.runButton.setEnabled(self.session.ready)
+        self._show_channels()
+        has_axes = self._has_axes()
+        # Greyed out without both axes; a running test keeps it usable to stop
+        self.setEnabled(has_axes or self._worker is not None)
+        self.ui.runButton.setEnabled(self.session.ready and has_axes)
+        if not has_axes and self._worker is None:
+            self.ui.results.setText(self._missing_axes_text())
+            self._axes_note = True
+        elif has_axes and self._axes_note:  # a device with both connected since
+            self.ui.results.setText("")
+            self._axes_note = False
         self._sync_grid()

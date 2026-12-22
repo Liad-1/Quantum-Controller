@@ -1,7 +1,13 @@
 """
-Loopback test: play a waveform on ao0/ao1, record ai0/ai1, and compare.
+Loopback test: play a waveform on ao0/ao1, record it on the device's two
+inputs (ai_channels: ai0, ai1 on a myDAQ; ai6, ai7 on a mioDAQ by default),
+and compare.
 
-Wiring: AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- and AI1-.
+Wiring (differential inputs): AO0 and AO1 to the + sides of those inputs,
+ground to their - sides.
+  myDAQ:  AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- and AI1-.
+  mioDAQ: AO0 -> AI 6, AO1 -> AI 7, AO GND -> AI 14 and AI 15
+          (the - side of aiN is ai(N+8)).
 
     result = run_loopback(device, waveform, rate)   # device from mydaq.open_device
     result.channels[0].gain, result.channels[0].offset_mV, ...
@@ -13,7 +19,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-CHANNEL_NAMES = ("ao0->ai0", "ao1->ai1")
+CHANNEL_NAMES = ("ao0->ai0", "ao1->ai1")  # unless the device records on other inputs
 FLAT_V = 1e-3  # a sent channel with less range than this is "constant"
 
 # Clarity ratings by SNR (dB): (minimum, word). 20 dB = noise 10 % of the
@@ -55,14 +61,14 @@ class LoopbackResult:
     notes: list = field(default_factory=list)
 
 
-def analyze(sent, received, rate, oversample, notes=()):
+def analyze(sent, received, rate, oversample, notes=(), names=CHANNEL_NAMES):
     """
     Compare a sent waveform (N, 2) with its recording (N*oversample, 2).
 
     The recording is compared at the middle of each AO period, where the
     output has settled, so step edges don't count as errors. A straight-line
     fit per channel separates calibration (gain, offset) from what's left
-    (settling and noise).
+    (settling and noise). names: the two channels' names in the results.
     """
     sent = np.asarray(sent, dtype=float)
     received = np.asarray(received, dtype=float)
@@ -74,7 +80,7 @@ def analyze(sent, received, rate, oversample, notes=()):
     error = received_mid - sent
     residual = np.empty_like(error)
     channels = []
-    for ch, name in enumerate(CHANNEL_NAMES):
+    for ch, name in enumerate(names):
         x, y = sent[:, ch], received_mid[:, ch]
         flat = np.ptp(x) < FLAT_V
         if flat:
@@ -115,7 +121,8 @@ def run_loopback(device, waveform, rate, oversample=10, on_chunk=None, stop=None
     Setting `stop` (a threading.Event) ends it early: raises mydaq.Stopped.
     """
     received, notes = device.play_and_record(waveform, rate, oversample, on_chunk, stop)
-    return analyze(waveform, received, rate, oversample, notes)
+    names = tuple(f"ao{ch}->{ai}" for ch, ai in enumerate(device.ai_channels))
+    return analyze(waveform, received, rate, oversample, notes, names)
 
 
 def format_table(result):

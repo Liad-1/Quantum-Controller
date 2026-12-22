@@ -1,5 +1,10 @@
 """
-DcPanel: point the mirror by hand with fixed voltages on ao0 (X) / ao1 (Y).
+DcPanel: point the mirror by hand with fixed voltages on X and Y.
+
+X and Y are the scan axes, not channels: scan_axes.py puts them on the
+waveform generator's outputs (X on ao0 and Y on ao1 by default), and each
+label shows the channel in use, e.g. "X (ao0)". An axis the generator has no
+channel for is greyed out (and kept at 0 V); with neither, the whole panel is.
 
 Each − / + click moves one output by one scan pixel (STEP_SIZE / SCALE from
 config.py); holding a button repeats (Qt's auto-repeat). "Go to" jumps to an
@@ -15,9 +20,9 @@ from PySide6.QtWidgets import QGroupBox
 from app.config import SCALE, STEP_SIZE
 from app.gui.qtbase import show_error
 from app.gui.ui.ui_dc_panel import Ui_DcPanel
+from app.hardware.scan_axes import AXES, axis_channels, from_outputs, label, to_outputs
 from app.waveforms.raster import get_scan
 
-AXES = ("X", "Y")
 STEP_V = [STEP_SIZE[ch] / SCALE[ch] for ch in range(2)]  # volts per pixel
 REPEAT_DELAY_MS = 400     # hold a ± button this long before it repeats
 REPEAT_INTERVAL_MS = 60   # then one step every this often
@@ -34,14 +39,19 @@ class DcPanel(QGroupBox):
         self.ui = ui = Ui_DcPanel()
         ui.setupUi(self)
         self.session = session
-        self.steps = [0, 0]   # position in whole pixels per channel (no float drift)
+        self.steps = [0, 0]   # position in whole pixels per axis, X and Y (no float drift)
+        self.axes = None      # {axis: channel or None} of the connected device
         _, x_um, y_um, _, _ = get_scan()
         self.bounds_um = [(float(c.min()), float(c.max())) for c in (x_um, y_um)]
 
-        self.value_labels = [ui.ao0Value, ui.ao1Value]
+        self.axis_labels = [ui.xLabel, ui.yLabel]
+        self.value_labels = [ui.xValue, ui.yValue]
+        # Greyed out together when the axis has no channel
+        self.axis_widgets = [(ui.xLabel, ui.xMinus, ui.xValue, ui.xPlus, ui.goX),
+                             (ui.yLabel, ui.yMinus, ui.yValue, ui.yPlus, ui.goY)]
         self.step_buttons = []
-        for ch, (minus, plus) in enumerate(((ui.ao0Minus, ui.ao0Plus),
-                                            (ui.ao1Minus, ui.ao1Plus))):
+        for ch, (minus, plus) in enumerate(((ui.xMinus, ui.xPlus),
+                                            (ui.yMinus, ui.yPlus))):
             for button, direction in ((minus, -1), (plus, +1)):
                 button.setAutoRepeat(True)
                 button.setAutoRepeatDelay(REPEAT_DELAY_MS)
@@ -108,11 +118,16 @@ class DcPanel(QGroupBox):
     def go_to(self):
         if not self.session.ready:
             return
+        used = self._used()  # an axis without a channel stays at 0
         try:
-            target_um = [float(entry.text()) for entry in self.targets]
+            target_um = [float(entry.text()) if used[ch] else 0.0
+                         for ch, entry in enumerate(self.targets)]
             steps = [round(um / STEP_SIZE[ch]) for ch, um in enumerate(target_um)]
         except (ValueError, OverflowError):  # round() refuses nan and inf
-            self._show_error("X and Y must be numbers in µm, e.g. 1.2 and -0.5.")
+            if all(used):
+                self._show_error("X and Y must be numbers in µm, e.g. 1.2 and -0.5.")
+            else:
+                self._show_error(f"{AXES[used.index(True)]} must be a number in µm, e.g. 1.2.")
             return
         outside = [f"{AXES[ch]} = {target_um[ch]:.2f} µm is outside the scan grid "
                    f"({AXES[ch]}: {_range_text(*self.bounds_um[ch])})."
@@ -128,12 +143,17 @@ class DcPanel(QGroupBox):
             return
         self._move([0, 0])
 
+    def _used(self):
+        """[X, Y]: whether each axis has a channel on the connected device."""
+        return [self.axes is not None and self.axes[axis] is not None for axis in AXES]
+
     def _move(self, steps):
-        """Set both outputs to `steps` pixels; returns True on success."""
+        """Set X and Y to `steps` pixels; returns True on success."""
         if not self.session.ready:
             return False
-        v0, v1 = (steps[ch] * STEP_V[ch] for ch in range(2))
-        if self._write(lambda: self.session.device.set_dc(v0, v1)):
+        x, y = (steps[ch] * STEP_V[ch] for ch in range(2))
+        outputs = to_outputs(self.axes, x, y)
+        if self._write(lambda: self.session.device.set_dc(*outputs)):
             self.steps = steps
             self._show_error("")   # a valid move clears the last error
             self.session.notify()  # updates this panel and the grid view
@@ -156,22 +176,35 @@ class DcPanel(QGroupBox):
 
     def _update(self):
         s, ui = self.session, self.ui
+        self.axes = axis_channels(s.device.ao_channels) if s.connected else None
+        used = self._used()
+        for axis, text_label in zip(AXES, self.axis_labels):
+            text_label.setText(label(axis, self.axes))
+        for ch, widgets in enumerate(self.axis_widgets):
+            for widget in widgets:
+                widget.setEnabled(used[ch] or not s.connected)
         # The error label sits outside `inputs`, so it stays red
-        ui.inputs.setEnabled(s.ready)
-        if not s.ready:
+        ui.inputs.setEnabled(s.ready and any(used))
+        if not ui.inputs.isEnabled():
             self._stop_repeat()
 
         if s.connected and not s.busy:
             # Follow the real outputs: a loopback run or reconnect leaves them at 0 V
-            self.steps = [round(v / STEP_V[ch]) for ch, v in enumerate(s.device.last_output)]
-        for ch, label in enumerate(self.value_labels):
+            position = from_outputs(self.axes, s.device.last_output)
+            self.steps = [0 if v is None else round(v / STEP_V[ch])
+                          for ch, v in enumerate(position)]
+        for ch, value_label in enumerate(self.value_labels):
             v = self.steps[ch] * STEP_V[ch]
-            label.setText(f"{v:+.4f} V ({v * SCALE[ch]:+.2f} µm)")
+            value_label.setText(f"{v:+.4f} V ({v * SCALE[ch]:+.2f} µm)")
 
         if s.busy:
             ui.outputStatus.setText("Outputs busy (playing a signal)…")
+        elif s.connected and not any(used):
+            ui.outputStatus.setText(f"The {s.device.kind} has no analog output for X or Y.")
         elif s.connected:
-            v0, v1 = s.device.last_output
-            ui.outputStatus.setText(f"Outputs now: ao0 = {v0:+.4f} V, ao1 = {v1:+.4f} V")
+            position = from_outputs(self.axes, s.device.last_output)
+            ui.outputStatus.setText("Outputs now: " + ", ".join(
+                f"{label(axis, self.axes)} = {position[ch]:+.4f} V"
+                for ch, axis in enumerate(AXES) if used[ch]))
         else:
             ui.outputStatus.setText("Connect a waveform generator in Instruments > Waveform Generator.")

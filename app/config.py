@@ -25,6 +25,9 @@ LIVE_POINT_MS    = 0            # Imaging live view: show each output sample
                                  # pass faster than the screen shows; 0 = real time
 MYDAQ_DEVICE     = 'myDAQ1'      # device selected by default in Instruments >
                                  # Waveform Generator, if found
+MIODAQ_INPUTS    = [6, 7]        # mioDAQ analog inputs that record ao0 and ao1
+                                 # (ai6, ai7), 0 to 7: ai8 to ai15 are their - sides;
+                                 # a myDAQ always uses ai0, ai1
 GENERATOR_RATE   = 100_000       # samples per second of the waves played in
                                  # Instruments > Waveform Generator
 
@@ -52,19 +55,16 @@ SCAN_REQUIREMENTS = {
     "Imaging": {
         "Optics":             ["NikonTE2000"],
         "Photon counter":     ["Time Tagger"],
-        "Photon source":      ["Laser"],
         "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
     "G2": {
         "Optics":             ["NikonTE2000"],
         "Photon counter":     ["Time Tagger"],
-        "Photon source":      ["Laser"],
         "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
     "Lifetime": {
         "Optics":             ["NikonTE2000"],
         "Photon counter":     ["Time Tagger"],
-        "Photon source":      ["Laser"],
         "Waveform Generator": ["myDAQ", "mioDAQ"],
     },
 }

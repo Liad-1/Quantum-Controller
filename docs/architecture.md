@@ -123,6 +123,7 @@ flowchart LR
     subgraph hw["app/hardware"]
         h_req["requirements.py"]
         h_mydaq["mydaq.py"]
+        h_axes["scan_axes.py<br/>X / Y channels"]
         h_loop["loopback.py"]
         h_tt["timetagger.py"]
         h_scope["microscope.py"]
@@ -174,10 +175,12 @@ flowchart LR
     im_page --> im_loop
     im_page -.-> h_mydaq
     im_dc --> raster
+    im_dc --> h_axes
     im_loop --> raster
     im_loop --> compare
     im_loop --> h_loop
-    im_loop -.-> h_mydaq
+    im_loop --> h_mydaq
+    im_loop --> h_axes
 
     %% time tagger
     tt_page --> tt_conn

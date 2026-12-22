@@ -56,9 +56,9 @@ def test_status_names_the_device(page):
 def test_dc_step_go_to_and_zero(page, qtbot):
     connect_simulated(page)
     dc = page.dc_panel
-    qtbot.mouseClick(dc.ui.ao0Plus, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(dc.ui.xPlus, Qt.MouseButton.LeftButton)
     assert page.session.device.last_output == pytest.approx((STEP_V[0], 0.0))
-    qtbot.mouseClick(dc.ui.ao1Minus, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(dc.ui.yMinus, Qt.MouseButton.LeftButton)
     assert page.session.device.last_output == pytest.approx((STEP_V[0], -STEP_V[1]))
 
     dc.ui.goX.setText("0.5")
@@ -93,8 +93,8 @@ def test_dc_go_to_needs_real_numbers(page, text, axis):
     assert page.session.device.last_output == (0.0, 0.0)
 
 
-@pytest.mark.parametrize("sign, towards, away", [(1, "ao0Plus", "ao0Minus"),
-                                                 (-1, "ao0Minus", "ao0Plus")])
+@pytest.mark.parametrize("sign, towards, away", [(1, "xPlus", "xMinus"),
+                                                 (-1, "xMinus", "xPlus")])
 def test_dc_steps_into_a_grid_without_zero(page, qtbot, sign, towards, away):
     connect_simulated(page)
     dc = page.dc_panel
@@ -164,6 +164,65 @@ def test_shutdown_stops_a_running_test(page, qtbot):
     page.shutdown()
     assert time.monotonic() - started < 10, "does not wait for the 60 s signal"
     assert not page.session.busy
+
+
+def with_outputs(page, channels):
+    """The connected simulated device, as if it had only `channels`."""
+    page.session.device.ao_channels = channels
+    page.session.notify()
+
+
+def test_axes_are_labelled_with_their_channel(page):
+    dc = page.dc_panel
+    assert (dc.ui.xLabel.text(), dc.ui.yLabel.text()) == ("X", "Y"), "no device yet"
+    connect_simulated(page)
+    assert (dc.ui.xLabel.text(), dc.ui.yLabel.text()) == ("X (ao0)", "Y (ao1)")
+    assert dc.ui.outputStatus.text() == "Outputs now: X (ao0) = +0.0000 V, Y (ao1) = +0.0000 V"
+
+
+def test_axis_without_a_channel_is_greyed_out(page, qtbot):
+    connect_simulated(page)
+    dc, lb = page.dc_panel, page.loopback_panel
+    with_outputs(page, ["ao1"])  # X moves up to ao1, nothing is left for Y
+    assert (dc.ui.xLabel.text(), dc.ui.yLabel.text()) == ("X (ao1)", "Y (none)")
+    assert dc.ui.xPlus.isEnabled() and not dc.ui.yPlus.isEnabled()
+    assert not dc.ui.goY.isEnabled()
+    qtbot.mouseClick(dc.ui.xPlus, Qt.MouseButton.LeftButton)
+    assert page.session.device.last_output == pytest.approx((0.0, STEP_V[0])), "X on ao1"
+    dc.ui.goX.setText("-0.2")
+    dc.ui.goY.setText("not used")
+    dc.go_to()
+    assert dc.steps == [-2, 0] and dc.ui.errorLabel.text() == ""
+
+    assert not lb.isEnabled() and not lb.ui.runButton.isEnabled(), "the scan needs X and Y"
+    assert lb.ui.results.text() == "The myDAQ has no analog output for Y."
+    with_outputs(page, ["ao0", "ao1"])
+    assert lb.isEnabled() and lb.ui.runButton.isEnabled() and lb.ui.results.text() == ""
+
+
+def test_no_channels_greys_out_the_panels(page):
+    connect_simulated(page)
+    with_outputs(page, [])
+    assert not page.dc_panel.ui.inputs.isEnabled()
+    assert page.dc_panel.ui.outputStatus.text() == "The myDAQ has no analog output for X or Y."
+    assert not page.loopback_panel.isEnabled()
+    assert page.loopback_panel.ui.results.text() == "The myDAQ has no analog output for X and Y."
+
+
+@pytest.mark.parametrize("kind, ports, wires", [
+    ("myDAQ", "myDAQ: X: ao0 → ai0, Y: ao1 → ai1",
+     "Wiring: AO0 → AI0+, AO1 → AI1+, AGND → AI0− and AI1−"),
+    ("mioDAQ", "mioDAQ: X: ao0 → ai6, Y: ao1 → ai7",
+     "Wiring: AO0 → AI 6, AO1 → AI 7, AO GND → AI 14 and AI 15"),
+])
+def test_scan_shows_the_ports_of_the_generator(page, qtbot, kind, ports, wires):
+    lb = page.loopback_panel
+    assert "Connect a waveform generator" in lb.ui.channels.text()
+    page.session.open(SIMULATED, kind)
+    assert lb.ui.channels.text() == f"{ports}\n{wires}"
+    qtbot.waitUntil(lambda: lb.ui.inputStatus.text().startswith("Inputs now"), timeout=2_000)
+    inputs = "X (ai6)" if kind == "mioDAQ" else "X (ai0)"
+    assert inputs in lb.ui.inputStatus.text()
 
 
 def test_grid_follows_dc_output(page, qtbot):

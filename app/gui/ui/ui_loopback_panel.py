@@ -30,6 +30,17 @@ class Ui_LoopbackPanel(object):
 
         self.panelLayout.addWidget(self.help)
 
+        self.channels = QLabel(LoopbackPanel)
+        self.channels.setObjectName(u"channels")
+        self.channels.setWordWrap(True)
+
+        self.panelLayout.addWidget(self.channels)
+
+        self.inputStatus = QLabel(LoopbackPanel)
+        self.inputStatus.setObjectName(u"inputStatus")
+
+        self.panelLayout.addWidget(self.inputStatus)
+
         self.runButton = QPushButton(LoopbackPanel)
         self.runButton.setObjectName(u"runButton")
 
@@ -59,8 +70,8 @@ class Ui_LoopbackPanel(object):
     def retranslateUi(self, LoopbackPanel):
         LoopbackPanel.setTitle(QCoreApplication.translate("LoopbackPanel", u"Send && receive", None))
         self.help.setProperty(u"status", QCoreApplication.translate("LoopbackPanel", u"muted", None))
-        self.help.setText(QCoreApplication.translate("LoopbackPanel", u"Sends the scan signal once on ao0/ao1 and records ai0/ai1.\n"
-"Wiring: AO0\u2192AI0+, AO1\u2192AI1+, AGND\u2192AI0\u2212 and AI1\u2212.", None))
+        self.help.setText(QCoreApplication.translate("LoopbackPanel", u"Sends the scan signal once on X and Y and records it back.", None))
+        self.inputStatus.setProperty(u"status", QCoreApplication.translate("LoopbackPanel", u"muted", None))
         self.runButton.setText(QCoreApplication.translate("LoopbackPanel", u"Run", None))
 #if QT_CONFIG(tooltip)
         self.stopButton.setToolTip(QCoreApplication.translate("LoopbackPanel", u"End the signal now and set both outputs to 0 V", None))

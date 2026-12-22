@@ -32,53 +32,53 @@ class Ui_DcPanel(object):
         self.inputsLayout.setContentsMargins(0, 0, 0, 0)
         self.stepGrid = QGridLayout()
         self.stepGrid.setObjectName(u"stepGrid")
-        self.ao0Label = QLabel(self.inputs)
-        self.ao0Label.setObjectName(u"ao0Label")
+        self.xLabel = QLabel(self.inputs)
+        self.xLabel.setObjectName(u"xLabel")
 
-        self.stepGrid.addWidget(self.ao0Label, 0, 0, 1, 1)
+        self.stepGrid.addWidget(self.xLabel, 0, 0, 1, 1)
 
-        self.ao0Minus = QPushButton(self.inputs)
-        self.ao0Minus.setObjectName(u"ao0Minus")
-        self.ao0Minus.setMaximumWidth(32)
+        self.xMinus = QPushButton(self.inputs)
+        self.xMinus.setObjectName(u"xMinus")
+        self.xMinus.setMaximumWidth(32)
 
-        self.stepGrid.addWidget(self.ao0Minus, 0, 1, 1, 1)
+        self.stepGrid.addWidget(self.xMinus, 0, 1, 1, 1)
 
-        self.ao0Value = QLabel(self.inputs)
-        self.ao0Value.setObjectName(u"ao0Value")
-        self.ao0Value.setMinimumWidth(170)
-        self.ao0Value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.xValue = QLabel(self.inputs)
+        self.xValue.setObjectName(u"xValue")
+        self.xValue.setMinimumWidth(170)
+        self.xValue.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.stepGrid.addWidget(self.ao0Value, 0, 2, 1, 1)
+        self.stepGrid.addWidget(self.xValue, 0, 2, 1, 1)
 
-        self.ao0Plus = QPushButton(self.inputs)
-        self.ao0Plus.setObjectName(u"ao0Plus")
-        self.ao0Plus.setMaximumWidth(32)
+        self.xPlus = QPushButton(self.inputs)
+        self.xPlus.setObjectName(u"xPlus")
+        self.xPlus.setMaximumWidth(32)
 
-        self.stepGrid.addWidget(self.ao0Plus, 0, 3, 1, 1)
+        self.stepGrid.addWidget(self.xPlus, 0, 3, 1, 1)
 
-        self.ao1Label = QLabel(self.inputs)
-        self.ao1Label.setObjectName(u"ao1Label")
+        self.yLabel = QLabel(self.inputs)
+        self.yLabel.setObjectName(u"yLabel")
 
-        self.stepGrid.addWidget(self.ao1Label, 1, 0, 1, 1)
+        self.stepGrid.addWidget(self.yLabel, 1, 0, 1, 1)
 
-        self.ao1Minus = QPushButton(self.inputs)
-        self.ao1Minus.setObjectName(u"ao1Minus")
-        self.ao1Minus.setMaximumWidth(32)
+        self.yMinus = QPushButton(self.inputs)
+        self.yMinus.setObjectName(u"yMinus")
+        self.yMinus.setMaximumWidth(32)
 
-        self.stepGrid.addWidget(self.ao1Minus, 1, 1, 1, 1)
+        self.stepGrid.addWidget(self.yMinus, 1, 1, 1, 1)
 
-        self.ao1Value = QLabel(self.inputs)
-        self.ao1Value.setObjectName(u"ao1Value")
-        self.ao1Value.setMinimumWidth(170)
-        self.ao1Value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.yValue = QLabel(self.inputs)
+        self.yValue.setObjectName(u"yValue")
+        self.yValue.setMinimumWidth(170)
+        self.yValue.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.stepGrid.addWidget(self.ao1Value, 1, 2, 1, 1)
+        self.stepGrid.addWidget(self.yValue, 1, 2, 1, 1)
 
-        self.ao1Plus = QPushButton(self.inputs)
-        self.ao1Plus.setObjectName(u"ao1Plus")
-        self.ao1Plus.setMaximumWidth(32)
+        self.yPlus = QPushButton(self.inputs)
+        self.yPlus.setObjectName(u"yPlus")
+        self.yPlus.setMaximumWidth(32)
 
-        self.stepGrid.addWidget(self.ao1Plus, 1, 3, 1, 1)
+        self.stepGrid.addWidget(self.yPlus, 1, 3, 1, 1)
 
 
         self.inputsLayout.addLayout(self.stepGrid)
@@ -167,12 +167,12 @@ class Ui_DcPanel(object):
 
     def retranslateUi(self, DcPanel):
         DcPanel.setTitle(QCoreApplication.translate("DcPanel", u"Manual DC output", None))
-        self.ao0Label.setText(QCoreApplication.translate("DcPanel", u"ao0 (X)", None))
-        self.ao0Minus.setText(QCoreApplication.translate("DcPanel", u"\u2212", None))
-        self.ao0Plus.setText(QCoreApplication.translate("DcPanel", u"+", None))
-        self.ao1Label.setText(QCoreApplication.translate("DcPanel", u"ao1 (Y)", None))
-        self.ao1Minus.setText(QCoreApplication.translate("DcPanel", u"\u2212", None))
-        self.ao1Plus.setText(QCoreApplication.translate("DcPanel", u"+", None))
+        self.xLabel.setText(QCoreApplication.translate("DcPanel", u"X", None))
+        self.xMinus.setText(QCoreApplication.translate("DcPanel", u"\u2212", None))
+        self.xPlus.setText(QCoreApplication.translate("DcPanel", u"+", None))
+        self.yLabel.setText(QCoreApplication.translate("DcPanel", u"Y", None))
+        self.yMinus.setText(QCoreApplication.translate("DcPanel", u"\u2212", None))
+        self.yPlus.setText(QCoreApplication.translate("DcPanel", u"+", None))
         self.goLabel.setText(QCoreApplication.translate("DcPanel", u"Go to   X", None))
         self.goXUnit.setText(QCoreApplication.translate("DcPanel", u"\u00b5m   Y", None))
         self.goYUnit.setText(QCoreApplication.translate("DcPanel", u"\u00b5m", None))

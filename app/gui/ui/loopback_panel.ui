@@ -11,9 +11,18 @@
      <property name="status" stdset="0"><string>muted</string></property>
      <property name="wordWrap"><bool>true</bool></property>
      <property name="text">
-      <string>Sends the scan signal once on ao0/ao1 and records ai0/ai1.
-Wiring: AO0→AI0+, AO1→AI1+, AGND→AI0− and AI1−.</string>
+      <string>Sends the scan signal once on X and Y and records it back.</string>
      </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="channels">
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="inputStatus">
+     <property name="status" stdset="0"><string>muted</string></property>
     </widget>
    </item>
    <item>

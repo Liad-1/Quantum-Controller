@@ -60,6 +60,14 @@ def _range(v):
     return _pair(v) and v[0] < v[1]
 
 
+def _input_pair(v):
+    """Two different analog inputs of a mioDAQ, ai0 to ai7 (differential:
+    ai8 to ai15 are their - sides)."""
+    return (isinstance(v, list) and len(v) == 2 and v[0] != v[1]
+            and all(isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= 7
+                    for n in v))
+
+
 def _text(v):
     return isinstance(v, str) and bool(v.strip())
 
@@ -84,6 +92,9 @@ SETTINGS = {
     "LIVE_POINT_MS": (_not_negative, "0 or a positive number",
                       "Live view: time each point is shown (ms); 0 = real time", None),
     "MYDAQ_DEVICE": (_text, "a name in quotes", "Name in NI MAX of the myDAQ or mioDAQ to select by default", None),
+    "MIODAQ_INPUTS": (_input_pair, "two different whole numbers from 0 to 7",
+                      "mioDAQ analog inputs that record ao0 and ao1 (e.g. [6, 7] = ai6, ai7)",
+                      None),
     "MM_CONFIG": (_text, "a path in single quotes",
                   "Micro-Manager configuration file of the microscope", None),
     "MM_PATH": (_text, "a path in single quotes",

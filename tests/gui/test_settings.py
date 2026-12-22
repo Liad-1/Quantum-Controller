@@ -45,7 +45,8 @@ def test_user_settings_replace_the_defaults(tmp_path, defaults):
 @pytest.mark.parametrize("line", [
     "SCAN_SIZE = 5", "SCAN_SIZE = [5, 0]", "SCALE = [14, nan]", "STEP_SIZE = ['a', 1]",
     "RASTER_DIRECTION = 'z'", "CLOCK_RATE = true", "FOCUS_Z_RANGE = [100, 0]",
-    "SCAN_SIZ = [5, 5]", "SCAN_SIZE = [5, "])
+    "SCAN_SIZ = [5, 5]", "SCAN_SIZE = [5, ",
+    "MIODAQ_INPUTS = [6, 6]", "MIODAQ_INPUTS = [6, 8]", "MIODAQ_INPUTS = [6.0, 7]"])
 def test_bad_settings_are_reported_and_not_used(tmp_path, defaults, line):
     path, before = tmp_path / "settings.toml", dict(defaults)
     path.write_text("MYDAQ_DEVICE = 'other'\n" + line, encoding="utf-8")

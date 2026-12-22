@@ -3,7 +3,7 @@ The main window of the Quantum Controller GUI.
 
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
-    app's name; Imaging sets ao0 / ao1 by hand, and sends the scan signal
+    app's name; Imaging sets X / Y by hand, and sends the scan signal
     while recording it back; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
     Time Tagger) to connect and configure it. Laser is still empty. With

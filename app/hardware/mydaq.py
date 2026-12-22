@@ -1,12 +1,15 @@
 """
 NI myDAQ and mioDAQ I/O, shared by the GUI and the hardware tests in
-tests/hardware/analog. Both have ao0, ao1, ai0 and ai1, which is all the
-analog functions below use; their digital lines differ (do_lines).
+tests/hardware/analog. The analog functions below use ao0 and ao1, and two
+inputs that record them (ai_channels): ai0, ai1 on a myDAQ, and on a mioDAQ
+the two in MIODAQ_INPUTS (config.py, ai6, ai7 by default). Their digital
+lines differ too (do_lines).
 
     dev = open_device("myDAQ1")     # or open_device(SIMULATED, MIODAQ)
     dev.kind, dev.ao_channels, dev.do_lines   # "myDAQ", ["ao0", "ao1"], ["port0/line0", ...]
+    dev.ai_channels                 # ["ai0", "ai1"]: record ao0, ao1
     dev.set_dc(1.0, -0.5)           # on-demand DC output
-    dev.measure()                   # averaged DC reading of ai0, ai1
+    dev.measure()                   # averaged DC reading of the two ai_channels
     dev.read_ai(1000, 10_000)       # raw samples, shape (1000, 2)
     with dev.waveform(data, rate):  # continuous output while inside the block
         ...
@@ -19,7 +22,8 @@ analog functions below use; their digital lines differ (do_lines).
     dev.close()                     # always leaves both outputs at 0 V and
                                     # the digital lines it drove LOW
 
-Arrays are always (samples, 2): column 0 = ao0 / ai0, column 1 = ao1 / ai1.
+Arrays are always (samples, 2): column 0 = ao0 / ai_channels[0], column 1 =
+ao1 / ai_channels[1].
 
 Without the NI driver only the simulated device is offered (nidaqmx itself
 must be installed).
@@ -33,6 +37,8 @@ import numpy as np
 from nidaqmx.constants import AcquisitionType, LineGrouping, ProductCategory, TerminalConfiguration
 from nidaqmx.errors import DaqError
 from nidaqmx.system import System
+
+from app.config import MIODAQ_INPUTS
 
 SIMULATED = "Simulated"
 
@@ -203,6 +209,22 @@ def list_devices(simulated=False, kind=None):
     return [name for name, k in find_devices(simulated) if kind is None or k in (kind, None)]
 
 
+def ai_channels(kind):
+    """The two analog inputs that record ao0 and ao1 on a device of `kind`."""
+    if kind == MIODAQ:
+        return [f"ai{n}" for n in MIODAQ_INPUTS]
+    return ["ai0", "ai1"]
+
+
+def wiring(kind):
+    """How to wire ao0, ao1 to their inputs on a device of `kind`. The inputs
+    are differential; on a mioDAQ the - side of AI N is AI N+8."""
+    if kind == MIODAQ:
+        n0, n1 = MIODAQ_INPUTS
+        return f"AO0 → AI {n0}, AO1 → AI {n1}, AO GND → AI {n0 + 8} and AI {n1 + 8}"
+    return "AO0 → AI0+, AO1 → AI1+, AGND → AI0− and AI1−"
+
+
 def _short(channel):
     """Dev1/port0/line3 -> port0/line3"""
     return channel.split("/", 1)[1]
@@ -213,12 +235,13 @@ def _short(channel):
 # --------------------------------------------------------------------------- #
 class SimulatedDaq:
     """Same interface as MyDaq, without hardware: behaves like a loopback
-    (ao0 -> ai0, ao1 -> ai1) with RC settling and a little noise."""
+    (ao0 and ao1 -> ai_channels) with RC settling and a little noise."""
 
     def __init__(self, kind=MYDAQ):
         self.name = SIMULATED
         self.kind = kind
         self.ao_channels = list(SIM_AO)
+        self.ai_channels = ai_channels(kind)
         self.do_lines = list(SIM_DO_LINES[kind])
         self.last_output = (0.0, 0.0)
         self.do_states = {}  # line: True (HIGH) / False (LOW), for lines driven
@@ -314,7 +337,8 @@ class SimulatedDaq:
 # Real myDAQ
 # --------------------------------------------------------------------------- #
 class MyDaq:
-    """ao0/ao1 and ai0/ai1, and the digital lines, of a real myDAQ or mioDAQ."""
+    """ao0/ao1, the inputs that record them, and the digital lines, of a real
+    myDAQ or mioDAQ."""
 
     def __init__(self, name, reset=True):
         self.name = name
@@ -330,6 +354,7 @@ class MyDaq:
         self.ao_channels = [n for n in (_short(c.name) for c in device.ao_physical_chans)
                             if n in SIM_AO]
         self.do_lines = [_short(c.name) for c in device.do_lines]
+        self.ai_channels = ai_channels(self.kind)
         if reset:
             device.reset_device()
         self._open_dc_task()
@@ -412,8 +437,9 @@ class MyDaq:
         task = nidaqmx.Task("quantum_controller_ai")
         try:
             task.ai_channels.add_ai_voltage_chan(
-                f"{self.name}/ai0:1",
-                terminal_config=TerminalConfiguration.DEFAULT,  # myDAQ AI is differential
+                ",".join(f"{self.name}/{c}" for c in self.ai_channels),
+                # Differential on both: on a mioDAQ aiN's negative input is ai(N+8)
+                terminal_config=TerminalConfiguration.DEFAULT,
                 min_val=-range_v, max_val=range_v)
             task.timing.cfg_samp_clk_timing(
                 rate, sample_mode=AcquisitionType.FINITE, samps_per_chan=samples)
@@ -423,14 +449,14 @@ class MyDaq:
         return task
 
     def read_ai(self, samples=AI_SAMPLES, rate=AI_RATE, range_v=AI_RANGE_V):
-        """Raw samples of ai0, ai1: shape (samples, 2)."""
+        """Raw samples of the two ai_channels: shape (samples, 2)."""
         with self._ai_task(samples, rate, range_v) as task:
             data = task.read(number_of_samples_per_channel=samples,
                              timeout=samples / rate + 5.0)
         return np.asarray(data, dtype=float).T
 
     def measure(self, range_v=AI_RANGE_V):
-        """Averaged DC reading: array([ai0, ai1])."""
+        """Averaged DC reading: array([first, second of ai_channels])."""
         return self.read_ai(range_v=range_v).mean(axis=0)
 
     # --- Waveform output ------------------------------------------------------
@@ -532,7 +558,7 @@ class MyDaq:
     def play_and_record(self, waveform, rate, oversample=10, on_chunk=None, stop=None):
         """
         Play `waveform` (N, 2) once on ao0/ao1 at `rate` while recording
-        ai0/ai1 at rate * oversample (loopback wiring AO0->AI0, AO1->AI1).
+        ai_channels at rate * oversample (loopback wiring AO0 and AO1 to them).
 
         Recording starts RECORD_LEAD_S early (by software); the start of the
         output is then found in the recording, so sample 0 lines up.
