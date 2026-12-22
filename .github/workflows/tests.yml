@@ -60,7 +60,7 @@ jobs:
       CANDIDATE_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
       IS_PR: ${{ github.event_name == 'pull_request' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
