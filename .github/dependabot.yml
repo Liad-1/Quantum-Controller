@@ -1,7 +1,8 @@
 # Dependabot opens a pull request when an action used in .github/workflows
 # has a newer version (e.g. actions/checkout v4 -> v5), all in one PR a month.
 #
-# Its pull requests go through the master gate (tests.yml) like any other.
+# Its pull requests go through the master gate (tests.yml) like any other,
+# and the gate deletes the pull request's branch once it is in master.
 # Workflows started by Dependabot can read only Dependabot secrets, so the
 # gate's push to master needs MASTER_DEPLOY_KEY there as well: Settings >
 # Secrets and variables > Dependabot > New repository secret, with the same

@@ -1,7 +1,7 @@
 # Graph Report - Quantum-Controller  (2026-12-23)
 
 ## Corpus Check
-- 124 files · ~54,200 words
+- 124 files · ~54,269 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .ui 18, .pyi 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `97a6d39b`
+- Built from commit: `4b31cd42`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -115,7 +115,7 @@
 6. `DevicePropertyTable` - 26 edges
 7. `show_error()` - 24 edges
 8. `SimulatedDaq` - 23 edges
-9. `ShuttersWidget` - 20 edges
+9. `DeviceSession` - 20 edges
 10. `Instrument` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -127,8 +127,8 @@
   PROBLEMS.md → app/waveforms/raster.py
 - `8. Most of the program logs nothing` --references--> `start_log()`  [INFERRED]
   PROBLEMS.md → app/settings.py
-- `9. Much of the core logic has no direct tests` --references--> `load_config()`  [INFERRED]
-  PROBLEMS.md → app/hardware/microscope.py
+- `2. Module dependencies` --references--> `TE2000Hub`  [INFERRED]
+  docs/architecture.md → app/hardware/microscope.py
 
 ## Import Cycles
 - None detected.
@@ -358,17 +358,17 @@ Nodes (6): MicroscopeTab, Ui_MicroscopeTab, TE2000Hub, test_jog_is_relative(), t
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `set_status()` connect `set_status` to `DevicesTab`, `Outputs`, `get_scan`, `App`, `ChannelPanel`, `pyside6_qtwidgets`, `app.py`, `test_imaging.py`, `ConnectPanel`, `signal_tab.py`, `DevicePanel`, `ConnectPanel`, `PlotCanvas`, `WaveformGeneratorPage`, `tab.py`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `PropertyWidget` connect `PropertyWidget` to `property_widget.py`, `test_mm_widgets.py`, `._try_update_from_core`, `DevicePropertyTable`, `create_inner_property_widget`, `QWidget`, `tab.py`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `MyDaq` (e.g. with `16. The app and the hardware tests can still disturb each other` and `daq()`) actually correct?**
   _`MyDaq` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `test_imaging.py` be split into smaller, more focused modules?**
   _Cohesion score 0.14035087719298245 - nodes in this community are weakly interconnected._
-- **Why does `PropertyWidget` connect `PropertyWidget` to `property_widget.py`, `test_mm_widgets.py`, `._try_update_from_core`, `DevicePropertyTable`, `create_inner_property_widget`, `QWidget`, `tab.py`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `DevicePropertyTable` connect `DevicePropertyTable` to `PropertyWidget`, `test_mm_widgets.py`, `PropertiesPanel`, `property_widget.py`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Should `test_waveform_generator_page.py` be split into smaller, more focused modules?**
   _Cohesion score 0.14855072463768115 - nodes in this community are weakly interconnected._
-- **Why does `show_error()` connect `get_scan` to `Outputs`, `DcPanel`, `ChannelPanel`, `pyside6_qtwidgets`, `SettingsPanel`, `LoopbackPanel`, `signal_tab.py`, `.write`, `loopback.py`, `PlotCanvas`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `set_status()` connect `set_status` to `DevicesTab`, `Outputs`, `get_scan`, `App`, `ChannelPanel`, `pyside6_qtwidgets`, `app.py`, `test_imaging.py`, `ConnectPanel`, `signal_tab.py`, `DevicePanel`, `ConnectPanel`, `PlotCanvas`, `WaveformGeneratorPage`, `tab.py`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._

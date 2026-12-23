@@ -240,7 +240,7 @@ flowchart LR
 
     branch -->|"git push"| prepush
     prepush -->|"PR into master<br/>or push to-master/*"| gate
-    gate -->|"all tests pass:<br/>push tested commit"| master
+    gate -->|"all tests pass:<br/>push tested commit,<br/>delete to-master/* or<br/>Dependabot branch"| master
     dependabot --> gate
     master --> build
     build --> install

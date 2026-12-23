@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/tests.yml": {
-    "mtime": 1798021472.0876663,
-    "seen": 1798023158.117601,
-    "ast_hash": "6a18f03fd90503da3a57ab45301d11d0",
+    "mtime": 1798024375.5965908,
+    "seen": 1798024382.278526,
+    "ast_hash": "9a364b3f681873cd267fddfd1aa4069e",
     "semantic_hash": ""
   },
   "app/gui/microscope/device_widgets_panel.py": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/build-exe.yml": {
-    "mtime": 1798021472.0875964,
-    "seen": 1798023158.1176,
-    "ast_hash": "ffb64f4de281d7d3cc2826be06bf0746",
+    "mtime": 1798023606.181497,
+    "seen": 1798024382.2785249,
+    "ast_hash": "8f682574c894f3ddd70794b684cc3913",
     "semantic_hash": ""
   },
   "tools/pre_push.ps1": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   ".github/dependabot.yml": {
-    "mtime": 1798021472.0874066,
-    "seen": 1798023158.117599,
-    "ast_hash": "d730ebee20024d528535f5cc5f07491b",
+    "mtime": 1798024375.6263807,
+    "seen": 1798024382.278524,
+    "ast_hash": "c257552d64b24337e30f520a8aaba4d3",
     "semantic_hash": ""
   },
   ".github/pull_request_template.md": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1798023112.9050784,
-    "seen": 1798023158.117661,
-    "ast_hash": "0c7b560c29cd79abf327eae95293f676",
+    "mtime": 1798024375.6133456,
+    "seen": 1798024382.278591,
+    "ast_hash": "cf5a6bae532c94cc8197b27947db6260",
     "semantic_hash": ""
   },
   "app/gui/microscope/mm_widgets/__init__.py": {
