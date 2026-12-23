@@ -121,7 +121,6 @@ flowchart LR
     end
 
     subgraph hw["app/hardware"]
-        h_req["requirements.py"]
         h_mydaq["mydaq.py"]
         h_axes["scan_axes.py<br/>X / Y channels"]
         h_loop["loopback.py"]
@@ -136,7 +135,7 @@ flowchart LR
     %% entry point
     main --> App
     main --> raster
-    main --> h_req
+    main --> h_mydaq
 
     %% main window tabs
     App --> title
@@ -149,7 +148,7 @@ flowchart LR
     App --> im_page
     App --> tt_page
     App --> sc_tab
-    App -.-> h_mydaq
+    App --> h_mydaq
 
     %% scan config / signal tab
     sigtab --> channel
@@ -210,7 +209,6 @@ flowchart LR
     raster -.-> h_mydaq
 
     %% hardware -> SDKs
-    h_req --> nidaqmx
     h_mydaq --> nidaqmx
     h_tt --> swabian
     h_scope --> pymm

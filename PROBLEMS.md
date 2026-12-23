@@ -1,6 +1,3 @@
-Run on lab pc:
-icacls "C:\Users\Public\Desktop" /grant "*S-1-5-20:(OI)(CI)M"
-
 # Known problems
 
 From a code review on 2026-12-17 (commit `b9d8653`). No lab hardware was used. The
@@ -11,16 +8,6 @@ means it was found by reading the code and still needs confirming. Fixed problem
 removed from this list.
 
 ## Fix first
-
-### 1. The microscope's configuration file is missing
-
-- **Where:** `MM_CONFIG` in [config.py](app/config.py),
-  [drivers/micromanager](drivers/micromanager/README.md)
-- **Status:** reproduced
-- **Problem:** `LabMicroScope.cfg` is not in the repo, so on a fresh copy connecting
-  fails with "Micro-Manager config not found".
-- **Fix:** copy it from the lab PC (`C:\Program Files\Micro-Manager-2.0`) and commit
-  it. Check that the two bundled DLLs cover every `Device` line in it.
 
 ### 2. Focus has no limit set in the app
 
@@ -193,9 +180,10 @@ packages could have their own files, next to
 ## Possible start-up checks
 
 At start-up the app checks only for the NI-DAQmx driver
-([requirements.py](app/hardware/requirements.py)). These are also needed and are
-not in the repo. Without one of them a single instrument fails, but the app still
-opens.
+(`driver_problem()` in [mydaq.py](app/hardware/mydaq.py)); without it the
+waveform generator's controls are greyed out with a message saying why. These
+are also needed and are not in the repo. Without one of them a single
+instrument fails, but the app still opens.
 
 - **Time Tagger USB driver.** It comes with Swabian's Time Tagger software, not
   with the `Swabian-TimeTagger` package. Without it the Time Tagger page finds no

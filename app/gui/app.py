@@ -14,6 +14,10 @@ Tabs:
 At the top right, beside the tabs, the theme switch (theme_switch.py)
 chooses the look: System, Light or Dark.
 
+Without the NI-DAQmx driver (daq_problem) the app still opens: the
+waveform generator's controls, and Imaging's, are greyed out with a message
+saying why (in debug mode the simulated device still works).
+
 At start-up the app tries to connect every instrument (device_check.py).
 Without --debug, the result decides whether the selected scan is shown as
 online or offline (SCAN_REQUIREMENTS in config.py).
@@ -49,19 +53,21 @@ from app.gui.theme_switch import ThemeSwitch
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
-from app.hardware.mydaq import KINDS
+from app.hardware.mydaq import KINDS, driver_problem
 
 LOGO = Path(__file__).parent / "assets" / "logo.ico"
 APP_ID = "QuantumController.GUI"  # what Windows groups taskbar buttons by
 
 
 class App(QMainWindow):
-    def __init__(self, auto_connect=True, debug=False):
+    def __init__(self, auto_connect=True, debug=False, daq_problem=None):
         """
         auto_connect: connect the instruments once the window is up (tests
             pass False so they never touch the hardware).
         debug: show the signal configuration (in Instruments > Waveform
             Generator) and the Devices tab, and offer simulated instruments.
+        daq_problem: why real myDAQs / mioDAQs can't be used on this PC
+            (mydaq.driver_problem()), or None if they can.
         """
         super().__init__()
         self.ui = ui = Ui_MainWindow()
@@ -76,7 +82,9 @@ class App(QMainWindow):
 
         self.imaging_page = ImagingPage(self.daq_session,
                                         get_signal=self.signal_tab.build_waveform,
-                                        clock_rate=CLOCK_RATE)
+                                        clock_rate=CLOCK_RATE,
+                                        # debug: the simulated device can still be connected
+                                        daq_problem=None if debug else daq_problem)
         self.title_page = TitlePage()
         self.scan_tab = SelectorTab("Mode")
         self.scan_tab.add_page("", self.title_page)  # blank choice, shown at start
@@ -87,7 +95,7 @@ class App(QMainWindow):
 
         self.generator_page = WaveformGeneratorPage(
             self.daq_session, auto_connect=auto_connect, simulated=debug,
-            signal_tab=self.signal_tab if debug else None)
+            signal_tab=self.signal_tab if debug else None, daq_problem=daq_problem)
         self.scope_page = MicroscopeTab(auto_connect=auto_connect)
         self.tagger_page = TimeTaggerPage(auto_connect=auto_connect, simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
@@ -175,6 +183,6 @@ def make_application(argv=None):
 if __name__ == "__main__":
     args, qt_args = parse_args()
     qt_app = make_application(sys.argv[:1] + qt_args)
-    window = App(debug=args.debug)
+    window = App(debug=args.debug, daq_problem=driver_problem())
     window.show()
     sys.exit(qt_app.exec())
