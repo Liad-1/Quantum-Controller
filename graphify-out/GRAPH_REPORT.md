@@ -1,7 +1,7 @@
-# Graph Report - Quantum-Controller  (2026-12-22)
+# Graph Report - Quantum-Controller  (2026-12-23)
 
 ## Corpus Check
-- 125 files · ~53,792 words
+- 125 files · ~53,827 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: .ui 18, .pyi 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 52,106 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e1b3a766`
+- Built from commit: `97a6d39b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -105,26 +105,26 @@
 ## God Nodes (most connected - your core abstractions)
 1. `MyDaq` - 32 edges
 2. `set_status()` - 29 edges
-3. `PropertyWidget` - 27 edges
-4. `ScopeSession` - 27 edges
-5. `make_application()` - 27 edges
+3. `make_application()` - 27 edges
+4. `PropertyWidget` - 27 edges
+5. `ScopeSession` - 27 edges
 6. `DevicePropertyTable` - 24 edges
 7. `show_error()` - 24 edges
 8. `SimulatedDaq` - 23 edges
 9. `LoopbackPanel` - 21 edges
-10. `get_scan()` - 20 edges
+10. `Instrument` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `16. The app and the hardware tests can still disturb each other` --references--> `MyDaq`  [INFERRED]
   PROBLEMS.md → app/hardware/mydaq.py
-- `8. Most of the program logs nothing` --references--> `start_log()`  [INFERRED]
-  PROBLEMS.md → app/settings.py
-- `12. A line scan is shown as a full 2D grid` --references--> `generate_raster_waveform()`  [INFERRED]
-  PROBLEMS.md → app/waveforms/raster.py
 - `5. Hardware calls can freeze the window` --references--> `Worker`  [INFERRED]
   PROBLEMS.md → app/gui/qtbase.py
 - `Possible start-up checks` --references--> `SerialPort`  [INFERRED]
   PROBLEMS.md → app/hardware/microscope.py
+- `12. A line scan is shown as a full 2D grid` --references--> `generate_raster_waveform()`  [INFERRED]
+  PROBLEMS.md → app/waveforms/raster.py
+- `8. Most of the program logs nothing` --references--> `start_log()`  [INFERRED]
+  PROBLEMS.md → app/settings.py
 
 ## Import Cycles
 - None detected.
@@ -359,16 +359,16 @@ Nodes (5): device_kind(), find_devices(), list_devices(), open_device(), wiring(
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `PropertyWidget` connect `PropertyWidget` to `property_widget.py`, `DevicePropertyTable`, `create_inner_property_widget`, `QWidget`, `test_mm_widgets.py`, `tab.py`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `MyDaq` (e.g. with `16. The app and the hardware tests can still disturb each other` and `Loopback`) actually correct?**
   _`MyDaq` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `pyside6_qtwidgets` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
-- **Why does `ShuttersWidget` connect `ShuttersWidget` to `test_mm_widgets.py`, `tab.py`, `property_widget.py`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Why does `set_status()` connect `set_status` to `Outputs`, `get_scan`, `test_app.py`, `pyside6_qtwidgets`, `tab.py`, `app.py`, `SignalTab`, `.__init__`, `signal_tab.py`, `ConnectPanel`, `DevicePanel`, `imaging/page.py`, `ConnectPanel`, `PlotCanvas`, `mydaq.py`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `digital/conftest.py` be split into smaller, more focused modules?**
   _Cohesion score 0.05513784461152882 - nodes in this community are weakly interconnected._
-- **Why does `set_status()` connect `set_status` to `Outputs`, `get_scan`, `test_app.py`, `pyside6_qtwidgets`, `tab.py`, `app.py`, `SignalTab`, `.__init__`, `signal_tab.py`, `ConnectPanel`, `DevicePanel`, `imaging/page.py`, `ConnectPanel`, `PlotCanvas`, `mydaq.py`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `MyDaq` connect `MyDaq` to `mydaq.py`, `_Aligner`, `test_stop.py`?**
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._

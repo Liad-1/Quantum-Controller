@@ -160,8 +160,10 @@ def parse_args(argv=None):
 
 def make_application(argv=None):
     """The QApplication with the app-wide style and logo (reuses a running one)."""
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not getattr(sys, "frozen", False):
         # Otherwise the taskbar shows Python's icon. Must be before any window opens.
+        # Not in the built exe: it has the logo itself, and an ID of its own would
+        # keep its taskbar button apart from the shortcut and any pin.
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     app = QApplication.instance()
     if app is None:

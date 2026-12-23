@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "app/gui/app.py": {
-    "mtime": 1797956103.0835333,
-    "seen": 1797956180.6349478,
-    "ast_hash": "b492f99f35193d8fea64209e66a9d13f",
+    "mtime": 1798032642.3529582,
+    "seen": 1798032663.9071229,
+    "ast_hash": "281b95ed6745f2596098c855278043df",
     "semantic_hash": ""
   },
   "app/gui/channel_panel.py": {
