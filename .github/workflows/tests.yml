@@ -24,7 +24,7 @@
 #     AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- / AI1-, NO DIO wiring
 # (see tests/conftest.py and tests/hardware/analog/conftest.py).
 
-name: tests
+name: Test and Merge to Master
 
 on:
   pull_request:
@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   tests:
-    name: tests
+    name: Run tests on Lab PC
     # Never run code from forks on the lab PC, and skip branch deletions.
     if: >-
       github.event.deleted != true &&
