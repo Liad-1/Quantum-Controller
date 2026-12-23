@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CoolLEDPage</class>
+ <widget class="QWidget" name="CoolLEDPage">
+  <layout class="QHBoxLayout" name="pageLayout" stretch="0,1">
+   <item>
+    <widget class="QWidget" name="left">
+     <property name="maximumWidth"><number>420</number></property>
+     <layout class="QVBoxLayout" name="leftColumn">
+      <item>
+       <layout class="QVBoxLayout" name="leftLayout"/>
+      </item>
+      <item>
+       <spacer name="leftSpacer">
+        <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+       </spacer>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <layout class="QVBoxLayout" name="rightColumn">
+     <item>
+      <layout class="QGridLayout" name="channelsGrid"/>
+     </item>
+     <item>
+      <spacer name="rightSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

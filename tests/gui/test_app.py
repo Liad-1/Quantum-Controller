@@ -63,7 +63,8 @@ def test_debug_puts_the_signal_configuration_in_the_generator(make_window):
 @pytest.mark.parametrize("debug", [False, True])
 def test_simulated_instruments_only_with_debug(make_window, debug):
     window = make_window(debug=debug)
-    for panel in (window.generator_page.device_panel, window.tagger_page.connect_panel):
+    for panel in (window.generator_page.device_panel, window.tagger_page.connect_panel,
+                  window.coolled_page.connect_panel):
         names = [panel.ui.device.itemText(i) for i in range(panel.ui.device.count())]
         assert any("Simulated" in name for name in names) == debug
 
@@ -77,10 +78,10 @@ def test_debug_option():
 def test_select_box_switches_instrument(make_window):
     window = make_window()
     assert _choices(window.instruments_tab) == ["Waveform Generator", "NikonTE2000",
-                                                "Time Tagger", "Laser"]
+                                                "Time Tagger", "Light Source"]
     window.ui.tabs.setCurrentWidget(window.instruments_tab)
     pages = {"Waveform Generator": window.generator_page, "NikonTE2000": window.scope_page,
-             "Time Tagger": window.tagger_page, "Laser": window.laser_page}
+             "Time Tagger": window.tagger_page, "Light Source": window.light_page}
     for name, page in pages.items():
         window.instruments_tab.ui.selector.setCurrentText(name)
         assert [p.isVisible() for p in pages.values()] == [p is page for p in pages.values()]
@@ -156,12 +157,13 @@ def test_debug_lists_the_devices(make_window):
     tab = window.ui.tabs.widget(2)
     window.generator_page.checked.emit("myDAQ", True, "Connected: myDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
+    window.coolled_page.checked.emit(False, "No pE-4000 found.")
     rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(5)]
     assert rows == [["myDAQ", "Available", "Connected: myDAQ1"],
                     ["mioDAQ", "Checking…", ""],
                     ["NikonTE2000", "Not available", "Could not connect"],
                     ["Time Tagger", "Checking…", ""],
-                    ["Laser", "Not available", "Not supported yet"]]
+                    ["CoolLED pE-4000", "Not available", "No pE-4000 found."]]
     assert tab.summary.text() == "Available at start-up: myDAQ"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert window.scan_tab.ui.status.text() == ""
@@ -171,6 +173,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     """The real start-up path, with no device found (debug: only simulated ones)."""
     import app.gui.microscope.session as scope_session
     import app.gui.mydaq.device_panel as device_panel
+    import app.gui.coolled.session as light_session
     import app.gui.timetagger.session as tagger_session
 
     def no_mm(_path):
@@ -179,7 +182,9 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     monkeypatch.setattr(scope_session, "find_mm", no_mm)
     monkeypatch.setattr(device_panel, "find_devices", lambda simulated: [(SIMULATED, None)])
     monkeypatch.setattr(tagger_session, "list_taggers", lambda: [])
-    for page in (window.generator_page, window.scope_page, window.tagger_page):
+    monkeypatch.setattr(light_session, "find_ports", lambda: [])
+    for page in (window.generator_page, window.scope_page, window.tagger_page,
+                 window.coolled_page):
         page._startup()
     check = window.device_check
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
@@ -187,6 +192,8 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     assert check.available() == []
     assert "Micro-Manager install not found" in check.results["NikonTE2000"][1]
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
+    assert "No pE-4000 found" in check.results["CoolLED pE-4000"][1]
+    assert not window.coolled_page.session.connected, "never to the simulated one"
 
 
 def test_only_the_generator_kind_connected_is_available(make_window, monkeypatch):
@@ -233,3 +240,11 @@ def test_scan_requirements_name_real_scans_and_devices(make_window):
         assert scan in _choices(window.scan_tab)
         for role, devices in roles.items():
             assert devices and set(devices) <= set(window.device_check.results), role
+
+
+def test_light_source_lists_the_coolled(make_window):
+    window = make_window()
+    assert _choices(window.light_page) == ["CoolLED pE-4000"]
+    window.ui.tabs.setCurrentWidget(window.instruments_tab)
+    window.instruments_tab.ui.selector.setCurrentText("Light Source")
+    assert window.coolled_page.isVisible()

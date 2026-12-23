@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CoolLEDOutputsPanel</class>
+ <widget class="QGroupBox" name="CoolLEDOutputsPanel">
+  <property name="title">
+   <string>Rear outputs E-H (25-way connector)</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0" colspan="3">
+    <widget class="QLabel" name="note">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="text"><string>Signals for other equipment: a TTL line and a 0-10 V analogue voltage per output. The unit can't report them, so this shows what the app last set.</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QLabel" name="labelE">
+     <property name="text"><string>Output E</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QCheckBox" name="ttlE">
+     <property name="text"><string>TTL high</string></property>
+     <property name="toolTip"><string>Ticked: output E's TTL line is high, unticked: low.</string></property>
+    </widget>
+   </item>
+   <item row="1" column="2">
+    <widget class="QDoubleSpinBox" name="voltsE">
+     <property name="suffix"><string> V</string></property>
+     <property name="decimals"><number>1</number></property>
+     <property name="maximum"><double>10.0</double></property>
+     <property name="singleStep"><double>0.1</double></property>
+     <property name="keyboardTracking"><bool>false</bool></property>
+     <property name="toolTip"><string>Output E's analogue voltage, 0-10 V in 0.1 V steps: type a value and press Enter.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="0">
+    <widget class="QLabel" name="labelF">
+     <property name="text"><string>Output F</string></property>
+    </widget>
+   </item>
+   <item row="2" column="1">
+    <widget class="QCheckBox" name="ttlF">
+     <property name="text"><string>TTL high</string></property>
+     <property name="toolTip"><string>Ticked: output F's TTL line is high, unticked: low.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="2">
+    <widget class="QDoubleSpinBox" name="voltsF">
+     <property name="suffix"><string> V</string></property>
+     <property name="decimals"><number>1</number></property>
+     <property name="maximum"><double>10.0</double></property>
+     <property name="singleStep"><double>0.1</double></property>
+     <property name="keyboardTracking"><bool>false</bool></property>
+     <property name="toolTip"><string>Output F's analogue voltage, 0-10 V in 0.1 V steps: type a value and press Enter.</string></property>
+    </widget>
+   </item>
+   <item row="3" column="0">
+    <widget class="QLabel" name="labelG">
+     <property name="text"><string>Output G</string></property>
+    </widget>
+   </item>
+   <item row="3" column="1">
+    <widget class="QCheckBox" name="ttlG">
+     <property name="text"><string>TTL high</string></property>
+     <property name="toolTip"><string>Ticked: output G's TTL line is high, unticked: low.</string></property>
+    </widget>
+   </item>
+   <item row="3" column="2">
+    <widget class="QDoubleSpinBox" name="voltsG">
+     <property name="suffix"><string> V</string></property>
+     <property name="decimals"><number>1</number></property>
+     <property name="maximum"><double>10.0</double></property>
+     <property name="singleStep"><double>0.1</double></property>
+     <property name="keyboardTracking"><bool>false</bool></property>
+     <property name="toolTip"><string>Output G's analogue voltage, 0-10 V in 0.1 V steps: type a value and press Enter.</string></property>
+    </widget>
+   </item>
+   <item row="4" column="0">
+    <widget class="QLabel" name="labelH">
+     <property name="text"><string>Output H</string></property>
+    </widget>
+   </item>
+   <item row="4" column="1">
+    <widget class="QCheckBox" name="ttlH">
+     <property name="text"><string>TTL high</string></property>
+     <property name="toolTip"><string>Ticked: output H's TTL line is high, unticked: low.</string></property>
+    </widget>
+   </item>
+   <item row="4" column="2">
+    <widget class="QDoubleSpinBox" name="voltsH">
+     <property name="suffix"><string> V</string></property>
+     <property name="decimals"><number>1</number></property>
+     <property name="maximum"><double>10.0</double></property>
+     <property name="singleStep"><double>0.1</double></property>
+     <property name="keyboardTracking"><bool>false</bool></property>
+     <property name="toolTip"><string>Output H's analogue voltage, 0-10 V in 0.1 V steps: type a value and press Enter.</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

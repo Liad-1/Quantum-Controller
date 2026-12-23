@@ -109,7 +109,25 @@ def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
     assert blocker.args[0] is available
 
 
-@pytest.mark.parametrize("button, is_open", [("openButton", True), ("closeButton", False)])
+@pytest.mark.parametrize("failed, enabled", [({}, True), ({"Lamp": "its hub TE2000 failed to load"}, False)])
+def test_lamp_greyed_out_when_it_failed_to_load(tab, failed, enabled):
+    """With the hub off, Lamp is in failed and its buttons would do nothing."""
+    from types import SimpleNamespace
+
+    from app.gui.microscope.lamp_panel import LampPanel
+    lamp = tab.findChild(LampPanel)
+    tab.session.scope = SimpleNamespace(instruments={})
+    tab.session.failed = failed
+    tab.session.notify()
+    try:
+        for widget in (lamp.ui.onButton, lamp.ui.offButton, lamp.ui.voltage,
+                       lamp.ui.voltageSet, lamp.ui.control, lamp.ui.controlSet):
+            assert widget.isEnabled() is enabled
+    finally:
+        tab.session.scope, tab.session.failed = None, {}
+
+
+@pytest.mark.parametrize("button, is_open",[("openButton", True), ("closeButton", False)])
 def test_shutter_buttons_write_to_the_vcm_d1(tab, monkeypatch, button, is_open):
     from app.gui.microscope.shutter_panel import ShutterPanel
     panel, writes = tab.findChild(ShutterPanel), []

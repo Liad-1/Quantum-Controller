@@ -1,6 +1,6 @@
 """
 ScopePanel: base for the MicroScope panels. Greys its inputs out while the
-session is not ready, and calls refresh() after every session change so the
+session is not ready or one of its `devices` failed to load, and calls refresh() after every session change so the
 panel can show the current values.
 
 Helpers shared by the panels: NOT_LOADED, range_text, set_choices.
@@ -15,6 +15,10 @@ INPUTS = (QPushButton, QLineEdit, QComboBox, QAbstractSpinBox, QCheckBox, QRadio
 
 
 class ScopePanel(QGroupBox):
+    # Device labels the panel writes to; its inputs stay greyed out while any
+    # of them failed to load (as all do when their hub fails).
+    devices = ()
+
     def __init__(self, session, parent=None):
         super().__init__(parent)
         self.session = session
@@ -25,7 +29,8 @@ class ScopePanel(QGroupBox):
         self._update()
 
     def _update(self):
-        self.set_inputs_enabled(self.session.ready)
+        s = self.session
+        self.set_inputs_enabled(s.ready and not any(d in s.failed for d in self.devices))
         self.refresh()
 
     def set_inputs_enabled(self, enabled):

@@ -22,9 +22,11 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   signal while recording it back. **G2** and **Lifetime** are
   still empty pages.
 - **Instruments**: pick the Waveform Generator (a myDAQ or mioDAQ: its analog
-  waves and digital lines), NikonTE2000 (microscope) or Time Tagger to connect and
-  configure it. **Laser** is an empty page until a model is chosen, so scans that
-  need it are offline.
+  waves and digital lines), NikonTE2000 (microscope), Time Tagger or Light Source
+  to connect and configure it. **Light Source** has its own select box of light
+  sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
+  wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
+  The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
 
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
@@ -36,7 +38,7 @@ if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one
 available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
 lists what was found instead.
 
-`--debug` also offers a simulated myDAQ and Time Tagger; without `--debug` the app only
+`--debug` also offers a simulated myDAQ, Time Tagger and pE-4000; without `--debug` the app only
 uses real hardware.
 
 Before any window opens, the app checks that the PC has the NI-DAQmx driver. If

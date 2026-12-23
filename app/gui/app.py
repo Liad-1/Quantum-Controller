@@ -6,7 +6,8 @@ Tabs:
     app's name; Imaging sets X / Y by hand, and sends the scan signal
     while recording it back; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
-    Time Tagger) to connect and configure it. Laser is still empty. With
+    Time Tagger, Light Source) to connect and configure it. Light Source has
+    its own select box of light sources: for now only the CoolLED pE-4000. With
     --debug, the Waveform Generator's analog outputs are set with the signal
     configuration (signal_tab.py), which also chooses the signal Imaging sends.
   * Devices (only with --debug) - which instruments were found at start-up.
@@ -37,6 +38,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
 from app.config import CLOCK_RATE, SCAN_REQUIREMENTS
+from app.gui.coolled import CoolLEDPage
 from app.gui.device_check import DeviceCheck, DevicesTab
 from app.gui.imaging import ImagingPage
 from app.gui.microscope import MicroscopeTab
@@ -93,18 +95,21 @@ class App(QMainWindow):
         self.instruments_tab = SelectorTab("Instrument")
         checked = {"NikonTE2000": self.scope_page, "Time Tagger": self.tagger_page}
         instruments = {"Waveform Generator": self.generator_page, **checked}
+        # Light Source: a select box of the light sources the app can drive,
+        # each with its own page. Add another one here, in light_sources.
+        self.coolled_page = CoolLEDPage(auto_connect=auto_connect, simulated=debug)
+        light_sources = {"CoolLED pE-4000": self.coolled_page}
+        self.light_page = SelectorTab("Light source")
+        for name, page in light_sources.items():
+            self.light_page.add_page(name, page)
+        checked.update(light_sources)
         # The generator is checked by kind (myDAQ, mioDAQ), the others by name.
-        self.device_check = DeviceCheck([*KINDS, *checked, "Laser"], self)
-        for name, page in instruments.items():
+        self.device_check = DeviceCheck([*KINDS, *checked], self)
+        for name, page in {**instruments, "Light Source": self.light_page}.items():
             self.instruments_tab.add_page(name, page)
         for name, page in checked.items():
             page.checked.connect(partial(self.device_check.report, name))
         self.generator_page.checked.connect(self.device_check.report)
-        # Blank until a model is chosen. Then give it a page like the others, in
-        # `instruments` above (and in closeEvent).
-        self.laser_page = QWidget()
-        self.instruments_tab.add_page("Laser", self.laser_page)
-        self.device_check.report("Laser", False, "Not supported yet")
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
         if debug:
@@ -134,7 +139,7 @@ class App(QMainWindow):
         # app closes: a failure in one must not skip the others. Imaging goes
         # first, so a running test ends before its generator is closed.
         for page in (self.imaging_page, self.generator_page, self.scope_page,
-                     self.tagger_page):
+                     self.tagger_page, self.coolled_page):
             try:
                 page.shutdown()
             except Exception:

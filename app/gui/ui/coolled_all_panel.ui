@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CoolLEDAllPanel</class>
+ <widget class="QGroupBox" name="CoolLEDAllPanel">
+  <property name="title">
+   <string>All LED channels</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0">
+    <widget class="QPushButton" name="allOnButton">
+     <property name="text"><string>Turn on all selected</string></property>
+     <property name="toolTip"><string>Light every channel ticked "Switched by the all selected buttons", like the Control Pod's on/off button.</string></property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QPushButton" name="allOffButton">
+     <property name="text"><string>Turn off all selected</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QPushButton" name="dimmerButton">
+     <property name="text"><string>Dimmer (all -1%)</string></property>
+     <property name="toolTip"><string>Lower every channel's intensity, keeping the ratio between them.</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QPushButton" name="brighterButton">
+     <property name="text"><string>Brighter (all +1%)</string></property>
+     <property name="toolTip"><string>Raise every channel's intensity, keeping the ratio between them.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="0" colspan="2">
+    <widget class="QLabel" name="note">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="text"><string>Brighter / Dimmer move the brightest channel by 1% and the others in proportion.</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

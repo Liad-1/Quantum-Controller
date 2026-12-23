@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CoolLEDChannelPanel</class>
+ <widget class="QGroupBox" name="CoolLEDChannelPanel">
+  <property name="title">
+   <string>Channel</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0">
+    <widget class="QLabel" name="wavelengthLabel">
+     <property name="text"><string>LED</string></property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QComboBox" name="wavelength">
+     <property name="toolTip"><string>The four LEDs this channel can use. Choose one, then press Use this LED.</string></property>
+    </widget>
+   </item>
+   <item row="0" column="2">
+    <widget class="QPushButton" name="loadButton">
+     <property name="text"><string>Use this LED</string></property>
+     <property name="toolTip"><string>Switch the channel to the LED chosen on the left (takes up to 2 s).</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QLabel" name="levelLabel">
+     <property name="text"><string>Intensity</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QSlider" name="levelSlider">
+     <property name="maximum"><number>100</number></property>
+     <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+     <property name="toolTip"><string>Brightness of this channel, set when you let go of the slider.</string></property>
+    </widget>
+   </item>
+   <item row="1" column="2">
+    <widget class="QSpinBox" name="level">
+     <property name="suffix"><string> %</string></property>
+     <property name="maximum"><number>100</number></property>
+     <property name="keyboardTracking"><bool>false</bool></property>
+     <property name="toolTip"><string>Brightness of this channel: type a value and press Enter.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="1">
+    <widget class="QPushButton" name="onButton">
+     <property name="text"><string>Turn on</string></property>
+     <property name="toolTip"><string>Light this channel at the intensity above.</string></property>
+    </widget>
+   </item>
+   <item row="2" column="2">
+    <widget class="QPushButton" name="offButton">
+     <property name="text"><string>Turn off</string></property>
+    </widget>
+   </item>
+   <item row="3" column="0" colspan="3">
+    <widget class="QCheckBox" name="selected">
+     <property name="text"><string>Switched by the "all selected" buttons</string></property>
+     <property name="toolTip"><string>Selected channels are the ones Turn on / off all selected, the Control Pod's on/off button and the global TTL input switch. Turning a channel on selects it.</string></property>
+    </widget>
+   </item>
+   <item row="4" column="0" colspan="3">
+    <widget class="QCheckBox" name="analogue">
+     <property name="text"><string>Intensity from the 0-10 V analogue input</string></property>
+     <property name="toolTip"><string>Ticked: this channel's intensity follows the voltage on its analogue input on the rear connector (0 V = 0%, 10 V = 100%).</string></property>
+    </widget>
+   </item>
+   <item row="5" column="0" colspan="3">
+    <widget class="QLabel" name="now">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

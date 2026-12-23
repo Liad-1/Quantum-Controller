@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CoolLEDUnitPanel</class>
+ <widget class="QGroupBox" name="CoolLEDUnitPanel">
+  <property name="title">
+   <string>Unit</string>
+  </property>
+  <layout class="QGridLayout" name="grid">
+   <item row="0" column="0">
+    <widget class="QCheckBox" name="lockPod">
+     <property name="text"><string>Lock the Control Pod</string></property>
+     <property name="toolTip"><string>Ticked: the Control Pod's buttons do nothing, so a stray press can't change the light during a scan.</string></property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QPushButton" name="readButton">
+     <property name="text"><string>Read state now</string></property>
+     <property name="toolTip"><string>Ask the unit for every channel's state (it is also read every 2 s).</string></property>
+    </widget>
+   </item>
+   <item row="1" column="0" colspan="2">
+    <widget class="QLabel" name="info">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

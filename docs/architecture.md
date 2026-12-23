@@ -20,8 +20,8 @@ flowchart TD
     subgraph ext["External SDKs and devices"]
         nidaqmx["nidaqmx<br/>NI myDAQ / mioDAQ"]
         swabian["Swabian.TimeTagger"]
-        pymm["pymmcore-plus<br/>Micro-Manager"]
-        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 COM4, shutter COM5)"]
+        pymm["pymmcore / pymmcore-plus<br/>Micro-Manager"]
+        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 COM4, shutter COM5,<br/>pE-4000 USB serial)"]
     end
 
     userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt · theme.txt")]
@@ -108,6 +108,17 @@ flowchart LR
             sc_base["base.py<br/>ScopePanel"]
             sc_sess["session.py<br/>ScopeSession"]
         end
+
+        subgraph g_cl["coolled/"]
+            cl_page["page.py<br/>CoolLEDPage"]
+            cl_conn["connect_panel.py"]
+            cl_unit["unit_panel.py"]
+            cl_all["all_panel.py"]
+            cl_out["outputs_panel.py"]
+            cl_chan["channel_panel.py"]
+            cl_base["base.py<br/>LightPanel"]
+            cl_sess["session.py<br/>LightSession"]
+        end
     end
 
     subgraph wf["app/waveforms"]
@@ -128,11 +139,12 @@ flowchart LR
         h_loop["loopback.py"]
         h_tt["timetagger.py"]
         h_scope["microscope.py"]
+        h_cl["coolled.py<br/>pE-4000"]
     end
 
     nidaqmx[("nidaqmx")]
     swabian[("Swabian.TimeTagger")]
-    pymm[("pymmcore-plus")]
+    pymm[("pymmcore / pymmcore-plus")]
 
     %% entry point
     main --> App
@@ -150,6 +162,7 @@ flowchart LR
     App --> im_page
     App --> tt_page
     App --> sc_tab
+    App --> cl_page
     App -.-> h_mydaq
 
     %% scan config / signal tab
@@ -210,6 +223,24 @@ flowchart LR
     sc_shut -.-> h_scope
     sc_sess --> h_scope
 
+    %% light source (CoolLED pE-4000)
+    cl_page --> cl_conn
+    cl_page --> cl_unit
+    cl_page --> cl_all
+    cl_page --> cl_out
+    cl_page --> cl_chan
+    cl_page --> cl_sess
+    cl_page -.-> h_cl
+    cl_unit --> cl_base
+    cl_all --> cl_base
+    cl_out --> cl_base
+    cl_chan --> cl_base
+    cl_conn -.-> h_cl
+    cl_out -.-> h_cl
+    cl_chan -.-> h_cl
+    cl_sess --> h_cl
+    h_cl --> h_scope
+
     %% waveforms -> hardware
     raster -.-> h_mydaq
 
@@ -218,6 +249,7 @@ flowchart LR
     h_mydaq --> nidaqmx
     h_tt --> swabian
     h_scope --> pymm
+    h_cl --> pymm
 
     %% microscope GUI -> its copied widgets (bypass app/hardware,
     %% built on the session's core after a connect)
