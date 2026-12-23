@@ -109,6 +109,19 @@ def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
     assert blocker.args[0] is available
 
 
+@pytest.mark.parametrize("button, is_open", [("openButton", True), ("closeButton", False)])
+def test_shutter_buttons_write_to_the_vcm_d1(tab, monkeypatch, button, is_open):
+    from app.gui.microscope.shutter_panel import ShutterPanel
+    panel, writes = tab.findChild(ShutterPanel), []
+    assert panel.ui.now.text() == "Not connected."
+    assert not getattr(panel.ui, button).isEnabled()
+    monkeypatch.setattr(tab.session, "write",
+                        lambda label, /, **kwargs: writes.append((label, kwargs)))
+    getattr(panel.ui, button).setEnabled(True)  # greyed out while disconnected
+    getattr(panel.ui, button).click()
+    assert writes == [("COM5", {"open": is_open})]
+
+
 @pytest.mark.parametrize("button, amount", [("jogPlus", 2.5), ("jogMinus", -2.5)])
 def test_jog_is_relative(tab, monkeypatch, button, amount):
     """The jog leaves finding the start position to Focus.write(), because the

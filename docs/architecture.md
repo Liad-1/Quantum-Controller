@@ -21,7 +21,7 @@ flowchart TD
         nidaqmx["nidaqmx<br/>NI myDAQ / mioDAQ"]
         swabian["Swabian.TimeTagger"]
         pymm["pymmcore-plus<br/>Micro-Manager"]
-        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs"]
+        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 COM4, shutter COM5)"]
     end
 
     userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt · theme.txt")]
@@ -101,6 +101,7 @@ flowchart LR
             sc_conn["connect_panel.py"]
             sc_focus["focus_panel.py"]
             sc_lamp["lamp_panel.py"]
+            sc_shut["shutter_panel.py"]
             sc_props["properties_panel.py"]
             sc_wid["device_widgets_panel.py"]
             sc_mmw["mm_widgets/<br/>copied from pymmcore-widgets"]
@@ -194,16 +195,19 @@ flowchart LR
     sc_tab --> sc_conn
     sc_tab --> sc_focus
     sc_tab --> sc_lamp
+    sc_tab --> sc_shut
     sc_tab --> sc_props
     sc_tab --> sc_wid
     sc_tab --> sc_sess
     sc_tab -.-> h_scope
     sc_focus --> sc_base
     sc_lamp --> sc_base
+    sc_shut --> sc_base
     sc_props --> sc_base
     sc_wid --> sc_base
     sc_base --> sc_sess
     sc_lamp -.-> h_scope
+    sc_shut -.-> h_scope
     sc_sess --> h_scope
 
     %% waveforms -> hardware

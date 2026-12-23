@@ -1,5 +1,6 @@
 """
-Nikon TE2000 microscope (COM4) through Micro-Manager, shared by the GUI's
+Nikon TE2000 microscope (COM4), and the Uniblitz shutter's VCM-D1 driver
+(COM5), through Micro-Manager, shared by the GUI's
 Microscope page and the scripts in tests/MicroScope-Testing.
 
     scope = open_microscope()                  # loads LabMicroScope.cfg
@@ -34,6 +35,10 @@ DEFAULT_CONFIG = MM_CONFIG
 # The 100 W halogen lamp of the TE2000 runs at up to 12 V. Used only if the
 # adapter does not report its own limits for the Voltage property.
 LAMP_VOLTAGE_RANGE = (0.0, 12.0)
+
+# The Uniblitz VCM-D1 shutter driver's rear octal switch (0-7), or None to
+# send global commands, which every VCM-D1 on the port obeys.
+VCM_D1_ADDRESS = None
 
 
 # ---------------------------------------------------------------- Micro-Manager
@@ -308,20 +313,38 @@ class FilterBlock(StateDevice):
 
 
 class UniblitzShutter(Instrument):
-    """Uniblitz shutter driven by the TE2000."""
+    """Uniblitz shutter on its own VCM-D1 driver, over RS-232 on COM5 (the
+    SerialManager port of that name in the config), not through the TE2000.
+    The driver's front switch must be on REMOTE.
 
-    label = "Uniblitz-Shutter"
+    Protocol (VCM-D1 manual): 9600 8N1, one byte per command, no terminator:
+    base + offset, with base 64 for the global address (every unit on the
+    chain) or 128 + 16 * n for the unit whose rear octal switch is n.
+    The VCM-D1 never answers (its Tx line is not wired), so read() reports the
+    last command sent: "Unknown" until the first one.
+    See tests/manual/Uniblitz-Shutter/vcm_d1_demo.py for every command."""
 
-    def write(self, open: bool | None = None, shutter_number: int | None = None) -> None:
-        """open: True/False. shutter_number: 1, 2, 3 or 7."""
-        changes = {}
-        if shutter_number is not None:
-            if isinstance(shutter_number, bool) or not isinstance(shutter_number, int):
-                raise TypeError(f"{self.label}.shutter_number: expected an int, got {shutter_number!r}")
-            changes["Shutter Number"] = self._check_choice("Shutter Number", shutter_number)
-        if open is not None:
-            changes["State"] = "1" if self._check_bool("open", open) else "0"
-        self._apply(changes)
+    label = "COM5"
+    OPEN, CLOSE = 0, 1
+
+    def __init__(self, core, address: int | None = VCM_D1_ADDRESS):
+        super().__init__(core)
+        self.base = 64 if address is None else 128 + 16 * address
+        self.is_open: bool | None = None
+
+    def read(self) -> dict[str, str]:
+        values = super().read()
+        values["Shutter"] = {None: "Unknown", True: "Open", False: "Closed"}[self.is_open]
+        return values
+
+    def write(self, open: bool) -> None:
+        """open: True to open the shutter, False to close it."""
+        is_open = self._check_bool("open", open)
+        byte = self.base + (self.OPEN if is_open else self.CLOSE)
+        # pymmcore's stub says bytes, but its CharVector takes signed chars and
+        # rejects bytes above 127 (every local address); a list of signed ints works.
+        self.core.writeToSerialPort(self.label, [byte - 256 if byte > 127 else byte])
+        self.is_open = is_open
 
 
 class ZStage(Instrument):

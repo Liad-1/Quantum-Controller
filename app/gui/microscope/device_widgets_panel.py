@@ -5,8 +5,6 @@ before each disconnect (the widgets need loaded devices to exist).
 
     turrets_panel(session) - Nosepiece / OpticalPath / FilterBlock: pick a
                              position by name (PropertyWidget on "Label").
-    shutter_panel(session) - Uniblitz shutter: open / close (ShuttersWidget)
-                             and the shutter number (PropertyWidget).
 
 These widgets call the core directly on the GUI thread, not through the
 session's worker: a move blocks the window until the device is done, and the
@@ -19,12 +17,11 @@ Layout: app/gui/ui/device_widgets_panel.ui.
 from PySide6.QtWidgets import QLabel
 
 from app.gui.microscope.base import NOT_LOADED, ScopePanel
-from app.gui.microscope.mm_widgets import PropertyWidget, ShuttersWidget
+from app.gui.microscope.mm_widgets import PropertyWidget
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_device_widgets_panel import Ui_DeviceWidgetsPanel
 
 TURRETS = ("Nosepiece", "OpticalPath", "FilterBlock")
-SHUTTER = "Uniblitz-Shutter"
 NOTE = "Changes apply at once; the window waits while the device moves."
 
 
@@ -97,21 +94,7 @@ def _property_widget(device, prop):
     return factory
 
 
-def _shutter_widget(device):
-    def factory(core):
-        return ShuttersWidget(device, autoshutter=False, button_text_open="Open",
-                              button_text_closed="Closed", mmcore=core)
-    return factory
-
-
 def turrets_panel(session):
     return DeviceWidgetsPanel(session, "Turrets",
                               [(label, label, _property_widget(label, "Label"))
                                for label in TURRETS])
-
-
-def shutter_panel(session):
-    return DeviceWidgetsPanel(session, "Uniblitz shutter", [
-        ("Shutter", SHUTTER, _shutter_widget(SHUTTER)),
-        ("Shutter number", SHUTTER, _property_widget(SHUTTER, "Shutter Number")),
-    ])
