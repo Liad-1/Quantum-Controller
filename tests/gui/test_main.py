@@ -5,12 +5,13 @@ import sys
 
 import pytest
 
+import app.app as app_mod
 import main
 
 
 def test_missing_driver_still_opens_the_app(qapp, errors, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["main.py"])
-    monkeypatch.setattr(main, "driver_problem",
+    monkeypatch.setattr(app_mod, "driver_problem",
                         lambda: "The NI-DAQmx driver is not installed.")
     opened = {}
 
@@ -20,7 +21,7 @@ def test_missing_driver_still_opens_the_app(qapp, errors, monkeypatch):
 
         def show(self):
             pass
-    monkeypatch.setattr(main, "App", Window)
+    monkeypatch.setattr(app_mod, "App", Window)
     monkeypatch.setattr(qapp, "exec", lambda: 0)
 
     with pytest.raises(SystemExit) as stopped:
