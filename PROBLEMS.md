@@ -18,15 +18,6 @@ removed from this list.
   Focus offset has no setting for a limit at all.
 - **Fix:** set a safe range. Someone who knows the setup has to choose it.
 
-### 3. Pull requests into `master` merge themselves
-
-- **Where:** [tests.yml](.github/workflows/tests.yml)
-- **Status:** from code
-- **Problem:** every pull request from this repo is pushed to `master` once the
-  tests pass. Nothing checks for a review or for draft status, so a draft is
-  merged too.
-- **Fix:** skip drafts, and require an approval or a label before the push step.
-
 ### 4. Running the workflow by hand merges and deletes the branch
 
 - **Where:** `workflow_dispatch` and the last step of
