@@ -55,6 +55,8 @@ class Window(run_mod.MainWindow):
             QTimer.singleShot(500, self.press_x)
         else:
             self.loading.done.connect(lambda: QTimer.singleShot(100, self.press_x))
+            # Nothing was found, so the loading screen waits for the button
+            app.loader.finished.connect(lambda *_: self.loading.open_button.click())
 
     def press_x(self):
         print("loading" if self.loading.isVisible() else "open", flush=True)
