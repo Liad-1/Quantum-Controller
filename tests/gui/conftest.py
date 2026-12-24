@@ -1,7 +1,7 @@
 """
 GUI tests (pytest-qt). They run without a screen (Qt's offscreen platform)
-and never touch real hardware: windows are built with auto_connect=False and
-only the simulated myDAQ is opened.
+and never touch real hardware: nothing calls App.loader.start() on
+real ports, and only the simulated myDAQ is opened.
 """
 
 import os

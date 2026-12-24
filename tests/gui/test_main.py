@@ -1,26 +1,88 @@
-"""main.py: without the NI driver the app still opens, and the main window is
-told why the waveform generator can't be used."""
+"""main.py and main_window.py: one window, which shows the loading panel first
+and the app in its place when that is done. Without the NI driver the app still
+opens, and is told why the waveform generator can't be used."""
 
 import sys
+import threading
 
 import pytest
+from PySide6.QtCore import QObject, QThreadPool, Signal
+from PySide6.QtWidgets import QApplication, QMainWindow
 
+import app.gui.app as app_mod
+import app.hardware.mydaq as mydaq_mod
 import main
+from app.gui.qtbase import Worker
 
 
-def test_missing_driver_still_opens_the_app(qapp, errors, monkeypatch):
+class FakeLoader(QObject):
+    ports_listed, finished = Signal(int), Signal(list)
+    row_added, row_changed = Signal(str, str), Signal(int, str, str)
+    started = False
+
+    def start(self):
+        self.started = True
+
+
+class FakeApp(QMainWindow):
+    def __init__(self, **kwargs):
+        super().__init__()
+        self.kwargs, self.loader, self.closed = kwargs, FakeLoader(self), 0
+
+    def closeEvent(self, event):
+        self.closed += 1
+        super().closeEvent(event)
+
+
+@pytest.fixture
+def window(qtbot):
+    w = main.MainWindow()
+    qtbot.addWidget(w)
+    w.show_now()
+    return w
+
+
+def test_the_app_takes_the_place_of_the_loading_panel(window):
+    assert window.loading.isVisible()
+    app = FakeApp()
+    window.load(app)
+    assert app.loader.started
+    assert window.loading.isVisible() and not app.isVisible()
+    window.loading.open_button.click()
+    assert app.isVisible() and not window.loading.isVisible()
+    assert app.window() is window
+    assert [w for w in QApplication.topLevelWidgets() if w.isVisible()] == [window]
+
+
+@pytest.mark.parametrize("still_loading", [True, False])
+def test_closing_the_window_shuts_the_app_down(window, still_loading):
+    app = FakeApp()
+    window.load(app)
+    if not still_loading:
+        window.loading.open_button.click()
+    window.close()
+    assert app.closed == 1
+
+
+def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["main.py"])
-    monkeypatch.setattr(main, "driver_problem",
+    monkeypatch.setattr(mydaq_mod, "driver_problem",
                         lambda: "The NI-DAQmx driver is not installed.")
-    opened = {}
+    windows, apps = [], []
 
-    class Window:
+    class Window(main.MainWindow):
+        def __init__(self):
+            super().__init__()
+            qtbot.addWidget(self)
+            windows.append(self)
+
+    class App(FakeApp):
         def __init__(self, **kwargs):
-            opened.update(kwargs)
-
-        def show(self):
-            pass
-    monkeypatch.setattr(main, "App", Window)
+            assert windows[0].isVisible(), "already there while the app is built"
+            super().__init__(**kwargs)
+            apps.append(self)
+    monkeypatch.setattr(main, "MainWindow", Window)
+    monkeypatch.setattr(app_mod, "App", App)
     monkeypatch.setattr(qapp, "exec", lambda: 0)
 
     with pytest.raises(SystemExit) as stopped:
@@ -28,4 +90,27 @@ def test_missing_driver_still_opens_the_app(qapp, errors, monkeypatch):
 
     assert stopped.value.code == 0
     assert errors == []
-    assert opened["daq_problem"] == "The NI-DAQmx driver is not installed."
+    assert apps[0].loader.started
+    assert apps[0].kwargs["daq_problem"] == "The NI-DAQmx driver is not installed."
+
+
+def test_a_stuck_driver_does_not_keep_the_program_running(qapp, monkeypatch):
+    monkeypatch.setattr(main, "EXIT_WAIT_MS", 50)
+    ended = []
+
+    def end(code):  # as os._exit: does not return
+        ended.append(code)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(main.os, "_exit", end)
+    answer = threading.Event()
+    Worker(answer.wait).start()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            main.leave(0)
+        assert ended == [0]
+    finally:
+        answer.set()
+        assert QThreadPool.globalInstance().waitForDone(5000)
+    with pytest.raises(SystemExit):  # nothing running: the normal way out
+        main.leave(0)
+    assert ended == [0]

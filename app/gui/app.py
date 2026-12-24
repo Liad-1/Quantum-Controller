@@ -1,5 +1,6 @@
 """
-The main window of the Quantum Controller GUI.
+The Quantum Controller GUI, shown in the main window (main_window.py) once the
+loading panel is done.
 
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
@@ -19,7 +20,8 @@ Without the NI-DAQmx driver (daq_problem) the app still opens: the
 waveform generator's controls, and Imaging's, are greyed out with a message
 saying why (in debug mode the simulated device still works).
 
-At start-up the app tries to connect every instrument (device_check.py).
+At start-up the app scans the PC's ports and connects the instruments it knows
+(auto_loader.py), while the loading panel (loading_screen.py) shows it.
 Without --debug, the result decides whether the selected scan is shown as
 online or offline (SCAN_REQUIREMENTS in config.py).
 
@@ -30,18 +32,14 @@ Run from the project root:
     python -m app.gui.app [--debug]
 """
 
-import argparse
-import ctypes
-import sys
 import traceback
 from functools import partial
-from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
+from PySide6.QtWidgets import QMainWindow, QWidget
 
 from app.config import CLOCK_RATE, SCAN_REQUIREMENTS
+from app.gui.auto_loader import AutoLoader
 from app.gui.coolled import CoolLEDPage
 from app.gui.device_check import DeviceCheck, DevicesTab
 from app.gui.imaging import ImagingPage
@@ -50,22 +48,18 @@ from app.gui.mydaq import DeviceSession, WaveformGeneratorPage
 from app.gui.qtbase import set_status
 from app.gui.selector_tab import SelectorTab
 from app.gui.signal_tab import SignalTab
-from app.gui.style import STYLE, apply_style
 from app.gui.theme_switch import ThemeSwitch
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
-from app.hardware.mydaq import KINDS, driver_problem
-
-LOGO = Path(__file__).parent / "assets" / "logo.ico"
-APP_ID = "QuantumController.GUI"  # what Windows groups taskbar buttons by
+from app.hardware.mydaq import KINDS
 
 
 class App(QMainWindow):
-    def __init__(self, auto_connect=True, debug=False, daq_problem=None):
+    def __init__(self, debug=False, daq_problem=None):
         """
-        auto_connect: connect the instruments once the window is up (tests
-            pass False so they never touch the hardware).
+        Connects nothing by itself: loader.start() does.
+
         debug: show the signal configuration (in Instruments > Waveform
             Generator) and the Devices tab, and offer simulated instruments.
         daq_problem: why real myDAQs / mioDAQs can't be used on this PC
@@ -96,16 +90,16 @@ class App(QMainWindow):
         ui.tabs.addTab(self.scan_tab, "Scan config")
 
         self.generator_page = WaveformGeneratorPage(
-            self.daq_session, auto_connect=auto_connect, simulated=debug,
+            self.daq_session, simulated=debug,
             signal_tab=self.signal_tab if debug else None, daq_problem=daq_problem)
-        self.scope_page = MicroscopeTab(auto_connect=auto_connect)
-        self.tagger_page = TimeTaggerPage(auto_connect=auto_connect, simulated=debug)
+        self.scope_page = MicroscopeTab()
+        self.tagger_page = TimeTaggerPage(simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
         checked = {"NikonTE2000": self.scope_page, "Time Tagger": self.tagger_page}
         instruments = {"Waveform Generator": self.generator_page, **checked}
         # Light Source: a select box of the light sources the app can drive,
         # each with its own page. Add another one here, in light_sources.
-        self.coolled_page = CoolLEDPage(auto_connect=auto_connect, simulated=debug)
+        self.coolled_page = CoolLEDPage(simulated=debug)
         light_sources = {"CoolLED pE-4000": self.coolled_page}
         self.light_page = SelectorTab("Light source")
         for name, page in light_sources.items():
@@ -118,6 +112,9 @@ class App(QMainWindow):
         for name, page in checked.items():
             page.checked.connect(partial(self.device_check.report, name))
         self.generator_page.checked.connect(self.device_check.report)
+        self.loader = AutoLoader(self.device_check, {
+            "Waveform Generator": self.generator_page.startup,
+            **{name: page.startup for name, page in checked.items()}}, self)
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
         if debug:
@@ -143,6 +140,7 @@ class App(QMainWindow):
             set_status(label, "Online", ok=True)
 
     def closeEvent(self, event):
+        self.loader.stop()
         # Never leave voltage on the outputs (or an instrument held) when the
         # app closes: a failure in one must not skip the others. Imaging goes
         # first, so a running test ends before its generator is closed.
@@ -161,35 +159,6 @@ def _role_names(roles):
                      for role, devices in roles.items())
 
 
-def parse_args(argv=None):
-    """(options, the arguments left for Qt)"""
-    parser = argparse.ArgumentParser(description="Quantum Controller GUI")
-    parser.add_argument("--debug", action="store_true",
-                        help="also show the signal configuration (in Instruments > "
-                             "Waveform Generator) and the Devices tab, and offer "
-                             "simulated instruments")
-    return parser.parse_known_args(argv)
-
-
-def make_application(argv=None):
-    """The QApplication with the app-wide style and logo (reuses a running one)."""
-    if sys.platform == "win32" and not getattr(sys, "frozen", False):
-        # Otherwise the taskbar shows Python's icon. Must be before any window opens.
-        # Not in the built exe: it has the logo itself, and an ID of its own would
-        # keep its taskbar button apart from the shortcut and any pin.
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
-    app = QApplication.instance()
-    if app is None:
-        QApplication.setStyle(STYLE)  # before the app is made, so -style still overrides it
-        app = QApplication(argv if argv is not None else sys.argv)
-    apply_style(app)
-    app.setWindowIcon(QIcon(str(LOGO)))  # title bar and taskbar, for every window
-    return app
-
-
 if __name__ == "__main__":
-    args, qt_args = parse_args()
-    qt_app = make_application(sys.argv[:1] + qt_args)
-    window = App(debug=args.debug, daq_problem=driver_problem())
-    window.show()
-    sys.exit(qt_app.exec())
+    from main import main
+    main()

@@ -9,8 +9,8 @@ import pytest
 from nidaqmx.constants import ProductCategory
 from PySide6.QtCore import Qt
 
-from app.gui.app import make_application
 from app.gui.mydaq import DeviceSession, WaveformGeneratorPage
+from app.gui.startup import make_application
 from app.hardware.mydaq import MIODAQ, MYDAQ, SIMULATED
 from app.waveforms.signals import SINE
 
@@ -26,7 +26,7 @@ def ni_device(name, kind, simulated=False):
 @pytest.fixture
 def page(qtbot):
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True)
+    p = WaveformGeneratorPage(DeviceSession(), simulated=True)
     qtbot.addWidget(p)
     p.show()
     yield p
@@ -144,7 +144,7 @@ def real_page(qtbot, monkeypatch):
     def fail(name, kind):
         raise RuntimeError("in use")
     monkeypatch.setattr(session_mod, "open_device", fail)
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False)
+    p = WaveformGeneratorPage(DeviceSession())
     qtbot.addWidget(p)
     return p, found
 
@@ -208,7 +208,7 @@ def test_the_page_does_not_wait_for_the_driver(qtbot, monkeypatch):
         raise AssertionError("searched while building the page")
     monkeypatch.setattr(device_panel, "find_devices", never)
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True)
+    p = WaveformGeneratorPage(DeviceSession(), simulated=True)
     qtbot.addWidget(p)
     assert p.device_panel.device_names() == [SIMULATED], "usable at once"
     assert p.device_panel.ui.status.text() == "Not connected"
@@ -248,7 +248,7 @@ def debug_page(qtbot):
     from app.gui.signal_tab import SignalTab
     make_application()
     tab = SignalTab()
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True,
+    p = WaveformGeneratorPage(DeviceSession(), simulated=True,
                               signal_tab=tab)
     qtbot.addWidget(p)
     p.show()
@@ -321,7 +321,7 @@ PROBLEM = "The NI-DAQmx driver is not installed."
 
 def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot):
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, daq_problem=PROBLEM)
+    p = WaveformGeneratorPage(DeviceSession(), daq_problem=PROBLEM)
     qtbot.addWidget(p)
     p.show()
     assert not p.ui.generator.isEnabled()
@@ -334,13 +334,13 @@ def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot):
 
     reports = []
     p.checked.connect(lambda *args: reports.append(args))
-    p._startup()
+    p.startup()
     assert reports == [(MYDAQ, False, PROBLEM), (MIODAQ, False, PROBLEM)]
 
 
 def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot):
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True,
+    p = WaveformGeneratorPage(DeviceSession(), simulated=True,
                               daq_problem=PROBLEM)
     qtbot.addWidget(p)
     p.show()

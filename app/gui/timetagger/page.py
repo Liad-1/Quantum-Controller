@@ -4,7 +4,7 @@ shared TaggerSession, with the live count rate on the right.
 Layout: app/gui/ui/timetagger_page.ui.
 """
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from app.gui.timetagger.connect_panel import ConnectPanel
@@ -17,11 +17,8 @@ from app.gui.ui.ui_timetagger_page import Ui_TimeTaggerPage
 class TimeTaggerPage(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, auto_connect=True, simulated=False, parent=None):
-        """
-        auto_connect: connect to a Time Tagger, if found, once the window is up.
-        simulated: offer a simulated Time Tagger too (debug mode).
-        """
+    def __init__(self, simulated=False, parent=None):
+        """simulated: offer a simulated Time Tagger too (debug mode)."""
         super().__init__(parent)
         self.ui = ui = Ui_TimeTaggerPage()
         ui.setupUi(self)
@@ -34,10 +31,8 @@ class TimeTaggerPage(QWidget):
         for panel in (self.connect_panel, self.settings_panel, self.counts_panel):
             ui.panelsLayout.addWidget(panel)
 
-        if auto_connect:
-            QTimer.singleShot(200, self._startup)
-
-    def _startup(self):
+    def startup(self):
+        """Look for the device and connect to it; then emit `checked`."""
         # Never connects to the simulated tagger, so connected = a real one
         self.connect_panel.auto_connect(lambda: self.checked.emit(
             self.session.connected, self.connect_panel.ui.status.text()))

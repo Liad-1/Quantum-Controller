@@ -9,7 +9,7 @@ simulated device stays usable.
 Layout: app/gui/ui/waveform_generator_page.ui.
 """
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel, QWidget
 
 from app.gui.mydaq.device_panel import DevicePanel
@@ -24,10 +24,9 @@ class WaveformGeneratorPage(QWidget):
     # with kind, available, details. Only the kind connected is available.
     checked = Signal(str, bool, str)
 
-    def __init__(self, session, auto_connect=True, simulated=False, signal_tab=None,
+    def __init__(self, session, simulated=False, signal_tab=None,
                  daq_problem=None, parent=None):
         """
-        auto_connect: connect to a device once the window is up.
         simulated: offer simulated devices too (debug mode).
         signal_tab: a SignalTab to set the analog outputs with (debug mode).
         daq_problem: why real devices can't be used (mydaq.driver_problem()),
@@ -70,10 +69,6 @@ class WaveformGeneratorPage(QWidget):
         self._show_available()
         self._update()
 
-        if auto_connect:
-            # Connect once the window is up (opening a device resets it, ~1 s)
-            QTimer.singleShot(200, self._startup)
-
     def _show_available(self):
         """Grey out the kinds with no device found; if the chosen one is one of
         them, choose the first available instead (unless connected)."""
@@ -89,7 +84,8 @@ class WaveformGeneratorPage(QWidget):
         self.ui.generator.setEnabled(not self.unavailable and not self.session.connected
                                      and not self.session.busy)
 
-    def _startup(self):
+    def startup(self):
+        """Look for the device and connect to it; then emit `checked`."""
         if self.unavailable:
             for kind in KINDS:
                 self.checked.emit(kind, False, self.daq_problem)

@@ -4,7 +4,7 @@ ScopeSession, with the property list (read side) on the right.
 Layout: app/gui/ui/microscope_tab.ui.
 """
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from app.gui.microscope.connect_panel import ConnectPanel
@@ -21,8 +21,7 @@ from app.hardware.microscope import TE2000Hub
 class MicroscopeTab(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, auto_connect=True, parent=None):
-        """auto_connect: connect to the microscope once the window is up."""
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = ui = Ui_MicroscopeTab()
         ui.setupUi(self)
@@ -38,11 +37,8 @@ class MicroscopeTab(QWidget):
                 layout.insertWidget(i, panel)
         ui.readLayout.addWidget(PropertiesPanel(self.session))
 
-        if auto_connect:
-            # Connect once the window is up (loading the config takes a few seconds)
-            QTimer.singleShot(200, self._startup)
-
-    def _startup(self):
+    def startup(self):
+        """Look for the device and connect to it; then emit `checked`."""
         def finished():
             # Micro-Manager connects even with the microscope switched off; then
             # its hub, which every other instrument goes through, fails to load

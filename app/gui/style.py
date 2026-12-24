@@ -10,10 +10,10 @@ their own (the plots, the properties table) define follow_theme(), which
 apply_style calls on every widget, shown or not.
 """
 
+import sys
 from functools import partial
 from pathlib import Path
 
-import matplotlib
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 
@@ -127,7 +127,10 @@ def apply_style(app):
         hints.unsetColorScheme()  # title bars follow Windows, and so does colorSchemeChanged
     else:
         hints.setColorScheme(Qt.ColorScheme.Dark if theme.IS_DARK else Qt.ColorScheme.Light)
-    matplotlib.rcParams.update(theme.PLOT_STYLE)  # for what is drawn from now on
+    # For what is drawn from now on. Not imported here: it is slow, and the loading
+    # screen is styled before it is needed (qtbase sets the same when it imports it)
+    if matplotlib := sys.modules.get("matplotlib"):
+        matplotlib.rcParams.update(theme.PLOT_STYLE)
     app.setPalette(make_palette())
     app.setStyleSheet(make_stylesheet())
     for widget in app.allWidgets():

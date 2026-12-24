@@ -5,7 +5,7 @@ around one shared LightSession.
 Layout: app/gui/ui/coolled_page.ui.
 """
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 
 from app.gui.coolled.all_panel import AllPanel
@@ -21,11 +21,8 @@ from app.hardware.coolled import LEDS
 class CoolLEDPage(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, auto_connect=True, simulated=False, parent=None):
-        """
-        auto_connect: connect to a pE-4000, if found, once the window is up.
-        simulated: offer a simulated pE-4000 too (debug mode).
-        """
+    def __init__(self, simulated=False, parent=None):
+        """simulated: offer a simulated pE-4000 too (debug mode)."""
         super().__init__(parent)
         self.ui = ui = Ui_CoolLEDPage()
         ui.setupUi(self)
@@ -41,10 +38,8 @@ class CoolLEDPage(QWidget):
         for i, panel in enumerate(self.channel_panels.values()):
             ui.channelsGrid.addWidget(panel, i // 2, i % 2)
 
-        if auto_connect:
-            QTimer.singleShot(200, self._startup)
-
-    def _startup(self):
+    def startup(self):
+        """Look for the device and connect to it; then emit `checked`."""
         # Never connects to the simulated unit, so connected = a real one
         self.connect_panel.auto_connect(lambda: self.checked.emit(
             self.session.connected, self.connect_panel.ui.status.text()))

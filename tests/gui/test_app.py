@@ -6,7 +6,8 @@ import pytest
 
 import app.gui.app as app_mod
 from app.config import SCAN_REQUIREMENTS
-from app.gui.app import App, make_application, parse_args
+from app.gui.app import App
+from app.gui.startup import make_application, parse_args
 from app.hardware.mydaq import SIMULATED
 from app.waveforms.signals import SCAN_X, SCAN_Y
 
@@ -15,7 +16,7 @@ from app.waveforms.signals import SCAN_X, SCAN_Y
 def make_window(qtbot):
     def make(**kwargs):
         make_application()
-        w = App(auto_connect=False, **kwargs)
+        w = App(**kwargs)
         qtbot.addWidget(w)
         w.show()
         return w
@@ -185,7 +186,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     monkeypatch.setattr(light_session, "find_ports", lambda: [])
     for page in (window.generator_page, window.scope_page, window.tagger_page,
                  window.coolled_page):
-        page._startup()
+        page.startup()
     check = window.device_check
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
     assert window.daq_session.connected, "to the simulated myDAQ, which does not count"
@@ -206,7 +207,7 @@ def test_only_the_generator_kind_connected_is_available(make_window, monkeypatch
         window.daq_session.device = FakeMioDaq()
         on_finished()
     monkeypatch.setattr(page.device_panel, "auto_connect", auto_connect)
-    page._startup()
+    page.startup()
     results = window.device_check.results
     assert results["mioDAQ"][0] and not results["myDAQ"][0]
     assert results["myDAQ"][1] == "Not connected: the app uses the mioDAQ"

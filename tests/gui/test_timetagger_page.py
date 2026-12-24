@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt
 
 import app.gui.timetagger.session as session_mod
 import app.hardware.timetagger as tagger_mod
-from app.gui.app import make_application
+from app.gui.startup import make_application
 from app.gui.timetagger import TimeTaggerPage
 from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
 
@@ -20,7 +20,7 @@ from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
 @pytest.fixture
 def page(qtbot):
     make_application()
-    p = TimeTaggerPage(auto_connect=False, simulated=True)
+    p = TimeTaggerPage(simulated=True)
     qtbot.addWidget(p)
     p.show()
     yield p
@@ -136,7 +136,7 @@ def test_missing_library_is_explained(page, qtbot, monkeypatch, installed, messa
 
 def test_no_simulated_tagger_in_normal_mode(qtbot, monkeypatch):
     make_application()
-    page = TimeTaggerPage(auto_connect=False)
+    page = TimeTaggerPage()
     qtbot.addWidget(page)
     ui = page.connect_panel.ui
     assert ui.device.count() == 0 and not ui.connectButton.isEnabled()

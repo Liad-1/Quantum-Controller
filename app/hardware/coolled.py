@@ -42,7 +42,9 @@ OUTPUTS = "EFGH"
 WAVELENGTHS = {"A": (365, 385, 405, 435), "B": (460, 470, 490, 500),
                "C": (525, 550, 580, 595), "D": (635, 660, 740, 770)}
 SIMULATED = "Simulated pE-4000"
-USB_ID = r"USB\VID_0483&PID_A080"  # its two serial ports are interfaces MI_00 (A), MI_02 (B)
+USB_VID_PID = ("0483", "A080")
+# Its two serial ports are interfaces MI_00 (A), MI_02 (B)
+USB_ID = r"USB\VID_{}&PID_{}".format(*USB_VID_PID)
 BAUD = "57600"
 ANSWER_TIMEOUT_MS = 200  # silence that ends a reply of unknown length (replies take ~60 ms)
 REPLY_TIMEOUT_S = 5.0    # longest wait for an expected reply (LOAD: up to ~2.2 s)

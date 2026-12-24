@@ -8,9 +8,9 @@ import pytest
 from pymmcore_plus.experimental.unicore import ShutterDevice, StateDevice, UniMMCore, pymm_property
 
 from app.config import MM_PATH
-from app.gui.app import make_application
 from app.gui.microscope.mm_widgets import DevicePropertyTable, PropertyWidget, ShuttersWidget
 from app.gui.microscope.mm_widgets._icons import _DEVICE_ICONS, ICON_DIR, icon
+from app.gui.startup import make_application
 
 
 class Turret(StateDevice):

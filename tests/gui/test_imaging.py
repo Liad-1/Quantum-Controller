@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 
-from app.gui.app import make_application
 from app.gui.imaging import ImagingPage
 from app.gui.imaging.dc_panel import STEP_V
 from app.gui.mydaq import DeviceSession
+from app.gui.startup import make_application
 from app.hardware.mydaq import SIMULATED
 
 RATE = 400

@@ -17,7 +17,7 @@ from app.plotting.ao_outputs import plot_ao_outputs
 
 @pytest.fixture
 def window(qtbot):
-    w = App(auto_connect=False)
+    w = App()
     qtbot.addWidget(w)
     return w
 

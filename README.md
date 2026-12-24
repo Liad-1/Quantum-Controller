@@ -33,8 +33,17 @@ signal configuration (scan pattern, raster and serpentine scans per channel, a
 test plot), which also changes the signal Imaging sends. Without it, that signal
 is the scan in `app/config.py`.
 
-At start-up the app tries to connect every instrument. A scan is shown as online
-if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one
+At start-up the window opens at once with a loading panel, which goes through the PC's ports one by
+one (COM ports and USB devices): it shows the port, what is plugged in, and
+whether that was skipped (not a device the app supports) or loaded. Then the
+tabs take its place; **Open the app now** shows them earlier, while loading goes on. The
+supported devices, and how each is recognized, are in `SUPPORTED` in
+`app/gui/auto_loader.py`. Unknown devices are only listed, nothing is sent to them.
+The microscope and its shutter can't be recognized by themselves: whatever is on
+COM4 or COM5 is taken to be them. A device that no port showed is also looked for
+through its own driver, for up to 3 s on the loading panel and then in the background.
+
+A scan is shown as online if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one
 available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
 lists what was found instead.
 

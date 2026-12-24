@@ -5,8 +5,8 @@ The signal configuration (shown with --debug in Instruments > Waveform Generator
 import pytest
 from PySide6.QtCore import Qt
 
-from app.gui.app import make_application
 from app.gui.signal_tab import SignalTab
+from app.gui.startup import make_application
 from app.waveforms.signals import SCAN_X, SCAN_Y, USES_PARAMS
 
 

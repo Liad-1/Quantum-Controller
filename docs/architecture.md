@@ -67,6 +67,10 @@ flowchart LR
     main["main.py"]
 
     subgraph gui["app/gui"]
+        startup["startup.py<br/>options, Qt application"]
+        mainwin["main_window.py<br/>MainWindow"]
+        loadscr["loading_screen.py<br/>LoadingScreen"]
+        loader["auto_loader.py<br/>AutoLoader"]
         App["app.py<br/>App window"]
         title["title_page.py"]
         selector["selector_tab.py"]
@@ -136,6 +140,7 @@ flowchart LR
         h_mydaq["mydaq.py"]
         h_axes["scan_axes.py<br/>X / Y channels"]
         h_loop["loopback.py"]
+        h_ports["ports.py<br/>COM / USB port list"]
         h_tt["timetagger.py"]
         h_scope["microscope.py"]
         h_cl["coolled.py<br/>pE-4000"]
@@ -146,6 +151,8 @@ flowchart LR
     pymm[("pymmcore / pymmcore-plus")]
 
     %% entry point
+    main --> startup
+    main --> mainwin
     main --> App
     main --> raster
     main --> h_mydaq
@@ -155,6 +162,7 @@ flowchart LR
     App --> selector
     App --> themesw
     App --> devcheck
+    App --> loader
     App --> sigtab
     App --> md_page
     App --> md_sess
@@ -162,7 +170,17 @@ flowchart LR
     App --> tt_page
     App --> sc_tab
     App --> cl_page
-    App --> h_mydaq
+    App -.-> h_mydaq
+
+    %% start-up: scan the ports, connect what is supported
+    mainwin --> loadscr
+    mainwin -.-> title
+    loadscr --> title
+    loader -.-> loadscr
+    loader --> h_ports
+    loader -.-> h_mydaq
+    loader -.-> h_scope
+    loader -.-> h_cl
 
     %% scan config / signal tab
     sigtab --> channel

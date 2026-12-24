@@ -7,15 +7,15 @@ import threading
 
 import pytest
 
-from app.gui.app import make_application
 from app.gui.microscope import MicroscopeTab
 from app.gui.microscope.session import ScopeSession
+from app.gui.startup import make_application
 
 
 @pytest.fixture
 def tab(qtbot):
     make_application()
-    t = MicroscopeTab(auto_connect=False)
+    t = MicroscopeTab()
     qtbot.addWidget(t)
     t.show()
     return t
@@ -104,7 +104,7 @@ def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
         on_done()
     monkeypatch.setattr(tab.session, "open", fake_open)
     with qtbot.waitSignal(tab.checked) as blocker:
-        tab._startup()
+        tab.startup()
     tab.session.scope = None
     assert blocker.args[0] is available
 

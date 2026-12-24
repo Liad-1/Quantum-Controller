@@ -7,8 +7,8 @@ import pytest
 from PySide6.QtCore import Qt
 
 import app.gui.coolled.session as session_mod
-from app.gui.app import make_application
 from app.gui.coolled import CoolLEDPage
+from app.gui.startup import make_application
 from app.hardware.coolled import SIMULATED, Channel
 
 
@@ -17,7 +17,7 @@ def page(qtbot, monkeypatch):
     # No background reads in the middle of a test's commands (tests call read())
     monkeypatch.setattr(session_mod, "POLL_MS", 10_000_000)
     make_application()
-    p = CoolLEDPage(auto_connect=False, simulated=True)
+    p = CoolLEDPage(simulated=True)
     qtbot.addWidget(p)
     p.show()
     yield p
