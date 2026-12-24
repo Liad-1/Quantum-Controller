@@ -1,0 +1,93 @@
+# Checks that the lab PC runner hook (tools/lab_pc_job_hook.ps1) refuses a
+# job that is neither from master nor approved by the owner.
+#
+# Run it by pushing a branch named hook-test/<anything> that holds this file:
+#     git push origin hook-test/refuse
+# Do not merge it into master.
+#
+# The probe job targets the lab PC with no environment, as a collaborator's
+# branch workflow would. Its only step is harmless. Then the verify job, on a
+# GitHub-hosted runner, reads the probe job's log:
+#   * pass: the probe failed with the hook's refusal message, and its step
+#     never ran;
+#   * fail: the probe's step ran (the hook is not installed or let it
+#     through), or the probe failed for some other reason.
+# The run's result is the verify job's. The probe job always shows red.
+
+name: Lab PC Hook Refusal Test
+
+on:
+  push:
+    branches: ['hook-test/**']
+
+permissions:
+  contents: read
+  actions: read   # verify reads the probe job's log
+
+jobs:
+  probe:
+    name: Probe (should be refused)
+    runs-on: [self-hosted, lab-pc]
+    timeout-minutes: 5
+    outputs:
+      ran: ${{ steps.step.outputs.ran }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: This step must never run
+        id: step
+        run: |
+          "ran=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "::error::The lab PC ran a job from $env:GITHUB_REF without the owner's approval. The hook is not installed or did not refuse it."
+          exit 1
+
+  verify:
+    name: Verify the hook refused the probe
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the probe's result and log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.probe.result }}
+          RAN: ${{ needs.probe.outputs.ran }}
+        run: |
+          echo "Probe result: $RESULT, step ran: ${RAN:-no}"
+          if [ "$RAN" = "true" ]; then
+            echo "::error::The probe's step ran on the lab PC: the hook did not refuse it."
+            exit 1
+          fi
+          if [ "$RESULT" != "failure" ]; then
+            echo "::error::Expected the probe to fail, but it was '$RESULT'."
+            exit 1
+          fi
+
+          job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name == "Probe (should be refused)") | .id')
+          if [ -z "$job" ]; then
+            echo "::error::Could not find the probe job."
+            exit 1
+          fi
+
+          # A finished job's log can take a few seconds to be ready.
+          for try in 1 2 3 4 5 6; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > probe.log 2>/dev/null; then
+              break
+            fi
+            sleep 10
+          done
+          if [ ! -s probe.log ]; then
+            echo "::error::Could not read the probe job's log."
+            exit 1
+          fi
+
+          if grep -q "The lab PC refused this job" probe.log; then
+            grep -E "Job check:|The lab PC refused this job" probe.log | sed 's/^[^ ]* //'
+            echo "Pass: the hook refused a branch job without the owner's approval."
+          else
+            echo "::error::The probe failed, but not with the hook's refusal. Its log:"
+            cat probe.log
+            exit 1
+          fi
