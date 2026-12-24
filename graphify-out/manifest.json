@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_main.py": {
-    "mtime": 1798142126.0,
-    "seen": 1798142247.1705406,
-    "ast_hash": "0116aaa2a82242d97ee830b4918990f9",
+    "mtime": 1798142810.0,
+    "seen": 1798143046.3328474,
+    "ast_hash": "d1c344ae46c5ae6139a1288d7307eb12",
     "semantic_hash": ""
   },
   ".github/workflows/build-exe.yml": {
@@ -1104,15 +1104,15 @@
     "semantic_hash": ""
   },
   "tests/gui/test_closing.py": {
-    "mtime": 1798142126.0,
-    "seen": 1798142247.1705348,
-    "ast_hash": "e42543c1f970fe7af290d2b1d1124376",
+    "mtime": 1798142810.0,
+    "seen": 1798143046.3328416,
+    "ast_hash": "86df9d0fe3079a99d5a30d8b1a02af75",
     "semantic_hash": ""
   },
   "app/app.py": {
-    "mtime": 1798142094.0,
-    "seen": 1798142247.1702452,
-    "ast_hash": "139861676253dc7c91e405547d7b77f4",
+    "mtime": 1798142796.0,
+    "seen": 1798143046.3326452,
+    "ast_hash": "8ec790f5c66185a8ee45686822586d04",
     "semantic_hash": ""
   }
 }

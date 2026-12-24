@@ -8,8 +8,10 @@ The window is MainWindow, in app/gui/main_window.py; what it shows after the
 loading panel is App, in app/gui/app.py.
 """
 
+import ctypes
 import os
 import sys
+from ctypes import wintypes
 
 from app import __version__, settings
 
@@ -73,5 +75,17 @@ def leave(code):
         for stream in (sys.stdout, sys.stderr):
             if stream is not None:  # None without a console
                 stream.flush()
-        os._exit(code)
+        _end_process(code)
     sys.exit(code)
+
+
+def _end_process(code):
+    """End at once, whatever is still running. On Windows os._exit still runs the
+    cleanup of the loaded DLLs, where Qt warns "QThreadStorage: entry 1 destroyed
+    before end of thread"; TerminateProcess skips that."""
+    if sys.platform == "win32":
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.TerminateProcess(kernel32.GetCurrentProcess(), code)
+    os._exit(code)
