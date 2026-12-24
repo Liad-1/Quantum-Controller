@@ -1,0 +1,6 @@
+# CodeRabbit pull request review settings.
+# graphify-out/ is the generated knowledge graph, rebuilt on every change:
+# reviewing it is noise.
+reviews:
+  path_filters:
+    - "!graphify-out/**"

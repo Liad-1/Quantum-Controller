@@ -149,47 +149,97 @@ def real_page(qtbot, monkeypatch):
     return p, found
 
 
-def test_kinds_without_a_device_are_greyed_out(real_page):
+def finish(qtbot, start):
+    """start(on_finished) (refresh or auto_connect), then wait until it has ended."""
+    done = []
+    start(lambda: done.append(True))
+    qtbot.waitUntil(lambda: bool(done), timeout=3_000)
+
+
+def test_kinds_without_a_device_are_greyed_out(real_page, qtbot):
     page, found = real_page
     assert enabled_kinds(page) == []
     found.append(ni_device("Dev1", MIODAQ))
     found.append(SimpleNamespace(name="Dev2", is_simulated=False, product_type="USB-6001",
                                  product_category=ProductCategory.USBDAQ))  # neither
-    page.device_panel.refresh()
+    finish(qtbot, page.device_panel.refresh)
     assert enabled_kinds(page) == [MIODAQ]
     assert page.ui.generator.currentText() == MIODAQ, "the available kind is chosen"
     assert page.device_panel.device_names() == ["Dev1"]
 
 
-def test_auto_connect_finds_the_kind_that_is_there(real_page):
+def test_auto_connect_finds_the_kind_that_is_there(real_page, qtbot):
     page, found = real_page
     assert page.ui.generator.currentText() == MYDAQ
     found.append(ni_device("Dev1", MIODAQ))
-    page.device_panel.auto_connect()
+    finish(qtbot, page.device_panel.auto_connect)
     assert page.ui.generator.currentText() == MIODAQ
     assert "Could not open Dev1" in page.device_panel.ui.status.text()
 
 
-def test_no_simulated_device_in_normal_mode(real_page):
+def test_no_simulated_device_in_normal_mode(real_page, qtbot):
     page, found = real_page
     panel = page.device_panel
     found.append(ni_device("NI MAX simulated", MYDAQ, simulated=True))
-    panel.auto_connect()
+    finish(qtbot, panel.auto_connect)
     assert panel.device_names() == []
     assert not page.session.connected
     assert "No myDAQ found" in panel.ui.status.text()
     assert not panel.ui.connectButton.isEnabled()
 
 
-def test_failed_device_does_not_fall_back_in_normal_mode(real_page):
+def test_failed_device_does_not_fall_back_in_normal_mode(real_page, qtbot):
     page, found = real_page
     panel = page.device_panel
     found.append(ni_device("myDAQ1", MYDAQ))
-    panel.auto_connect()
+    finish(qtbot, panel.auto_connect)
     assert panel.device_names() == ["myDAQ1"]
     assert not page.session.connected
     assert "Could not open myDAQ1" in panel.ui.status.text()
     assert panel.ui.connectButton.isEnabled(), "can be retried"
+
+
+def test_the_page_does_not_wait_for_the_driver(qtbot, monkeypatch):
+    """Building the page does not ask the NI driver for its devices: that can
+    take minutes (e.g. while the NI Device Loader service is stopped)."""
+    import app.gui.mydaq.device_panel as device_panel
+
+    def never(simulated):
+        raise AssertionError("searched while building the page")
+    monkeypatch.setattr(device_panel, "find_devices", never)
+    make_application()
+    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True)
+    qtbot.addWidget(p)
+    assert p.device_panel.device_names() == [SIMULATED], "usable at once"
+    assert p.device_panel.ui.status.text() == "Not connected"
+
+
+def test_a_slow_search_keeps_the_window_responsive(real_page, qtbot, monkeypatch):
+    """The search runs in the background, with the panel greyed out; a second
+    request while it runs waits for it instead of searching again."""
+    import threading
+
+    import app.gui.mydaq.device_panel as device_panel
+    page, _found = real_page
+    panel = page.device_panel
+    release, calls = threading.Event(), []
+
+    def slow(simulated):
+        calls.append(simulated)
+        release.wait(5)
+        return [("myDAQ1", MYDAQ)]
+    monkeypatch.setattr(device_panel, "find_devices", slow)
+    done = []
+    panel.refresh(lambda: done.append("refresh"))
+    panel.auto_connect(lambda: done.append("auto_connect"))  # joins the running search
+    assert "Looking for" in panel.ui.status.text()
+    assert not panel.ui.refreshButton.isEnabled() and not panel.ui.connectButton.isEnabled()
+    release.set()
+    qtbot.waitUntil(lambda: len(done) == 2, timeout=3_000)
+    assert done == ["refresh", "auto_connect"] and len(calls) == 1
+    assert panel.device_names() == ["myDAQ1"]
+    assert "Could not open myDAQ1" in panel.ui.status.text()
+    assert panel.ui.refreshButton.isEnabled()
 
 
 @pytest.fixture

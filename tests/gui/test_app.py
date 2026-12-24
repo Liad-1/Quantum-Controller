@@ -202,8 +202,10 @@ def test_only_the_generator_kind_connected_is_available(make_window, monkeypatch
 
     class FakeMioDaq:
         name, kind = "mioDAQ1", "mioDAQ"
-    monkeypatch.setattr(page.device_panel, "auto_connect",
-                        lambda: setattr(window.daq_session, "device", FakeMioDaq()))
+    def auto_connect(on_finished):
+        window.daq_session.device = FakeMioDaq()
+        on_finished()
+    monkeypatch.setattr(page.device_panel, "auto_connect", auto_connect)
     page._startup()
     results = window.device_check.results
     assert results["mioDAQ"][0] and not results["myDAQ"][0]

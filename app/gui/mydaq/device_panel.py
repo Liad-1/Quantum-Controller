@@ -1,6 +1,11 @@
 """
 DevicePanel: pick a device of the chosen kind, myDAQ or mioDAQ (in debug mode
 also a simulated one), and connect / disconnect.
+
+Looking for devices runs on a background Worker: the NI driver can take
+minutes to answer (e.g. while its NI Device Loader service is stopped), and
+the window must not wait for it. Until the first search ends only the
+simulated device (debug mode) is listed.
 Layout: app/gui/ui/device_panel.ui.
 """
 
@@ -8,7 +13,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QApplication, QGroupBox
 
 from app.config import MYDAQ_DEVICE
-from app.gui.qtbase import set_status
+from app.gui.qtbase import Relay, Worker, set_status
 from app.gui.ui.ui_device_panel import Ui_DevicePanel
 from app.hardware.mydaq import KINDS, MYDAQ, SIMULATED, find_devices
 
@@ -25,17 +30,24 @@ class DevicePanel(QGroupBox):
         super().__init__(parent)
         self.simulated = simulated
         self.kind = kind
-        self._found = []  # (name, kind) from the last refresh; kind None = any
+        # (name, kind) from the last search; kind None = any
+        self._found = [(SIMULATED, None)] if simulated else []
+        self._waiting = None  # callbacks for the running search, None when idle
+        self._relay = Relay(self)
         self.ui = Ui_DevicePanel()
         self.ui.setupUi(self)
         self.session = session
 
-        self.ui.refreshButton.clicked.connect(self.refresh)
+        self.ui.refreshButton.clicked.connect(lambda: self.refresh())
         self.ui.connectButton.clicked.connect(self._toggle)
 
         session.subscribe(self._update)
         session.lost.connect(self._on_lost)
-        self.refresh()
+        self._show_devices(searched=False)
+
+    @property
+    def searching(self):
+        return self._waiting is not None
 
     def device_names(self):
         combo = self.ui.device
@@ -51,12 +63,32 @@ class DevicePanel(QGroupBox):
         self.kind = kind
         self._show_devices()
 
-    def refresh(self):
-        self._found = find_devices(simulated=self.simulated)
+    def refresh(self, on_finished=lambda: None):
+        """Look for devices in the background; then emit `found` and call
+        on_finished(). While a search runs, wait for that one instead."""
+        if self._waiting is not None:
+            self._waiting.append(on_finished)
+            return
+        self._waiting = [on_finished]
+        self._set_status("Looking for myDAQs and mioDAQs…")
+        self._update()
+        simulated = self.simulated
+        Worker(lambda: find_devices(simulated=simulated),
+               on_done=self._searched, on_error=lambda _err: self._searched([]),
+               relay=self._relay).start()
+
+    def _searched(self, found):
+        """On the GUI thread, when the search has ended."""
+        waiting, self._waiting = self._waiting, None
+        self._found = found
         self._show_devices()
         self.found.emit()
+        for callback in waiting or []:
+            callback()
 
-    def _show_devices(self):
+    def _show_devices(self, searched=True):
+        """searched: False until the first search has ended (then there is no
+        "none found" to report yet)."""
         names = [name for name, kind in self._found if kind in (self.kind, None)]
         combo = self.ui.device
         current = combo.currentText()
@@ -66,7 +98,11 @@ class DevicePanel(QGroupBox):
             combo.setCurrentText(current)
         elif MYDAQ_DEVICE in names:
             combo.setCurrentText(MYDAQ_DEVICE)
-        if not self.session.connected:
+        if self.searching:
+            pass  # "Looking for…" stays until the search ends
+        elif not searched:
+            self._set_status("Not connected")
+        elif not self.session.connected:
             if not names:
                 self._set_status(f"No {self.kind} found. Check the USB cable and "
                                  "then press Refresh.", warn=True)
@@ -77,12 +113,18 @@ class DevicePanel(QGroupBox):
                 self._set_status("Not connected")
         self._update()
 
-    def auto_connect(self):
-        """Connect to the first device of the chosen kind that opens; if there
-        is none, of the first kind found. Otherwise, in debug mode, to the
-        simulated one."""
-        self.refresh()
-        real = {kind for _, kind in self._found if kind is not None}
+    def auto_connect(self, on_finished=lambda: None):
+        """Look for devices, then connect to the first one of the chosen kind
+        that opens; if there is none, of the first kind found. Otherwise, in
+        debug mode, to the simulated one. Then on_finished()."""
+        def connect():
+            self._connect_found()
+            on_finished()
+
+        self.refresh(connect)
+
+    def _connect_found(self):
+        real ={kind for _, kind in self._found if kind is not None}
         if self.kind not in real and real:
             self.set_kind(next(kind for kind in KINDS if kind in real))
             self.kind_chosen.emit(self.kind)
@@ -153,6 +195,7 @@ class DevicePanel(QGroupBox):
     def _update(self):
         s, ui = self.session, self.ui
         ui.connectButton.setText("Disconnect" if s.connected else "Connect")
-        ui.connectButton.setEnabled(not s.busy and ui.device.count() > 0)
-        ui.device.setEnabled(not s.connected)
-        ui.refreshButton.setEnabled(not s.connected)
+        idle = not self.searching
+        ui.connectButton.setEnabled(not s.busy and idle and ui.device.count() > 0)
+        ui.device.setEnabled(not s.connected and idle)
+        ui.refreshButton.setEnabled(not s.connected and idle)

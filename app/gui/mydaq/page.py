@@ -94,7 +94,10 @@ class WaveformGeneratorPage(QWidget):
             for kind in KINDS:
                 self.checked.emit(kind, False, self.daq_problem)
             return
-        self.device_panel.auto_connect()
+        self.device_panel.auto_connect(self._report)
+
+    def _report(self):
+        """Emit `checked` for each kind, once the start-up connection has ended."""
         device = self.session.device
         connected = device.kind if device is not None and device.name != SIMULATED else None
         status = self.device_panel.ui.status.text()
