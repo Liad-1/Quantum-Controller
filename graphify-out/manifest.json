@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "main.py": {
-    "mtime": 1798141568.0,
-    "seen": 1798141596.4636724,
-    "ast_hash": "4d57dd47996761bc69ba373db52e7b36",
+    "mtime": 1798141914.0,
+    "seen": 1798141957.4187152,
+    "ast_hash": "414455d883b6b81bf68307a1cc2bf066",
     "semantic_hash": ""
   },
   "tests/conftest.py": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "tests/test_raster.py": {
-    "mtime": 1798129892.0,
-    "seen": 1798131204.7464516,
-    "ast_hash": "7b74b2a96bd0c7c4c7462754e88c6b79",
+    "mtime": 1798141842.0,
+    "seen": 1798141957.418881,
+    "ast_hash": "53ff882c91a22ff54cff7823383c51f9",
     "semantic_hash": ""
   },
   "PROBLEMS.md": {
@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_main.py": {
-    "mtime": 1798141568.0,
-    "seen": 1798141596.4636915,
-    "ast_hash": "21c0336a6f9f0206ed162bac34e4ca83",
+    "mtime": 1798141914.0,
+    "seen": 1798141957.4187298,
+    "ast_hash": "290216151989251a13042134f3450c91",
     "semantic_hash": ""
   },
   ".github/workflows/build-exe.yml": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1798141380.0,
-    "seen": 1798141409.4995196,
-    "ast_hash": "afa9bc1680becb987940a7167e162237",
+    "mtime": 1798141914.0,
+    "seen": 1798141957.4189036,
+    "ast_hash": "ff5e02684260f202b8ecb37972d6bc4a",
     "semantic_hash": ""
   },
   "app/gui/microscope/mm_widgets/__init__.py": {
@@ -1104,9 +1104,15 @@
     "semantic_hash": ""
   },
   "tests/gui/test_closing.py": {
-    "mtime": 1798141686.0,
-    "seen": 1798141766.0079582,
-    "ast_hash": "820733836332bfbafe93395f3c5a92e6",
+    "mtime": 1798141914.0,
+    "seen": 1798141957.4187243,
+    "ast_hash": "4ac22c4d62bf78a5940ba1bb9fb51d4a",
+    "semantic_hash": ""
+  },
+  "app/app.py": {
+    "mtime": 1798141914.0,
+    "seen": 1798141957.4185305,
+    "ast_hash": "139861676253dc7c91e405547d7b77f4",
     "semantic_hash": ""
   }
 }

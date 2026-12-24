@@ -16,6 +16,7 @@ PROGRAM = """
 import sys, time
 stuck, while_loading = (arg == "True" for arg in sys.argv[1:])
 sys.argv = ["main.py"]
+import app.app as run_mod
 import main
 from PySide6.QtCore import QTimer
 
@@ -43,7 +44,7 @@ auto_loader.STEP_MS = 0
 auto_loader.SEARCH_MS = 60_000 if while_loading else 100
 loading_screen.SHOW_RESULT_MS = 0
 
-class Window(main.MainWindow):
+class Window(run_mod.MainWindow):
     def load(self, app):
         for name in ("imaging", "generator", "scope", "tagger", "coolled"):
             page = getattr(app, name + "_page")
@@ -59,7 +60,7 @@ class Window(main.MainWindow):
         print("loading" if self.loading.isVisible() else "open", flush=True)
         self.close()  # what Windows' X does
 
-main.MainWindow = Window
+run_mod.MainWindow = Window
 main.main()
 """
 

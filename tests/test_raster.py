@@ -26,5 +26,5 @@ def test_each_axis_stays_on_its_own_output(direction, fast):
 @pytest.mark.parametrize("direction", ["X", "Y", "", None])
 def test_unknown_direction_is_refused(monkeypatch, direction):
     monkeypatch.setattr(config, "RASTER_DIRECTION", direction)
-    with pytest.raises(ScanConfigError, match="RASTER_DIRECTION"):  # main.py shows this one
+    with pytest.raises(ScanConfigError, match="RASTER_DIRECTION"):  # app/app.py shows this one
         get_scan()

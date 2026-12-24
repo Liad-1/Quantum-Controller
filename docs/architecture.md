@@ -11,6 +11,7 @@ Only the libraries tied to the lab hardware are drawn. The general ones
 flowchart TD
     main["main.py<br/>entry point"]
 
+    run["app/app.py<br/>Application: the whole run"]
     core["app/ shared<br/>settings.py · config.py · theme.py"]
     gui["app/gui<br/>PySide6 main window, pages, panels"]
     waveforms["app/waveforms<br/>raster scans, signal shapes"]
@@ -26,10 +27,11 @@ flowchart TD
 
     userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt · theme.txt")]
 
-    main --> gui
-    main --> waveforms
-    main --> hardware
-    main --> core
+    main --> run
+    run --> gui
+    run --> waveforms
+    run --> hardware
+    run --> core
 
     gui --> waveforms
     gui --> plotting
@@ -65,6 +67,7 @@ numpy are left out too.
 ```mermaid
 flowchart LR
     main["main.py"]
+    run["app/app.py<br/>Application"]
 
     subgraph gui["app/gui"]
         startup["startup.py<br/>options, Qt application"]
@@ -151,11 +154,12 @@ flowchart LR
     pymm[("pymmcore / pymmcore-plus")]
 
     %% entry point
-    main --> startup
-    main --> mainwin
-    main --> App
-    main --> raster
-    main --> h_mydaq
+    main --> run
+    run --> startup
+    run --> mainwin
+    run --> App
+    run --> raster
+    run --> h_mydaq
 
     %% main window tabs
     App --> title

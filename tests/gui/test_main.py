@@ -1,4 +1,4 @@
-"""main.py and main_window.py: one window, which shows the loading panel first
+"""app/app.py and main_window.py: one window, which shows the loading panel first
 and the app in its place when that is done. Without the NI driver the app still
 opens, and is told why the waveform generator can't be used."""
 
@@ -9,6 +9,7 @@ import pytest
 from PySide6.QtCore import QObject, QThreadPool, Signal
 from PySide6.QtWidgets import QApplication, QMainWindow
 
+import app.app as run_mod
 import app.gui.app as app_mod
 import app.hardware.mydaq as mydaq_mod
 import main
@@ -36,7 +37,7 @@ class FakeApp(QMainWindow):
 
 @pytest.fixture
 def window(qtbot):
-    w = main.MainWindow()
+    w = run_mod.MainWindow()
     qtbot.addWidget(w)
     w.show_now()
     return w
@@ -70,7 +71,7 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
                         lambda: "The NI-DAQmx driver is not installed.")
     windows, apps = [], []
 
-    class Window(main.MainWindow):
+    class Window(run_mod.MainWindow):
         def __init__(self):
             super().__init__()
             qtbot.addWidget(self)
@@ -81,7 +82,7 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
             assert windows[0].isVisible(), "already there while the app is built"
             super().__init__(**kwargs)
             apps.append(self)
-    monkeypatch.setattr(main, "MainWindow", Window)
+    monkeypatch.setattr(run_mod, "MainWindow", Window)
     monkeypatch.setattr(app_mod, "App", App)
     monkeypatch.setattr(qapp, "exec", lambda: 0)
 
@@ -95,22 +96,22 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
 
 
 def test_a_stuck_driver_does_not_keep_the_program_running(qapp, monkeypatch):
-    monkeypatch.setattr(main, "EXIT_WAIT_MS", 50)
+    monkeypatch.setattr(run_mod, "EXIT_WAIT_MS", 50)
     ended = []
 
     def end(code):  # as os._exit: does not return
         ended.append(code)
         raise KeyboardInterrupt
-    monkeypatch.setattr(main.os, "_exit", end)
+    monkeypatch.setattr(run_mod.os, "_exit", end)
     answer = threading.Event()
     Worker(answer.wait).start()
     try:
         with pytest.raises(KeyboardInterrupt):
-            main.leave(0)
+            run_mod.leave(0)
         assert ended == [0]
     finally:
         answer.set()
         assert QThreadPool.globalInstance().waitForDone(5000)
     with pytest.raises(SystemExit):  # nothing running: the normal way out
-        main.leave(0)
+        run_mod.leave(0)
     assert ended == [0]
