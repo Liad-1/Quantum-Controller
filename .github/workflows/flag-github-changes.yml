@@ -1,0 +1,62 @@
+# Flags a pull request into master that changes .github/ (workflows, actions,
+# CODEOWNERS) when someone other than the owner made it, so the owner reads
+# those files before approving its gate run in the master environment.
+# Approving a gate run runs the PR's own tests.yml with the deploy key.
+#
+# pull_request_target runs master's copy of this file, so a pull request cannot
+# remove or change this check. It only reads the PR's file and commit lists
+# through the API: it never checks out or runs the pull request's code, and it
+# runs on a GitHub-hosted runner, not the lab PC.
+#
+# The check fails if any of these is someone other than the owner: who opened
+# the PR, who pushed last, or the GitHub account of any commit's author or
+# committer. Commit authors come from the commit's email, which can be faked,
+# so the opener and pusher checks are the ones to rely on.
+
+name: Flag .github Changes
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  flag:
+    name: Check for .github changes by others
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if someone other than the owner changed .github/
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          OPENER: ${{ github.event.pull_request.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' | grep '^\.github/' || true)
+          if [ -z "$files" ]; then
+            echo "No changes under .github/."
+            exit 0
+          fi
+          echo "Changes under .github/:"
+          echo "$files"
+
+          # Every account involved; a commit with no linked account shows as "(none)".
+          people=$( {
+            echo "$OPENER"
+            echo "$SENDER"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" \
+              --jq '.[] | (.author.login // "(none)"), (.committer.login // "(none)")'
+          } | sort -u)
+          # web-flow is GitHub's own committer for edits and merges made on github.com.
+          others=$(echo "$people" | grep -vx -e "$OWNER" -e "web-flow" || true)
+          if [ -z "$others" ]; then
+            echo "Made only by $OWNER; allowed."
+            exit 0
+          fi
+          echo "::error::This pull request changes .github/ and involves: $(echo $others). Read the files above before approving its gate run."
+          exit 1

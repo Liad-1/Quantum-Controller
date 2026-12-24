@@ -268,6 +268,7 @@ flowchart LR
     prepush["tools/pre_push.ps1<br/>git pre-push hook:<br/>pytest without hardware"]
     dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
     gate["tests.yml on lab PC<br/>waits for owner approval,<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
+    flag["flag-github-changes.yml<br/>GitHub-hosted: fails a PR<br/>changing .github/<br/>not made by the owner"]
     master["master"]
     build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>in the lab PC's venv (CI_PYTHON)"]
     install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
@@ -275,7 +276,9 @@ flowchart LR
     local_install["this PC's install<br/>LOCALAPPDATA folder +<br/>your desktop shortcut"]
 
     branch -->|"git push"| prepush
-    prepush -->|"PR into master<br/>or push to-master/*"| gate
+    prepush -->|"PR into master<br/>or push to-master/*<br/>(owner only)"| gate
+    prepush -->|"PR into master"| flag
+    flag -->|"warns before<br/>owner approves"| gate
     gate -->|"all tests pass:<br/>push tested commit,<br/>delete to-master/* or<br/>Dependabot branch"| master
     dependabot --> gate
     master --> build
