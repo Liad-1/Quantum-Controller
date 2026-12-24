@@ -71,7 +71,8 @@ main.main()
                          ids=["normal", "driver stuck", "driver stuck, still loading"])
 def test_pressing_x_ends_the_program(tmp_path, stuck, while_loading):
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(ROOT),
-           "LOCALAPPDATA": str(tmp_path)}  # not the user's own theme and log
+           "LOCALAPPDATA": str(tmp_path),  # not the user's own theme and log
+           "QT_FORCE_STDERR_LOGGING": "1"}  # without a console Qt hides its warnings
     try:
         result = subprocess.run(
             [sys.executable, "-c", PROGRAM, str(stuck), str(while_loading)],
@@ -79,6 +80,7 @@ def test_pressing_x_ends_the_program(tmp_path, stuck, while_loading):
     except subprocess.TimeoutExpired as err:
         pytest.fail(f"still running {TIMEOUT_S} s after it was started; it printed: {err.stdout}")
     assert result.returncode == 0, result.stderr
+    assert "QThreadStorage" not in result.stderr
     assert result.stdout.split("\n")[:-1] == [
         "searching", "loading" if while_loading else "open",
         *(f"shut down {name}" for name in ("imaging", "generator", "scope", "tagger", "coolled"))]

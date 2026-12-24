@@ -99,10 +99,10 @@ def test_a_stuck_driver_does_not_keep_the_program_running(qapp, monkeypatch):
     monkeypatch.setattr(run_mod, "EXIT_WAIT_MS", 50)
     ended = []
 
-    def end(code):  # as os._exit: does not return
+    def end(code):  # as the real one: does not return
         ended.append(code)
         raise KeyboardInterrupt
-    monkeypatch.setattr(run_mod.os, "_exit", end)
+    monkeypatch.setattr(run_mod, "_end_process", end)
     answer = threading.Event()
     Worker(answer.wait).start()
     try:
