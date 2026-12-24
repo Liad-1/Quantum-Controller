@@ -14,9 +14,11 @@
 #      A pull request is then marked merged by GitHub; a to-master/* branch,
 #      or the branch of a Dependabot pull request, is deleted.
 #
-# Pushing to master uses the deploy key in the MASTER_DEPLOY_KEY secret. A
-# ruleset on master lets only that deploy key update it, so nothing can reach
-# master without passing here. Checkout itself uses the read-only job token;
+# Every run first waits for the owner to approve it (the master environment).
+#
+# Pushing to master uses the deploy key in the master environment's
+# MASTER_DEPLOY_KEY secret. A ruleset on master lets only that deploy key
+# update it, so nothing can reach master without passing here. Checkout itself uses the read-only job token;
 # the deploy key is used only for the final push. The lab PC has a single runner, so gate runs
 # queue one after another and master cannot move between test and push.
 #
@@ -51,6 +53,10 @@ jobs:
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, lab-pc]
+    # The master environment holds MASTER_DEPLOY_KEY and needs the owner's
+    # approval, so nothing runs on the lab PC or reaches master until the
+    # owner approves this run. A workflow edited to drop this line gets no key.
+    environment: master
     timeout-minutes: 60
     defaults:
       run:

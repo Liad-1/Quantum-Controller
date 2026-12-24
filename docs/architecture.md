@@ -267,7 +267,7 @@ flowchart LR
     branch["feature branch"]
     prepush["tools/pre_push.ps1<br/>git pre-push hook:<br/>pytest without hardware"]
     dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
-    gate["tests.yml on lab PC<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
+    gate["tests.yml on lab PC<br/>waits for owner approval,<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
     master["master"]
     build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>in the lab PC's venv (CI_PYTHON)"]
     install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
