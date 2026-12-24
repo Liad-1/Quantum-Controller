@@ -269,6 +269,7 @@ flowchart LR
     dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
     gate["tests.yml on lab PC<br/>waits for owner approval,<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
     flag["flag-github-changes.yml<br/>GitHub-hosted: fails a PR<br/>changing .github/<br/>not made by the owner"]
+    hook["tools/lab_pc_job_hook.ps1<br/>copy on the lab PC runs<br/>before every job: refuses<br/>jobs not from master<br/>or owner-approved"]
     master["master"]
     build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>in the lab PC's venv (CI_PYTHON)"]
     install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
@@ -282,6 +283,8 @@ flowchart LR
     gate -->|"all tests pass:<br/>push tested commit,<br/>delete to-master/* or<br/>Dependabot branch"| master
     dependabot --> gate
     master --> build
+    hook -->|"checks each job"| gate
+    hook -->|"checks each job"| build
     build --> install
     local --> local_install
 ```
