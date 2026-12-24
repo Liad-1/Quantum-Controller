@@ -282,6 +282,7 @@ flowchart LR
     flag -->|"warns before<br/>owner approves"| gate
     gate -->|"all tests pass:<br/>push tested commit,<br/>delete to-master/* or<br/>Dependabot branch"| master
     dependabot --> gate
+    dependabot -->|"always flagged"| flag
     master --> build
     hook -->|"checks each job"| gate
     hook -->|"checks each job"| build
