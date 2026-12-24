@@ -27,7 +27,7 @@ from PySide6.QtCore import QObject, Signal
 from app.config import MM_PATH
 from app.gui.qtbase import Relay, Worker
 from app.gui.qtbase import show_error as _show_error
-from app.hardware.microscope import ZStage, find_mm, new_core, open_microscope
+from app.hardware.microscope import ZStage, find_mm, new_core, open_microscope, unload_all
 
 
 class ScopeSession(QObject):
@@ -145,7 +145,7 @@ class ScopeSession(QObject):
         try:
             # Also after a connect abandoned by wait(): its devices are loaded
             if self.core is not None and len(self.core.getLoadedDevices()) > 1:
-                self.core.unloadAllDevices()
+                unload_all(self.core)
         finally:
             self.notify()
 

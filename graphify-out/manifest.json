@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "app/gui/microscope/session.py": {
-    "mtime": 1797946707.402689,
-    "seen": 1797947317.4134328,
-    "ast_hash": "5e254e1317194af32544e0a96201711b",
+    "mtime": 1798115085.09015,
+    "seen": 1798115220.9621463,
+    "ast_hash": "4f22a59b5ded774ea5c2e0e2ed1ecf43",
     "semantic_hash": ""
   },
   "app/gui/microscope/tab.py": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "app/hardware/microscope.py": {
-    "mtime": 1798033619.8789456,
-    "seen": 1798033756.8485417,
-    "ast_hash": "ccc536ac61266218e94239772e38e148",
+    "mtime": 1798115085.09015,
+    "seen": 1798115220.9621863,
+    "ast_hash": "8eb051577cd1f8580860798404e1e6d6",
     "semantic_hash": ""
   },
   ".github/workflows/tests.yml": {
@@ -1014,9 +1014,9 @@
     "semantic_hash": ""
   },
   "app/hardware/coolled.py": {
-    "mtime": 1798037562.4134033,
-    "seen": 1798038066.531392,
-    "ast_hash": "fc2e1f554e508b4c921ee45cbd279fd1",
+    "mtime": 1798115085.09015,
+    "seen": 1798115220.9621847,
+    "ast_hash": "2bdb6533e6888586c9b5a1661d5058e0",
     "semantic_hash": ""
   },
   "tests/gui/test_coolled_page.py": {
@@ -1029,6 +1029,12 @@
     "mtime": 1798037786.1040523,
     "seen": 1798038066.5314293,
     "ast_hash": "f83d65836f838e64e1c131e37be86739",
+    "semantic_hash": ""
+  },
+  "tests/test_driver_lock.py": {
+    "mtime": 1798115085.1104932,
+    "seen": 1798115220.9622228,
+    "ast_hash": "278a15f5448818e412dae14dfe499435",
     "semantic_hash": ""
   }
 }

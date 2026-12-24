@@ -24,6 +24,7 @@ block the connection.
 
 import math
 import os
+import threading
 
 from pymmcore_plus import CMMCorePlus, DeviceType, find_micromanager
 
@@ -40,6 +41,13 @@ LAMP_VOLTAGE_RANGE = (0.0, 12.0)
 # send global commands, which every VCM-D1 on the port obeys.
 VCM_D1_ADDRESS = None
 
+# Hold this while creating a Micro-Manager core and while loading or unloading
+# devices, in any core. The app has two (this one and the pE-4000's, coolled.py),
+# on different threads, and both load the SerialManager driver: doing that at the
+# same time corrupts memory and closes the app without an error. Locking only
+# some of these steps still crashes now and then.
+DRIVER_LOCK = threading.RLock()
+
 
 # ---------------------------------------------------------------- Micro-Manager
 
@@ -54,10 +62,17 @@ def find_mm(mm_path: str | None = None) -> str:
 
 def new_core(mm_path: str) -> CMMCorePlus:
     """A headless Micro-Manager core that finds its device adapters in mm_path."""
-    # Vendor SDK DLLs often live next to the adapters, so Windows must be able to find them.
-    os.environ["PATH"] = mm_path + os.pathsep + os.environ.get("PATH", "")
-    # Given the folder, the core doesn't search for an installed Micro-Manager
-    return CMMCorePlus(mm_path=mm_path)
+    with DRIVER_LOCK:
+        # Vendor SDK DLLs often live next to the adapters, so Windows must be able to find them.
+        os.environ["PATH"] = mm_path + os.pathsep + os.environ.get("PATH", "")
+        # Given the folder, the core doesn't search for an installed Micro-Manager
+        return CMMCorePlus(mm_path=mm_path)
+
+
+def unload_all(core) -> None:
+    """Unload every device of the core, which frees its COM ports."""
+    with DRIVER_LOCK:
+        core.unloadAllDevices()
 
 
 def _check_config(config: str) -> str:
@@ -70,7 +85,8 @@ def start_mm(config: str, mm_path: str) -> CMMCorePlus:
     """Start a headless core and load the config with Micro-Manager's own loader
     (all or nothing: any device failing fails the whole load)."""
     core = new_core(mm_path)
-    core.loadSystemConfiguration(_check_config(config))
+    with DRIVER_LOCK:
+        core.loadSystemConfiguration(_check_config(config))
     return core
 
 
@@ -93,7 +109,8 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
         failed[label] = str(error).strip() or type(error).__name__
         if label in core.getLoadedDevices():
             try:
-                core.unloadDevice(label)
+                with DRIVER_LOCK:
+                    core.unloadDevice(label)
             except Exception:
                 pass
 
@@ -104,6 +121,10 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
             action(*args)
         except Exception as err:
             fail(label, err)
+
+    def load(*device):
+        with DRIVER_LOCK:
+            core.loadDevice(*device)
 
     def initialize_all():
         # Same order as Micro-Manager: serial ports, then hubs, then the rest
@@ -126,7 +147,7 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
             if cmd == "Device" and len(args) >= 3:
                 label = args[0]
                 devices.append(label)
-                attempt(label, core.loadDevice, label, args[1], args[2])
+                attempt(label, load, label, args[1], args[2])
             elif cmd == "Property" and len(args) >= 2:
                 label, prop, value = args[0], args[1], ",".join(args[2:])
                 if label == "Core":
@@ -469,7 +490,7 @@ class Microscope:
 
     def close(self):
         """Unload every device, which releases the COM port."""
-        self.core.unloadAllDevices()
+        unload_all(self.core)
 
 
 def open_microscope(config=MM_CONFIG, mm_path=MM_PATH,
@@ -484,7 +505,7 @@ def open_microscope(config=MM_CONFIG, mm_path=MM_PATH,
     try:
         return Microscope(core, load_config(core, config))
     except Exception:
-        core.unloadAllDevices()
+        unload_all(core)
         raise
 
 
