@@ -1,8 +1,9 @@
 """
 LoadingScreen: what the main window shows while the app starts. It lists each port as it
 is scanned, what was found there, and whether that was skipped or loaded
-(auto_loader.py). The app takes its place when it is done, or at once with
-"Open the app now"; loading then goes on in the background.
+(auto_loader.py). The app takes its place by itself only once every supported
+device is loaded. Otherwise the screen stays, and says what is missing, until
+"Open the app now" is pressed; loading still running goes on in the background.
 
 It is shown before the rest of the app is imported, so it must not import
 anything slow (the instrument drivers, qtbase).
@@ -20,7 +21,7 @@ from app.gui.title_page import TitlePage
 # What a row can be; the value is its color in app/theme.py
 SCANNING, LOADING, SKIPPED, LOADED, FAILED = "TEXT", "ACCENT", "MUTED", "OK", "WARN"
 
-SHOW_RESULT_MS = 2000  # how long the finished list stays
+SHOW_RESULT_MS = 2000  # how long the finished list stays when everything is loaded
 
 
 class LoadingScreen(QWidget):
@@ -92,11 +93,13 @@ class LoadingScreen(QWidget):
             self.headline.setText(text)
         self.table.scrollToItem(item)
 
-    def _finish(self, loaded):
+    def _finish(self, loaded, missing):
         self.bar.setRange(0, 1)
         self.bar.setValue(1)
-        self.headline.setText(f"Loaded: {', '.join(loaded)}" if loaded
-                              else "No supported devices found")
+        if missing:  # never leave by itself: the user must see it
+            self.headline.setText(f"Not loaded: {', '.join(missing)}")
+            return
+        self.headline.setText(f"Loaded: {', '.join(loaded)}")
         QTimer.singleShot(SHOW_RESULT_MS, self, self._leave)
 
     def _leave(self):

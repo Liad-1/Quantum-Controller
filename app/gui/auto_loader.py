@@ -11,7 +11,7 @@ How a port is recognized (nothing is sent to an unknown device):
 
 A supported device that no port showed is looked for once more through its own
 driver, all of them at the same time, in case Windows lists it differently.
-The loading screen waits only SEARCH_MS for that (the NI driver can take minutes
+After SEARCH_MS those still searching are shown as not loaded (the NI driver can take minutes
 to answer while its NI Device Loader service is stopped); it goes on afterwards.
 
 Connecting itself is done by the instrument's page (startup()), and the result
@@ -71,7 +71,9 @@ class AutoLoader(QObject):
     row_added = Signal(str, str)         # port, what is plugged in: the scan is now here
     row_changed = Signal(int, str, str)  # row, state (loading_screen.py), text
     ports_listed = Signal(int)           # how many ports will be scanned
-    finished = Signal(list)              # names of the devices that are connected
+    # The devices that are connected, and the instruments in SUPPORTED that are
+    # not. Again after each search that only ends later.
+    finished = Signal(list, list)
 
     def __init__(self, check, starters, parent=None):
         """
@@ -89,6 +91,7 @@ class AutoLoader(QObject):
         self._waiting = {}    # instrument -> row, while it is connecting
         self._last = False    # past the ports: finished once nothing is waiting
         self._stopped = False
+        self._finished = False
         check.changed.connect(self._collect)
 
     def start(self):
@@ -195,7 +198,9 @@ class AutoLoader(QObject):
             else:
                 state, text = SKIPPED, f"Not found. {details}"
             self.row_changed.emit(row, state, text)
-            if not self._last:
+            if self._finished:
+                self._report()
+            elif not self._last:
                 self._next_port()
         self._finish_if_done()
 
@@ -206,7 +211,12 @@ class AutoLoader(QObject):
     def _finish(self):
         """The searches still running report to DeviceCheck when they end."""
         if not self._stopped:
-            self._stopped = True
+            self._stopped = self._finished = True
             for row in self._waiting.values():
                 self.row_changed.emit(row, SKIPPED, "No answer yet: still searching in the background")
-            self.finished.emit(self.check.available())
+            self._report()
+
+    def _report(self):
+        loaded = self.check.available()
+        self.finished.emit(loaded, [name for name, device in SUPPORTED.items()
+                                    if not set(device.checks) & set(loaded)])

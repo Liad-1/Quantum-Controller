@@ -11,6 +11,7 @@ from app.gui.loading_screen import LoadingScreen
 from app.gui.startup import make_application
 from app.hardware.ports import Port
 
+EVERYTHING = ("myDAQ", "Time Tagger", "CoolLED pE-4000", "NikonTE2000")  # one kind of DAQ is enough
 MOUSE = Port("USB port 1 (hub 1)", "Mouse", r"USB\VID_30FA&PID_1040\1")
 MYDAQ = Port("USB port 2 (hub 1)", "NI myDAQ", r"USB\VID_3923&PID_755B\1")
 COM4 = Port("COM4", "Communications Port", r"ACPI\PNP0501\1")
@@ -66,7 +67,29 @@ def test_known_devices_are_loaded_and_others_skipped(qtbot, ports):
     assert rows[3][2] == "Loaded. myDAQ details"
     assert rows[4:] == [["Not on a port", name, f"Not found. {name} details"]
                         for name in ("Time Tagger", "CoolLED pE-4000")]
-    qtbot.waitUntil(lambda: rig.opened == [True])  # then the app is shown, once
+
+
+def test_the_app_opens_by_itself_when_everything_is_loaded(qtbot, ports):
+    ports += [COM4, MYDAQ]
+    rig = Rig(qtbot, works=EVERYTHING)
+    with qtbot.waitSignal(rig.loader.finished) as finished:
+        rig.loader.start()
+    assert finished.args[1] == []
+    qtbot.waitUntil(lambda: rig.opened == [True])
+
+
+@pytest.mark.parametrize("missing", ["Waveform Generator", "Time Tagger", "CoolLED pE-4000",
+                                     "NikonTE2000"])
+def test_the_app_does_not_open_by_itself_when_one_is_missing(qtbot, ports, missing):
+    ports += [COM4, MYDAQ]
+    rig = Rig(qtbot, works=set(EVERYTHING) - set(SUPPORTED[missing].checks))
+    with qtbot.waitSignal(rig.loader.finished):
+        rig.loader.start()
+    qtbot.wait(100)
+    assert rig.opened == []
+    assert rig.screen.headline.text() == f"Not loaded: {missing}"
+    rig.screen.open_button.click()
+    assert rig.opened == [True]
 
 
 def test_a_known_device_that_fails_is_shown_and_the_scan_goes_on(qtbot, ports):
@@ -80,7 +103,7 @@ def test_a_known_device_that_fails_is_shown_and_the_scan_goes_on(qtbot, ports):
         rig.loader.start()
     assert rig.rows()[0][2] == "Waveform Generator: not loaded. driver crashed"
     assert rig.rows()[1][2].startswith("Skipped")
-    assert rig.screen.headline.text() == "No supported devices found"
+    assert rig.screen.headline.text() == f"Not loaded: {', '.join(SUPPORTED)}"
 
 
 def test_the_microscope_is_not_tried_without_its_com_ports(qtbot, ports):
@@ -120,18 +143,21 @@ def test_the_app_can_be_opened_while_a_device_is_still_loading(qtbot, ports):
     assert rig.opened == [True], "not opened a second time"
 
 
-def test_a_driver_that_does_not_answer_holds_the_screen_only_briefly(qtbot, ports, monkeypatch):
+def test_the_app_waits_for_a_driver_that_answers_late(qtbot, ports, monkeypatch):
     monkeypatch.setattr(loader_mod, "SEARCH_MS", 50)
-    ports += [MOUSE]
-    rig = Rig(qtbot, works=("myDAQ",))
+    ports += [COM4]
+    rig = Rig(qtbot, works=EVERYTHING)
     rig.loader.starters["Waveform Generator"] = lambda: None
     with qtbot.waitSignal(rig.loader.finished):
         rig.loader.start()
     assert rig.rows()[1][1:] == ["Waveform Generator",
                                  "No answer yet: still searching in the background"]
-    assert rig.check.checking(["myDAQ"]), "still open"
+    qtbot.wait(100)
+    assert rig.opened == [], "not everything is loaded yet"
+    assert rig.screen.headline.text() == "Not loaded: Waveform Generator"
     rig.connect("Waveform Generator")  # it answers after all
-    assert rig.check.available() == ["myDAQ"]
+    assert rig.rows()[1][2] == "Loaded. myDAQ details"
+    qtbot.waitUntil(lambda: rig.opened == [True])
 
 
 def test_nothing_more_is_connected_once_the_app_closes(qtbot, ports):

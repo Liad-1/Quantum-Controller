@@ -17,7 +17,7 @@ from app.gui.qtbase import Worker
 
 
 class FakeLoader(QObject):
-    ports_listed, finished = Signal(int), Signal(list)
+    ports_listed, finished = Signal(int), Signal(list, list)
     row_added, row_changed = Signal(str, str), Signal(int, str, str)
     started = False
 
