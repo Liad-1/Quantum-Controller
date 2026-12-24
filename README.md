@@ -43,9 +43,10 @@ lists what was found instead.
 `--debug` also offers a simulated myDAQ, Time Tagger and pE-4000; without `--debug` the app only
 uses real hardware.
 
-Before any window opens, the app checks that the PC has the NI-DAQmx driver. If
-it is missing, the app says so and doesn't start, with `--debug` too. See
-`app/hardware/requirements.py`.
+At start-up the app checks that the PC has the NI-DAQmx driver
+(`driver_problem()` in `app/hardware/mydaq.py`). If it is missing, the app
+still opens: the Waveform Generator page and Imaging's panels are greyed out,
+with a red message saying why. With `--debug` the simulated device still works.
 
 The Time Tagger needs the Swabian Time Tagger software, for its USB driver, and
 the `Swabian-TimeTagger` package, which is in `requirements-app.txt`. The rest of the

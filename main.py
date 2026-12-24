@@ -21,7 +21,7 @@ settings.start_log(__version__)  # first, so it also catches errors while import
 from app import config  # noqa: E402
 from app.gui.app import App, make_application, parse_args  # noqa: E402
 from app.gui.qtbase import show_error  # noqa: E402
-from app.hardware.requirements import missing_requirements  # noqa: E402
+from app.hardware.mydaq import driver_problem  # noqa: E402
 from app.waveforms.raster import ScanConfigError, get_scan  # noqa: E402
 
 
@@ -32,19 +32,14 @@ def main():
         # Don't start with other limits or calibration than the user asked for
         show_error("Settings", config.SETTINGS_ERROR)
         sys.exit(1)
-    missing = missing_requirements()
-    if missing:
-        # Checked on every start, so this shows until everything is installed
-        show_error("Missing requirements", "Quantum Controller can't start:\n\n"
-                   + "\n\n".join(missing))
-        sys.exit(1)
     try:
         get_scan()  # check the scan grid before any window opens
     except ScanConfigError as err:
         # The scan grid needs more voltage than the outputs allow: don't start
         show_error("Scan settings", err)
         sys.exit(1)
-    window = App(debug=args.debug)
+    # Without the NI driver the app still opens; what needs it is greyed out
+    window = App(debug=args.debug, daq_problem=driver_problem())
     window.show()
     sys.exit(qt_app.exec())
 

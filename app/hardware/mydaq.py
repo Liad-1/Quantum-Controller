@@ -25,18 +25,32 @@ lines differ too (do_lines).
 Arrays are always (samples, 2): column 0 = ao0 / ai_channels[0], column 1 =
 ao1 / ai_channels[1].
 
-Without the NI driver only the simulated device is offered (nidaqmx itself
-must be installed).
+Without the NI driver, or without the nidaqmx package, only the simulated
+device is offered; driver_problem() says why real ones can't be used.
 """
 
 import contextlib
+import sys
 import time
 
-import nidaqmx
 import numpy as np
-from nidaqmx.constants import AcquisitionType, LineGrouping, ProductCategory, TerminalConfiguration
-from nidaqmx.errors import DaqError
-from nidaqmx.system import System
+
+try:
+    import nidaqmx
+    from nidaqmx.constants import (AcquisitionType, LineGrouping, ProductCategory,
+                                   TerminalConfiguration)
+    from nidaqmx.errors import DaqError, DaqNotFoundError
+    from nidaqmx.system import System
+    _import_error = None
+except ImportError as err:  # only the simulated device works
+    nidaqmx = System = None
+    AcquisitionType = LineGrouping = ProductCategory = TerminalConfiguration = None
+    _import_error = err
+
+    class DaqError(Exception):
+        """Stands in for nidaqmx's, which is never raised without it."""
+
+    DaqNotFoundError = DaqError
 
 from app.config import MIODAQ_INPUTS
 
@@ -188,6 +202,24 @@ def device_kind(device):
             return MYDAQ
     except Exception:  # unreadable, or not a real nidaqmx Device
         pass
+    return None
+
+
+def driver_problem():
+    """Why real myDAQs and mioDAQs can't be used on this PC, as a short message
+    saying how to fix it; None if they can. Loads the NI driver to find out."""
+    if System is None:
+        return (f"The nidaqmx Python package is missing ({_import_error}). "
+                "Install it with: pip install -r requirements-app.txt")
+    if sys.platform == "darwin":
+        return "NI-DAQmx has no macOS driver: the myDAQ and mioDAQ need Windows or Linux."
+    try:
+        System.local().driver_version  # reading it loads the driver
+    except DaqNotFoundError:
+        return ("The NI-DAQmx driver is not installed. "
+                "Install NI-DAQmx from ni.com, then restart the app.")
+    except Exception as err:
+        return f"The NI-DAQmx driver does not work: {err}"
     return None
 
 

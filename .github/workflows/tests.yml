@@ -11,8 +11,8 @@
 #      already contains master, otherwise a merge commit,
 #   3. runs the whole test suite on that combined result,
 #   4. only if every test passes, pushes that exact tested commit to master.
-#      A pull request is then marked merged by GitHub; a to-master/* branch
-#      is deleted.
+#      A pull request is then marked merged by GitHub; a to-master/* branch,
+#      or the branch of a Dependabot pull request, is deleted.
 #
 # Pushing to master uses the deploy key in the MASTER_DEPLOY_KEY secret. A
 # ruleset on master lets only that deploy key update it, so nothing can reach
@@ -24,7 +24,7 @@
 #     AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- / AI1-, NO DIO wiring
 # (see tests/conftest.py and tests/hardware/analog/conftest.py).
 
-name: tests
+name: Test and Merge to Master
 
 on:
   pull_request:
@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   tests:
-    name: tests
+    name: Run tests on Lab PC
     # Never run code from forks on the lab PC, and skip branch deletions.
     if: >-
       github.event.deleted != true &&
@@ -154,7 +154,9 @@ jobs:
               throw "Push to master rejected (master moved or key lacks access). Re-run this workflow."
             }
             Write-Host "master is now $env:TESTED_SHA"
-            if ($env:IS_PR -ne 'true') {
+            # A to-master/* branch is done once it is in master. So is a
+            # Dependabot PR's branch; other PR branches are left to their owner.
+            if ($env:IS_PR -ne 'true' -or $env:CANDIDATE_NAME -like 'dependabot/*') {
               git -c core.sshCommand="$sshCmd" push $remote --delete "refs/heads/$env:CANDIDATE_NAME"
               if ($LASTEXITCODE -ne 0) { Write-Warning "Could not delete $env:CANDIDATE_NAME" }
             }

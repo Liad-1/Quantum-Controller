@@ -19,7 +19,7 @@
 # (NETWORK SERVICE) may write the shortcut:
 #     icacls "C:\Users\Public\Desktop" /grant "*S-1-5-20:(OI)(CI)M"
 
-name: build-exe
+name: Build on Lab PC
 
 on:
   push:
@@ -41,7 +41,7 @@ env:
 
 jobs:
   build:
-    name: build-exe
+    name: Build and install app
     # A run started by hand on another branch would put untested code on the desktop
     if: github.ref == 'refs/heads/master'
     runs-on: [self-hosted, lab-pc]

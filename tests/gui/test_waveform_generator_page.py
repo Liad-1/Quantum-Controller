@@ -263,3 +263,43 @@ def test_wave_too_fast_for_the_scan_rate_is_refused(page, errors):
     page.outputs.start()
     assert errors[-1][0] == "Invalid input" and "with a scan" in errors[-1][1]
     assert not page.session.device.outputting
+
+
+# --- without the NI driver ----------------------------------------------------
+PROBLEM = "The NI-DAQmx driver is not installed."
+
+
+def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot):
+    make_application()
+    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, daq_problem=PROBLEM)
+    qtbot.addWidget(p)
+    p.show()
+    assert not p.ui.generator.isEnabled()
+    assert not p.device_panel.isEnabled()
+    assert not p.ui.analogBox.isEnabled()
+    assert not p.ui.digitalBox.isEnabled()
+    assert p.problem_label.isVisible() and p.problem_label.isEnabled()
+    assert PROBLEM in p.problem_label.text()
+    assert p.problem_label.property("status") == "warn"
+
+    reports = []
+    p.checked.connect(lambda *args: reports.append(args))
+    p._startup()
+    assert reports == [(MYDAQ, False, PROBLEM), (MIODAQ, False, PROBLEM)]
+
+
+def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot):
+    make_application()
+    p = WaveformGeneratorPage(DeviceSession(), auto_connect=False, simulated=True,
+                              daq_problem=PROBLEM)
+    qtbot.addWidget(p)
+    p.show()
+    assert p.device_panel.isEnabled() and p.ui.generator.isEnabled()
+    assert "Only the simulated device" in p.problem_label.text()
+    connect(p)
+    assert p.ui.analogBox.isEnabled()
+    p.shutdown()
+
+
+def test_with_driver_no_message(page):
+    assert not page.problem_label.isVisible()
