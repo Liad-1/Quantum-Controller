@@ -3,8 +3,8 @@ Swabian Time Tagger, with a simulated one for use without hardware.
 
     tagger = open_tagger(list_taggers()[0])
     tagger.set_trigger_level(1, 0.5)
-    tagger.start_counts(1, binwidth_ms=10, window_s=10)
-    t, rate = tagger.counts()      # seconds (0 = now), counts/s
+    tagger.start_counts([1, 2], binwidth_ms=10, window_s=10)
+    t, rates = tagger.counts()     # seconds (0 = now), counts/s: a row per channel
     tagger.close()
 
 If the Swabian library is missing the app still runs: only connecting to a
@@ -100,20 +100,20 @@ class TimeTaggerDevice:
         else:
             self._test_channels.discard(channel)
 
-    def start_counts(self, channel, binwidth_ms, window_s):
+    def start_counts(self, channels, binwidth_ms, window_s):
         bins = _bins(binwidth_ms, window_s)
         self.stop_counts()
         self._binwidth_ps = round(binwidth_ms * PS_PER_MS)
-        self._counter = self._lib.Counter(self._tagger, channels=[channel],
+        self._counter = self._lib.Counter(self._tagger, channels=list(channels),
                                           binwidth=self._binwidth_ps, n_values=bins)
 
     def counts(self):
-        """(time in s with 0 = now, count rate in counts/s)"""
+        """(time in s with 0 = now, count rates in counts/s: a row per channel)"""
         counter = self._counter
         if counter is None:
             raise RuntimeError("Not counting: call start_counts first.")
         t = counter.getIndex() / PS_PER_S
-        return t - t[-1], counter.getData()[0] / (self._binwidth_ps / PS_PER_S)
+        return t - t[-1], counter.getData() / (self._binwidth_ps / PS_PER_S)
 
     def stop_counts(self):
         counter, self._counter = self._counter, None
@@ -141,7 +141,7 @@ class SimulatedTagger:
         self.channels = list(range(1, 9))
         self._levels = dict.fromkeys(self.channels, 0.5)
         self._test_channels = set()
-        self._channel = None
+        self._channels = []  # being counted
         self._rng = np.random.default_rng()
 
     def trigger_level(self, channel):
@@ -160,25 +160,27 @@ class SimulatedTagger:
         else:
             self._test_channels.discard(channel)
 
-    def start_counts(self, channel, binwidth_ms, window_s):
-        self._counts = np.zeros(_bins(binwidth_ms, window_s))
+    def start_counts(self, channels, binwidth_ms, window_s):
+        self._counts = np.zeros((len(channels), _bins(binwidth_ms, window_s)))
         self._binwidth_s = binwidth_ms / 1e3
-        self._channel = channel
+        self._channels = list(channels)
         self._t_start, self._filled = time.monotonic(), 0
 
     def counts(self):
         done = int((time.monotonic() - self._t_start) / self._binwidth_s)
-        n = min(done - self._filled, len(self._counts))  # bins since the last call
+        bins = self._counts.shape[1]
+        n = min(done - self._filled, bins)  # bins since the last call
         self._filled = done
         if n:
-            rate = self.TEST_RATE if self.test_signal(self._channel) else self.RATE
-            new = self._rng.poisson(rate * self._binwidth_s, n)
-            self._counts = np.concatenate([self._counts[n:], new])
-        t = np.arange(1 - len(self._counts), 1) * self._binwidth_s
+            rates = [self.TEST_RATE if self.test_signal(c) else self.RATE
+                     for c in self._channels]
+            new = [self._rng.poisson(rate * self._binwidth_s, n) for rate in rates]
+            self._counts = np.concatenate([self._counts[:, n:], new], axis=1)
+        t = np.arange(1 - bins, 1) * self._binwidth_s
         return t, self._counts / self._binwidth_s
 
     def stop_counts(self):
-        self._channel = None
+        self._channels = []
 
     def close(self):
         self.stop_counts()

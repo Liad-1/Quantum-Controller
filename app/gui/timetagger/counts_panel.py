@@ -1,5 +1,6 @@
 """
-CountsPanel: live count rate of the input channel chosen in the SettingsPanel.
+CountsPanel: live count rate of the one or two input channels chosen in the
+SettingsPanel, plotted one under the other.
 Layout: app/gui/ui/counts_panel.ui.
 """
 
@@ -14,24 +15,20 @@ REDRAW_MS = 100
 
 
 class CountsPanel(QGroupBox):
-    def __init__(self, session, channel, figure, canvas, parent=None):
+    def __init__(self, session, channels, figure, canvas, parent=None):
         """
-        channel() : the input channel to count
+        channels() : the one or two input channels to count
         figure, canvas : where the count rate is plotted
         """
         super().__init__(parent)
         self.ui = ui = Ui_CountsPanel()
         ui.setupUi(self)
         self.session = session
-        self._channel = channel
-        self.canvas = canvas
-
-        self.ax = figure.add_subplot()
-        (self.line,) = self.ax.plot([], [], color=theme.BLUE)
-        self.ax.set_xlabel("time [s]")
-        self.ax.set_ylabel("count rate [counts/s]")
-        self.ax.set_title("Connect a Time Tagger and press Start")
-        self.ax.grid(True, alpha=0.3)
+        self._channels = channels
+        self.figure, self.canvas = figure, canvas
+        self.axes, self.lines = [], []  # one per plotted channel, top to bottom
+        self._set_plots(1)
+        self.axes[0].set_title("Connect a Time Tagger and press Start")
 
         self._timer = QTimer(self)
         self._timer.setInterval(REDRAW_MS)
@@ -44,6 +41,25 @@ class CountsPanel(QGroupBox):
     @property
     def running(self):
         return self.session.counting
+
+    def show_second(self, on):
+        """Show an empty plot for a second channel, or remove it."""
+        self._set_plots(2 if on else 1)
+
+    def _set_plots(self, count):
+        """Show `count` empty plots, one under the other; does nothing if it already does."""
+        if count == len(self.axes):
+            return
+        self.figure.clear()
+        self.axes = list(self.figure.subplots(count, 1, sharex=True, squeeze=False)[:, 0])
+        self.lines = []
+        for ax, color in zip(self.axes, (theme.BLUE, theme.CORAL)):
+            self.lines += ax.plot([], [], color=color)
+            ax.set_ylabel("count rate [counts/s]")
+            ax.grid(True, alpha=0.3)
+        self.axes[-1].set_xlabel("time [s]")
+        self.canvas.toolbar.update()  # its zoom history is of the plots just removed
+        self.canvas.draw_idle()
 
     def _toggle(self):
         if self.running:
@@ -58,15 +74,20 @@ class CountsPanel(QGroupBox):
         except ValueError:
             show_error("Invalid input", "Bin width and time window must be numbers.", self)
             return
-        self._shown_channel = self._channel()
+        channels = self._channels()
+        if len(set(channels)) < len(channels):
+            show_error("Invalid input", "The second channel must differ from the first.", self)
+            return
         try:
-            self.session.device.start_counts(self._shown_channel, binwidth_ms, window_s)
+            self.session.device.start_counts(channels, binwidth_ms, window_s)
         except ValueError as err:
             show_error("Invalid input", err, self)
             return
         except Exception as err:
             show_error("Time Tagger error", err, self)
             return
+        self._shown_channels = channels
+        self._set_plots(len(channels))
         self._timer.start()
         self.session.set_counting(True)
 
@@ -84,16 +105,17 @@ class CountsPanel(QGroupBox):
         if not self.isVisible():  # another page is shown; counting goes on
             return
         try:
-            t, rate = self.session.device.counts()
+            t, rates = self.session.device.counts()
         except Exception as err:
             self.stop()  # first: the error box must not be shown on every tick
             show_error("Time Tagger error", err, self)
             return
-        self.line.set_data(t, rate)
-        top = rate.max()
-        self.ax.set_xlim(t[0], t[-1])
-        self.ax.set_ylim(0, top * 1.1 if top > 0 else 1)
-        self.ax.set_title(f"Channel {self._shown_channel}: {rate[-1]:,.0f} counts/s")
+        for ax, line, channel, rate in zip(self.axes, self.lines, self._shown_channels, rates):
+            line.set_data(t, rate)
+            top = rate.max()
+            ax.set_xlim(t[0], t[-1])
+            ax.set_ylim(0, top * 1.1 if top > 0 else 1)
+            ax.set_title(f"Channel {channel}: {rate[-1]:,.0f} counts/s")
         self.canvas.draw_idle()
 
     def _update(self):
