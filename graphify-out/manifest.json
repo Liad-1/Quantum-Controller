@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "PROBLEMS.md": {
-    "mtime": 1798198210.0,
-    "seen": 1798198254.4038088,
-    "ast_hash": "0ff1370171c6ab6026ecbea133459684",
+    "mtime": 1798211016.0,
+    "seen": 1798211048.7508256,
+    "ast_hash": "00092341960f544a51d90e97864444ce",
     "semantic_hash": ""
   },
   "tests/test_stop.py": {
@@ -1098,8 +1098,8 @@
     "semantic_hash": ""
   },
   "app/gui/main_window.py": {
-    "mtime": 1798141380.0,
-    "seen": 1798195088.027846,
+    "mtime": 1798211046.0,
+    "seen": 1798211048.7505834,
     "ast_hash": "294fa6e5ef055bea385885c526bff3fd",
     "semantic_hash": ""
   },
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_first_window.py": {
-    "mtime": 1798198210.0,
-    "seen": 1798198254.4037216,
-    "ast_hash": "5534d099c2f0c894b2f93c73343e36f5",
+    "mtime": 1798211036.0,
+    "seen": 1798211048.750739,
+    "ast_hash": "9268b197255d1f41b0710ec8962cddc6",
     "semantic_hash": ""
   },
   "tests/test_alignment.py": {

@@ -45,7 +45,6 @@ def show_and_report(window):
     user32.GetWindow.restype = wintypes.HWND
     user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
     user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
-    user32.IsWindowVisible.argtypes = [wintypes.HWND]
     hwnd = int(window.winId())
     for name, kind in (("small", 0), ("big", 1)):
         icon = user32.SendMessageW(hwnd, 0x007F, kind, 0)  # WM_GETICON
@@ -55,7 +54,9 @@ def show_and_report(window):
     shell32.GetCurrentProcessExplicitAppUserModelID(ctypes.byref(app_id))
     (folder / "result.json").write_text(json.dumps({
         "drawn": drawn,
-        "visible": bool(user32.IsWindowVisible(hwnd)),
+        # The window's own WS_VISIBLE, not IsWindowVisible: that is always false on the
+        # lab PC, whose runner is a Windows service, so its desktop is never on a screen.
+        "visible": bool(user32.GetWindowLongW(hwnd, -16) & 0x10000000),
         "owned": bool(user32.GetWindow(hwnd, 4)),                      # GW_OWNER
         "tool": bool(user32.GetWindowLongW(hwnd, -20) & 0x00000080),  # WS_EX_TOOLWINDOW
         "app_id": app_id.value}))

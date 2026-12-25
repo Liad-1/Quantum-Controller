@@ -110,12 +110,6 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   window draws the time axis backwards.
 - **Fix:** accept only positive numbers.
 
-### 15. `requirements.txt` mixes app, test and graphify packages
-
-The lab PC therefore installs far more than it needs. Test and development
-packages could have their own files, next to
-[requirements-app.txt](requirements-app.txt).
-
 ### 16. The app and the hardware tests can still disturb each other
 
 - **Where:** the "Check Quantum Controller is closed" step in
