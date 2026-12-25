@@ -121,14 +121,6 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   myDAQ, such as NI MAX test panels, would still not be caught. Worth doing if
   failed gate runs from this start happening.
 
-### 17. The description of `app/hardware` is out of date
-
-- **Where:** [\_\_init\_\_.py](app/hardware/__init__.py)
-- **Status:** from code
-- **Problem:** it says "Hardware drivers (NI myDAQ)", but the package also has the
-  drivers of the mioDAQ, Time Tagger, microscope, shutter and CoolLED pE-4000.
-- **Fix:** name them all, or just say "Instrument drivers".
-
 ## Missing features
 
 - **Imaging does not produce an image.** It plays the scan and records the
