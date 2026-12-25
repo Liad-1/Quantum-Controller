@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1798194960.0,
-    "seen": 1798195088.0280645,
-    "ast_hash": "f83a6caf520cf09e3fbec184f9d9ace4",
+    "mtime": 1798195326.0,
+    "seen": 1798195408.9900014,
+    "ast_hash": "e4b35e30d3055e29d01941d2232aaa90",
     "semantic_hash": ""
   },
   "app/gui/microscope/mm_widgets/__init__.py": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "app/gui/startup.py": {
-    "mtime": 1798140850.0,
-    "seen": 1798195088.027888,
-    "ast_hash": "3e0c2dec1dc62b1c2dbdc0ba97b48f8a",
+    "mtime": 1798195336.0,
+    "seen": 1798195408.9897888,
+    "ast_hash": "02c991d7b4537da8fc18da46bc880df1",
     "semantic_hash": ""
   },
   "app/hardware/ports.py": {
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "app/app.py": {
-    "mtime": 1798194960.0,
-    "seen": 1798195088.0278084,
-    "ast_hash": "9009c074fad26136c6357ffe9c958916",
+    "mtime": 1798195326.0,
+    "seen": 1798195408.9896924,
+    "ast_hash": "b892b36af584148f459b724ae1f1e418",
     "semantic_hash": ""
   }
 }

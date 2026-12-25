@@ -33,7 +33,6 @@ flowchart TD
     run --> gui
     main --> run
     run --> core
-    run --> waveforms
 
     hardware --> nidaqmx
     hardware --> swabian
@@ -75,7 +74,7 @@ flowchart LR
     end
 
     subgraph gui["app/gui"]
-        startup["startup.py<br/>options, Qt application"]
+        startup["startup.py<br/>options, Qt application,<br/>settings check"]
         loader["auto_loader.py<br/>AutoLoader"]
         App["app.py<br/>App window"]
         selector["selector_tab.py"]
@@ -120,9 +119,9 @@ flowchart LR
     %% entry point
     main --> run
     run --> mainwin
-    run --> raster
     run --> App
     run --> startup
+    startup --> raster
 
     %% start-up: scan the ports, connect what is supported
     mainwin --> loadscr

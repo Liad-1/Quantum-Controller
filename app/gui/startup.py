@@ -1,7 +1,7 @@
 """
-The first steps of starting the GUI: the command line options and the Qt
-application. Kept out of app.py, which takes seconds to import, so the loading
-screen can open before that.
+The first steps of starting the GUI: the command line options, the Qt
+application and the check of the settings. Kept out of app.py, which takes
+seconds to import, so the loading screen can open before that.
 """
 
 import argparse
@@ -12,6 +12,7 @@ from pathlib import Path
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
+from app import config
 from app.gui.style import STYLE, apply_style
 
 LOGO = Path(__file__).parent / "assets" / "logo.ico"
@@ -42,3 +43,21 @@ def make_application(argv=None):
     apply_style(app)
     app.setWindowIcon(QIcon(str(LOGO)))  # title bar and taskbar, for every window
     return app
+
+
+def check_settings():
+    """Before the app is shown: exit if the settings or the scan grid are wrong.
+    Call it with the window already up: its imports take a while."""
+    from app.gui.qtbase import show_error
+    from app.waveforms.raster import ScanConfigError, get_scan
+
+    if config.SETTINGS_ERROR:
+        # Don't start with other limits or calibration than the user asked for
+        show_error("Settings", config.SETTINGS_ERROR)
+        sys.exit(1)
+    try:
+        get_scan()
+    except ScanConfigError as err:
+        # The scan grid needs more voltage than the outputs allow: don't start
+        show_error("Scan settings", err)
+        sys.exit(1)
