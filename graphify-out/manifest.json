@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "app/gui/signal_tab.py": {
-    "mtime": 1798198200.0,
-    "seen": 1798198254.4036105,
-    "ast_hash": "a3136cc4874db04da4ada99570cb56ff",
+    "mtime": 1798211332.0,
+    "seen": 1798211372.9609478,
+    "ast_hash": "411570c662e77e4ac3a87dcdc4b29a84",
     "semantic_hash": ""
   },
   "app/gui/timetagger/__init__.py": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_signal_tab.py": {
-    "mtime": 1798198200.0,
-    "seen": 1798198254.4037328,
-    "ast_hash": "229dce741b2e7e555dfed71b0a0c5656",
+    "mtime": 1798211332.0,
+    "seen": 1798211372.9610767,
+    "ast_hash": "1688aab86fcb7f1a8a84e3c0a4b63883",
     "semantic_hash": ""
   },
   "tests/gui/test_timetagger_page.py": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "PROBLEMS.md": {
-    "mtime": 1798211016.0,
-    "seen": 1798211048.7508256,
-    "ast_hash": "00092341960f544a51d90e97864444ce",
+    "mtime": 1798211332.0,
+    "seen": 1798211372.961154,
+    "ast_hash": "1a82b67e8c794b060bb825915c446393",
     "semantic_hash": ""
   },
   "tests/test_stop.py": {
