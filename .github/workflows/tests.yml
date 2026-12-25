@@ -14,6 +14,8 @@
 #      A pull request is then marked merged by GitHub; a to-master/* branch,
 #      or the branch of a Dependabot pull request, is deleted.
 #
+# Started by hand ("Run workflow"), it only tests the branch: step 4 is skipped.
+#
 # Every run first waits for the owner to approve it (the master environment).
 #
 # Pushing to master uses the deploy key in the master environment's
@@ -127,7 +129,9 @@ jobs:
 
       # Reached only if every test passed. A plain (non-force) push: if master
       # moved since the fetch above, it is rejected and nothing untested lands.
+      # Skipped when started by hand, which only tests.
       - name: Push tested commit to master
+        if: github.event_name != 'workflow_dispatch'
         env:
           DEPLOY_KEY: ${{ secrets.MASTER_DEPLOY_KEY }}
         run: |

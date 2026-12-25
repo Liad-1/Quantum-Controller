@@ -1,7 +1,7 @@
 # Known problems
 
-From a code review on 2026-12-17 (commit `b9d8653`). No lab hardware was used. The
-tests that need no hardware all pass.
+From a code review on 2026-12-17 (commit `b9d8653`), checked again on 2026-12-24
+(commit `3ab200f`). No lab hardware was used. The tests that need no hardware all pass.
 
 **Reproduced** means the problem was triggered without hardware. **From code**
 means it was found by reading the code and still needs confirming. Fixed problems are
@@ -17,18 +17,6 @@ removed from this list.
   any. A mistyped position could drive the objective into the sample. The Perfect
   Focus offset has no setting for a limit at all.
 - **Fix:** set a safe range. Someone who knows the setup has to choose it.
-
-### 4. Running the workflow by hand merges and deletes the branch
-
-- **Where:** `workflow_dispatch` and the last step of
-  [tests.yml](.github/workflows/tests.yml)
-- **Status:** from code
-- **Problem:** started by hand on a branch such as `qt-migration`, it pushes that
-  branch to `master` if the tests pass, then deletes the branch on GitHub. The
-  deletion is meant for `to-master/*` branches, but runs for everything that is not a
-  pull request.
-- **Fix:** only push and delete when the branch name starts with `to-master/`, so a
-  run by hand only tests.
 
 ## Robustness
 
@@ -86,10 +74,12 @@ All of this can be tested without hardware:
   line scans, padding and the voltage check. Only the axes and `RASTER_DIRECTION` are
   tested.
 - signal shapes ([signals.py](app/waveforms/signals.py))
-- loopback analysis ([loopback.py](app/hardware/loopback.py))
+- loopback analysis ([loopback.py](app/hardware/loopback.py)): only the input names
+  in its results are tested.
 - recording alignment (`_find_start` and `_Aligner` in [mydaq.py](app/hardware/mydaq.py))
 - `load_config` and the lamp limit checks
-  ([microscope.py](app/hardware/microscope.py))
+  ([microscope.py](app/hardware/microscope.py)). For `load_config`, only a device that
+  fails to load, and the lock around loading, are tested.
 
 ### 10. No automated test covers the real microscope
 
@@ -160,21 +150,31 @@ packages could have their own files, next to
   myDAQ, such as NI MAX test panels, would still not be caught. Worth doing if
   failed gate runs from this start happening.
 
+### 17. The description of `app/hardware` is out of date
+
+- **Where:** [\_\_init\_\_.py](app/hardware/__init__.py)
+- **Status:** from code
+- **Problem:** it says "Hardware drivers (NI myDAQ)", but the package also has the
+  drivers of the mioDAQ, Time Tagger, microscope, shutter and CoolLED pE-4000.
+- **Fix:** name them all, or just say "Instrument drivers".
+
 ## Missing features
 
 - **Imaging does not produce an image.** It plays the scan and records the
   voltages, but no photon counts are assigned to pixels.
-- **Scans always show as offline.** Each one requires a laser in
-  `SCAN_REQUIREMENTS`, and no laser is supported yet.
-- **G2 and Lifetime** are empty pages.
+- **Online / Offline is only checked at start-up.** Connecting or disconnecting an
+  instrument later does not change what a scan shows
+  ([device_check.py](app/gui/device_check.py)).
+- **G2 and Lifetime** are empty pages, but show "Online" when their instruments were
+  found at start-up.
 
 ## Possible start-up checks
 
-At start-up the app checks only for the NI-DAQmx driver
-(`driver_problem()` in [mydaq.py](app/hardware/mydaq.py)); without it the
-waveform generator's controls are greyed out with a message saying why. These
-are also needed and are not in the repo. Without one of them a single
-instrument fails, but the app still opens.
+At start-up the loading screen shows which instruments were connected, but the only
+driver the app checks for is NI-DAQmx (`driver_problem()` in
+[mydaq.py](app/hardware/mydaq.py)); without it the waveform generator's controls are
+greyed out with a message saying why. These are also needed and are not in the repo.
+Without one of them a single instrument fails, but the app still opens.
 
 - **Time Tagger USB driver.** It comes with Swabian's Time Tagger software, not
   with the `Swabian-TimeTagger` package. Without it the Time Tagger page finds no
@@ -184,7 +184,8 @@ instrument fails, but the app still opens.
   in `SerialPort` in [microscope.py](app/hardware/microscope.py), and on the
   connect panel's label. A PC that reaches the TE2000 through a USB-to-serial
   adapter needs that adapter's driver, and Windows must name the port COM4.
-  Otherwise connecting fails. The port could become a setting.
+  Otherwise the loading screen only says that COM4 is not on this PC. The port could
+  become a setting.
 - **Visual C++ runtime.** The Micro-Manager drivers and the Time Tagger DLLs need
   `msvcp140.dll` and `vcruntime140.dll`. The build has its own copies, from Qt
   and the Swabian package, but it has not been tried on a PC without the runtime
