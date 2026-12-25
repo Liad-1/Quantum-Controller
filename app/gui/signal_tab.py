@@ -12,6 +12,8 @@ Typed values (amplitude, frequency, offset, time window) apply on Enter.
 Layout: app/gui/ui/signal_tab.ui.
 """
 
+import math
+
 import numpy as np
 from PySide6.QtWidgets import QButtonGroup, QRadioButton, QWidget
 
@@ -127,11 +129,23 @@ class SignalTab(QWidget):
         ao1 = self.ao1.build(self.scans, CLOCK_RATE, pattern)
         return np.column_stack([ao0, ao1]), self.ao0.signal(), self.ao1.signal()
 
+    def time_window(self):
+        """Seconds shown on the time axis, None (empty) for all; ValueError if not positive."""
+        text = self.ui.tWindow.text().strip()
+        if not text:
+            return None
+        try:
+            seconds = float(text)
+        except ValueError:
+            raise ValueError(f"'{text}' is not a valid time window")
+        if not (math.isfinite(seconds) and seconds > 0):  # float() accepts "nan" and "inf"
+            raise ValueError(f"The time window must be a positive number, not '{text}'")
+        return seconds
+
     def run(self):
         try:
             waveform, ao0_name, ao1_name = self.build_waveform()
-            t_text = self.ui.tWindow.text().strip()
-            t_window = float(t_text) if t_text else None
+            t_window = self.time_window()
         except ValueError as err:
             show_error("Invalid input", err, self)
             return

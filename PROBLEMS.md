@@ -102,14 +102,6 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   wrong, without a warning.
 - **Fix:** keep one calibration per objective, or at least show which one is in use.
 
-### 14. `nan` as the time window is not refused
-
-- **Where:** `run` in [signal_tab.py](app/gui/signal_tab.py) (only with `--debug`)
-- **Status:** reproduced
-- **Problem:** `nan` raises an error that is not shown to the user. A negative
-  window draws the time axis backwards.
-- **Fix:** accept only positive numbers.
-
 ### 16. The app and the hardware tests can still disturb each other
 
 - **Where:** the "Check Quantum Controller is closed" step in
