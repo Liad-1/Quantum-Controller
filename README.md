@@ -88,5 +88,6 @@ see `app/settings.py`. A new setting in
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.
 
 The GUI tests in `tests/gui/` run without a screen and never open real
-hardware. The lab PC's venv needs everything in `requirements.txt`, which
+hardware. Only `test_first_window.py` shows the app's first window for a moment, to
+check its taskbar icon and that it appears within 2 seconds. The lab PC's venv needs everything in `requirements.txt`, which
 includes `requirements-app.txt` and adds pytest-qt, pytest and PyInstaller.

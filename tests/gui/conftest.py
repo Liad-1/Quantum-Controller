@@ -1,5 +1,6 @@
 """
-GUI tests (pytest-qt). They run without a screen (Qt's offscreen platform)
+GUI tests (pytest-qt). They run without a screen (Qt's offscreen platform;
+test_first_window.py opens the first window on the real one for a moment)
 and never touch real hardware: nothing calls App.loader.start() on
 real ports, and only the simulated myDAQ is opened.
 """
