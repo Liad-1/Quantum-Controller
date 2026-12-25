@@ -10,8 +10,9 @@ no config.py to edit, so it keeps its own files in
                   settings the user didn't change follow the app's updates.
   log.txt       - errors, as there is no console to show them.
 
-The theme switch also keeps its choice in settings.toml, as THEME (app/theme.py).
-That is the only setting in it that is used when run from source too.
+The app itself saves some settings in settings.toml: the theme switch its choice,
+as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE and
+STEP_SIZE. Only those are used when run from source too.
 """
 
 import contextlib
@@ -30,6 +31,7 @@ SETTINGS_FILE = DATA_DIR / "settings.toml"
 LOG_FILE = DATA_DIR / "log.txt"
 MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
 WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
+SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE")  # set on the Imaging page
 THEMES = ("system", "light", "dark")
 
 
@@ -163,18 +165,32 @@ def apply_settings(config, path=SETTINGS_FILE):
     return None
 
 
-def save_setting(name, value, path):
-    """Set one text setting in the settings file and leave the rest of it as it
-    is. Raises OSError or ValueError (not UTF-8) if that can't be done."""
-    path = Path(path)
+def apply_saved_scan(config, path=None):
+    """Run from source: replace only the scan in `config` (a dict) by the one saved
+    by the Imaging page. A file or value that can't be used is ignored."""
+    try:
+        values = tomllib.loads(Path(path or SETTINGS_FILE).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return
+    for name in SCAN_SETTINGS:
+        if name in values and SETTINGS[name][0](values[name]):
+            config[name] = values[name]
+
+
+def save_setting(name, value, path=None):
+    """Set one setting (text, or a list of numbers) in the settings file and leave
+    the rest of it as it is. Raises OSError or ValueError (not UTF-8) if that
+    can't be done."""
+    path = Path(path or SETTINGS_FILE)
     if path.exists():
         text = path.read_text(encoding="utf-8-sig")
     else:
         from app import config  # not at the top: config.py imports this module
         text = template(vars(config))
-    line = f"{name} = '{value}'"
-    for start in ("[ \t]*", "#[ \t]*"):  # the line in use, else the commented one
-        text, found = re.subn(rf"(?m)^{start}{name}[ \t]*=.*$", line, text, count=1)
+    line = f"{name} = '{value}'" if isinstance(value, str) else f"{name} = {value}"
+    # The line in use (a list may span several), else the commented one
+    for start, old in (("[ \t]*", r"(?:[ \t]*\[[^\]]*\])?.*"), ("#[ \t]*", ".*")):
+        text, found = re.subn(rf"(?m)^{start}{name}[ \t]*={old}$", line, text, count=1)
         if found:
             break
     else:

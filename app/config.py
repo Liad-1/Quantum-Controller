@@ -4,11 +4,14 @@ Settings for app.
 
 from pathlib import Path
 
-from app.settings import INSTALLED, apply_settings
+from app.settings import INSTALLED, apply_saved_scan, apply_settings
 
 # ---------------------------------------------------------------------------
 # Scan settings — the single place to change the scan.
 # Read by waveforms.raster.get_scan() and the GUI.
+# SCAN_SIZE and STEP_SIZE are only the defaults: the ones set on the Imaging
+# page are saved in settings.toml in the user data folder and replace them
+# (read them as config.SCAN_SIZE, not from an import: they change).
 # ---------------------------------------------------------------------------
 SCAN_CENTER      = [0, 0]        # um
 SCAN_SIZE        = [5, 5]        # um
@@ -19,11 +22,11 @@ SCAN_PATTERN     = 'raster'      # 'raster' (every line same direction) or
                                  # 'serpentine' (alternate direction each line)
 SCAN_TYPE        = 'matrix'      # 'matrix' (2D) or 'vector' (1D line)
 CLOCK_RATE       = 400           # samples per second output by the myDAQ
-LIVE_POINT_MS    = 0            # Imaging live view: show each output sample
+LIVE_POINT_MS    = 0             # Imaging live view: show each output sample
                                  # this long (slow motion, so every point is seen);
                                  # decimals allowed; below ~17 ms (60 Hz screen) points
                                  # pass faster than the screen shows; 0 = real time
-MYDAQ_DEVICE     = 'myDAQ1'      # device selected by default in Instruments >
+MYDAQ_DEVICE     = 'Dev1'        # device selected by default in Instruments >
                                  # Waveform Generator, if found
 MIODAQ_INPUTS    = [6, 7]        # mioDAQ analog inputs that record ao0 and ao1
                                  # (ai6, ai7), 0 to 7: ai8 to ai15 are their - sides;
@@ -71,6 +74,7 @@ SCAN_REQUIREMENTS = {
 
 # ---------------------------------------------------------------------------
 # An installed copy of the app takes the user's own settings from a file
-# (settings.py); they replace the ones above. Not used when run from source.
+# (settings.py); they replace the ones above. Run from source, only the scan
+# saved by the Imaging page is taken from it.
 # ---------------------------------------------------------------------------
-SETTINGS_ERROR = apply_settings(globals()) if INSTALLED else None
+SETTINGS_ERROR = apply_settings(globals()) if INSTALLED else apply_saved_scan(globals())

@@ -8,11 +8,14 @@ import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 
+from app import config
+from app.gui.app import App
 from app.gui.imaging import ImagingPage
-from app.gui.imaging.dc_panel import STEP_V
 from app.gui.mydaq import DeviceSession
 from app.gui.startup import make_application
 from app.hardware.mydaq import SIMULATED
+from app.settings import read_settings
+from app.waveforms.raster import get_scan
 
 RATE = 400
 
@@ -79,9 +82,9 @@ def test_dc_step_go_to_and_zero(page, qtbot):
     connect_simulated(page)
     dc = page.dc_panel
     qtbot.mouseClick(dc.ui.xPlus, Qt.MouseButton.LeftButton)
-    assert page.session.device.last_output == pytest.approx((STEP_V[0], 0.0))
+    assert page.session.device.last_output == pytest.approx((page.dc_panel.step_v[0], 0.0))
     qtbot.mouseClick(dc.ui.yMinus, Qt.MouseButton.LeftButton)
-    assert page.session.device.last_output == pytest.approx((STEP_V[0], -STEP_V[1]))
+    assert page.session.device.last_output == pytest.approx((page.dc_panel.step_v[0], -page.dc_panel.step_v[1]))
 
     dc.ui.goX.setText("0.5")
     dc.ui.goY.setText("-0.3")
@@ -210,7 +213,7 @@ def test_axis_without_a_channel_is_greyed_out(page, qtbot):
     assert dc.ui.xPlus.isEnabled() and not dc.ui.yPlus.isEnabled()
     assert not dc.ui.goY.isEnabled()
     qtbot.mouseClick(dc.ui.xPlus, Qt.MouseButton.LeftButton)
-    assert page.session.device.last_output == pytest.approx((0.0, STEP_V[0])), "X on ao1"
+    assert page.session.device.last_output == pytest.approx((0.0, page.dc_panel.step_v[0])), "X on ao1"
     dc.ui.goX.setText("-0.2")
     dc.ui.goY.setText("not used")
     dc.go_to()
@@ -254,3 +257,65 @@ def test_grid_follows_dc_output(page, qtbot):
     page.dc_panel.ui.goY.setText("1")
     page.dc_panel.go_to()
     qtbot.waitUntil(lambda: "Measured" in lb._grid.ax.get_title(), timeout=2_000)
+
+
+def type_scan(panel, size, step):
+    for entry, value in zip(panel.size_entries + panel.step_entries, (*size, *step)):
+        entry.setText(str(value))
+
+
+def test_new_scan_is_used_everywhere_and_saved(qtbot, scan_file):
+    make_application()
+    window = App()
+    qtbot.addWidget(window)
+    page, outputs = window.imaging_page, window.generator_page.outputs
+    outputs._scans = {"raster": "old"}
+    type_scan(page.scan_panel, (4, 2), (0.5, 0.25))
+    qtbot.keyClick(page.scan_panel.ui.stepY, Qt.Key.Key_Return)
+
+    assert read_settings(scan_file) == {"SCAN_SIZE": [4, 2], "STEP_SIZE": [0.5, 0.25]}
+    assert (config.SCAN_SIZE, config.STEP_SIZE) == ([4, 2], [0.5, 0.25])
+    assert page.scan_panel.ui.scanStatus.text().startswith("9 × 9 pixels")
+    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0], get_scan()[0])
+    np.testing.assert_allclose(page.dc_panel.bounds_um, [(-2, 2), (-1, 1)])
+    assert page.dc_panel.step_um == [0.5, 0.25]
+    assert [len(c) for c in page.loopback_panel._grid_um] == [9, 9]
+    assert outputs._scans is None
+    page.shutdown()
+
+
+@pytest.mark.parametrize("size, step, message", [
+    (("a", 5), (0.1, 0.1), "must be numbers"), ((5, 0), (0.1, 0.1), "above 0"),
+    ((5, 5), ("nan", 0.1), "above 0"), ((5, 5), (6, 0.1), "larger than the scan"),
+    ((5, 5), (1e-4, 1e-4), "Too many pixels"), ((500, 5), (1, 1), "doesn't fit")])
+def test_unusable_scan_is_refused(page, scan_file, size, step, message):
+    before = config.SCAN_SIZE, config.STEP_SIZE
+    type_scan(page.scan_panel, size, step)
+    page.scan_panel.apply()
+    status = page.scan_panel.ui.scanStatus
+    assert message in status.text() and status.property("status") == "warn"
+    assert "SCAN_CENTER" not in status.text()
+    assert (config.SCAN_SIZE, config.STEP_SIZE) == before and not scan_file.exists()
+
+
+def test_new_scan_keeps_the_outputs_and_waits_while_busy(page):
+    connect_simulated(page)
+    page.dc_panel._move([10, 0])  # 1 µm
+    volts = page.session.device.last_output
+    type_scan(page.scan_panel, (5, 5), (0.5, 0.5))
+    page.session.set_busy(True)
+    assert not page.scan_panel.isEnabled()
+    page.scan_panel.apply()
+    assert config.STEP_SIZE == [0.1, 0.1]
+    page.session.set_busy(False)
+    page.scan_panel.apply()
+    assert page.session.device.last_output == volts and page.dc_panel.steps == [2, 0]
+
+
+def test_scan_that_cannot_be_saved_is_still_used(page, monkeypatch):
+    def fail(*_args):
+        raise OSError("disk full")
+    monkeypatch.setattr("app.gui.imaging.scan_panel.save_setting", fail)
+    type_scan(page.scan_panel, (4, 4), (0.5, 0.5))
+    page.scan_panel.apply()
+    assert config.SCAN_SIZE == [4, 4] and "disk full" in page.scan_panel.ui.scanStatus.text()

@@ -6,7 +6,7 @@ a test; the plot updates as you go.
 It is also the source of the signal that the Imaging page sends
 (build_waveform), and of what the Waveform Generator plays in debug mode, so
 the main window always builds it, shown or not. Until something is changed
-here that signal is the scan set in config.py.
+here that signal is the scan set in config.py or on the Imaging page (load_scan).
 
 Typed values (amplitude, frequency, offset, time window) apply on Enter.
 Layout: app/gui/ui/signal_tab.ui.
@@ -37,16 +37,6 @@ class SignalTab(QWidget):
         self.ui = ui = Ui_SignalTab()
         ui.setupUi(self)
 
-        # Both scan patterns are built up front; they share size and timing.
-        self.scans = {}
-        for pattern in PATTERNS:
-            self.scans[pattern], _, _, self.n_fast, self.n_slow = get_scan(pattern)
-        n_samples = len(self.scans[PATTERNS[0]])
-
-        ui.scanInfo.setText(f"Scan: {self.n_fast} x {self.n_slow} px, "
-                            f"{n_samples} samples @ {CLOCK_RATE} Hz, "
-                            f"fast axis {RASTER_DIRECTION.upper()}")
-
         self.pattern_group = QButtonGroup(self)
         for pattern in PATTERNS:
             button = QRadioButton(pattern.capitalize())
@@ -74,12 +64,26 @@ class SignalTab(QWidget):
             self.test_group.addButton(button)
         self.test_group.buttonClicked.connect(lambda _button: self._on_test_change())
 
-        default_window = 5 * (self.n_fast + 2) / CLOCK_RATE  # five scan lines
-        ui.tWindow.setText(f"{default_window:.3f}")
         ui.tWindow.returnPressed.connect(self.run)
 
         self.figure, self.canvas = ui.plot.figure, ui.plot.canvas
         self._update_test_state()
+        self._default_window = ui.tWindow.text()
+        self.load_scan()
+
+    def load_scan(self):
+        """Build the scan set in config.py, at the start and when it has changed."""
+        # Both scan patterns are built up front; they share size and timing.
+        self.scans = {}
+        for pattern in PATTERNS:
+            self.scans[pattern], _, _, self.n_fast, self.n_slow = get_scan(pattern)
+        n_samples = len(self.scans[PATTERNS[0]])
+        self.ui.scanInfo.setText(f"Scan: {self.n_fast} x {self.n_slow} px, "
+                                 f"{n_samples} samples @ {CLOCK_RATE} Hz, "
+                                 f"fast axis {RASTER_DIRECTION.upper()}")
+        if self.ui.tWindow.text() == self._default_window:  # not the user's own
+            self._default_window = f"{5 * (self.n_fast + 2) / CLOCK_RATE:.3f}"  # five scan lines
+            self.ui.tWindow.setText(self._default_window)
         self.run()
 
     # --- state ------------------------------------------------------------------

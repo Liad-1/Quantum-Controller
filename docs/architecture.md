@@ -39,7 +39,7 @@ flowchart TD
     core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
     core -. "MM_PATH / MM_CONFIG" .-> drivers
     hardware --> pymm
-    core -. "THEME in settings.toml:<br/>theme switch" .-> userdata
+    core -. "THEME, SCAN_SIZE, STEP_SIZE<br/>in settings.toml: set in the app" .-> userdata
     pymm --> drivers
     gui -- "mm_widgets" --> pymm
 
@@ -179,6 +179,7 @@ flowchart LR
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
+            im_scan["scan_panel.py"]
             im_dc["dc_panel.py"]
             im_loop["loopback_panel.py"]
         end
@@ -218,6 +219,8 @@ flowchart LR
     %% imaging
     im_loop --> raster
     im_dc --> raster
+    im_scan --> raster
+    im_page --> im_scan
     im_page --> im_dc
     im_loop --> h_mydaq
     im_dc --> h_axes

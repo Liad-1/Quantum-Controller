@@ -4,7 +4,7 @@ Outputs: the channels of the connected waveform generator, on its page.
 * Analog outputs - a ChannelPanel (wave and its parameters) per channel, and
   Start / Stop output, which plays all of them continuously at GENERATOR_RATE.
   A channel can also send a raster or serpentine scan (X or Y, as set in
-  config.py); then all of them play at the scan's CLOCK_RATE, the scan's
+  config.py or on the Imaging page); then all of them play at the scan's CLOCK_RATE, the scan's
   length repeated, as Imaging sends it.
   In debug mode the signal configuration (SignalTab: scan pattern, manual
   channels with raster / serpentine scans, test plot) takes the channels'
@@ -105,6 +105,10 @@ class Outputs:
         # Busy without playing: Imaging is using the device
         ui.startButton.setEnabled(s.connected and (playing or not s.busy))
         ui.startButton.setText("Stop output" if playing else "Start output")
+
+    def load_scan(self):
+        """The scan has changed: make it again when next needed."""
+        self._scans = None
 
     # --- analog outputs -------------------------------------------------------
     def _toggle(self):

@@ -14,7 +14,7 @@ from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 
-from app import theme  # noqa: E402
+from app import config, settings, theme  # noqa: E402
 
 # Never the user's own theme choice, whatever a test does (see theme_file)
 theme.CHOICE_FILE = Path(tempfile.mkdtemp()) / "settings.toml"
@@ -34,6 +34,16 @@ def theme_file(tmp_path, monkeypatch):
 
         from app.gui.style import set_theme
         set_theme(QApplication.instance(), choice)
+
+
+@pytest.fixture(autouse=True)
+def scan_file(tmp_path, monkeypatch):
+    """The Imaging page saves the scan in a temporary file, and the scan is put
+    back after the test."""
+    monkeypatch.setattr(settings, "SETTINGS_FILE", tmp_path / "settings.toml")
+    for name in settings.SCAN_SETTINGS:
+        monkeypatch.setattr(config, name, getattr(config, name))
+    return settings.SETTINGS_FILE
 
 
 @pytest.fixture(autouse=True)
