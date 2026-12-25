@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "tests/gui/conftest.py": {
-    "mtime": 1798194960.0,
-    "seen": 1798195088.0279815,
-    "ast_hash": "28e44330d1ac14217d4614ff0b4226ad",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.6381693,
+    "ast_hash": "ff0be45fcf98be2d235238d6c4ad0f1e",
     "semantic_hash": ""
   },
   "tests/gui/test_app.py": {
@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798142424.0,
-    "seen": 1798195088.028063,
-    "ast_hash": "5a89f4d465f16a2e02438e86a11f6dba",
+    "mtime": 1798195696.0,
+    "seen": 1798195698.6382565,
+    "ast_hash": "fcdfa6965fdff1b70b2e1a14328ed4ee",
     "semantic_hash": ""
   },
   "tests/manual/TimeTagger/live_counts.py": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "app/theme.py": {
-    "mtime": 1798134216.0,
-    "seen": 1798195088.02797,
-    "ast_hash": "c2a3c5163e722e9b19df163322c0f981",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.6381567,
+    "ast_hash": "4d3bb31f5adc539543818cdbe21140d5",
     "semantic_hash": ""
   },
   "tests/gui/test_style.py": {
@@ -564,15 +564,15 @@
     "semantic_hash": ""
   },
   "app/settings.py": {
-    "mtime": 1798134216.0,
-    "seen": 1798195088.0279684,
-    "ast_hash": "f5a701f52ef67cec50be0cce7c3013a7",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.6381543,
+    "ast_hash": "feb8ac86467a4df298eb6d66a2e122ad",
     "semantic_hash": ""
   },
   "tests/gui/test_settings.py": {
-    "mtime": 1798134216.0,
-    "seen": 1798195088.0279973,
-    "ast_hash": "d742ba80f2376be1deae2211d801e5be",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.638186,
+    "ast_hash": "7202061dfd93b6a16a2e30cafcd5f7b1",
     "semantic_hash": ""
   },
   "requirements-app.txt": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1798195326.0,
-    "seen": 1798195408.9900014,
-    "ast_hash": "e4b35e30d3055e29d01941d2232aaa90",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.6382585,
+    "ast_hash": "56ce4349b9004a5211b3511c5fb98ccc",
     "semantic_hash": ""
   },
   "app/gui/microscope/mm_widgets/__init__.py": {
@@ -864,9 +864,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_theme_switch.py": {
-    "mtime": 1798140852.0,
-    "seen": 1798195088.0280023,
-    "ast_hash": "588704abe1bbab536703d4db464a0e64",
+    "mtime": 1798195638.0,
+    "seen": 1798195698.638192,
+    "ast_hash": "2d977e1b6295e356a1a661b149ac7a76",
     "semantic_hash": ""
   },
   "app/hardware/scan_axes.py": {

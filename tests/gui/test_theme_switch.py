@@ -13,6 +13,7 @@ from app import theme
 from app.gui.app import App
 from app.gui.qtbase import PlotWidget
 from app.plotting.ao_outputs import plot_ao_outputs
+from app.settings import read_settings
 
 
 @pytest.fixture
@@ -49,14 +50,22 @@ def test_switching_recolors_the_window_and_plots(window, qtbot, choice):
 
 def test_choice_is_remembered(window, theme_file):
     window.theme_switch.choose("light")
-    assert theme_file.read_text() == "light"
+    assert read_settings(theme_file) == {"THEME": "light"}
     assert theme.load_choice() == "light"
 
 
-@pytest.mark.parametrize("content", ["", "purple", "LIGHT\x00"])
+@pytest.mark.parametrize("content", ["", "THEME = 'purple'", "THEME = [1]", "THEME = "])
 def test_unknown_saved_choice_means_system(theme_file, content):
     theme_file.write_text(content)
     assert theme.load_choice() == "system"
+
+
+def test_choice_of_an_earlier_version_moves_to_the_settings(theme_file):
+    old = theme.OLD_CHOICE_FILE
+    old.write_text("dark")
+    assert theme.load_choice() == "dark"
+    theme.save_choice("light")
+    assert theme.load_choice() == "light" and not old.exists()
 
 
 def test_no_saved_choice_means_system(theme_file):

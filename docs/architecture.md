@@ -17,7 +17,7 @@ flowchart TD
         nidaqmx["nidaqmx<br/>NI myDAQ / mioDAQ"]
     end
     gui["app/gui<br/>PySide6 main window, pages, panels"]
-    userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt · theme.txt")]
+    userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt")]
     plotting["app/plotting<br/>matplotlib figures"]
     core["app/ shared<br/>settings.py · config.py · theme.py"]
     main["main.py<br/>entry point"]
@@ -39,7 +39,7 @@ flowchart TD
     core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
     core -. "MM_PATH / MM_CONFIG" .-> drivers
     hardware --> pymm
-    core -. "theme.txt: theme switch" .-> userdata
+    core -. "THEME in settings.toml:<br/>theme switch" .-> userdata
     pymm --> drivers
     gui -- "mm_widgets" --> pymm
 

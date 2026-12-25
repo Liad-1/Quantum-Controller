@@ -68,7 +68,7 @@ and commit both. Never edit the generated `ui_*.py` files by hand;
 The colors of the window and the plots are in `app/theme.py`, in a dark and a
 light look. The switch at the top right of the window chooses System (follow
 Windows, the default), Light or Dark; it applies at once and is remembered in
-`theme.txt` in the user data folder. Plots are saved with a white background
+`settings.toml` (`THEME`) in the user data folder. Plots are saved with a white background
 either way. Code that draws reads the colors as `theme.BLUE` when it draws, so
 it follows a switch.
 
@@ -79,7 +79,7 @@ For every new master commit, the lab PC builds the app with PyInstaller
 `C:\ProgramData\Quantum Controller`. It then points the **Quantum Controller**
 shortcut on the desktop at the new build. The workflow describes the one-time
 setup. An installed copy keeps `settings.toml` (the user's changes to
-`app/config.py`) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
+`app/config.py`, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
 see `app/settings.py`. A new setting in
 `config.py` that users may change must be added to `SETTINGS` there. The version is
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.

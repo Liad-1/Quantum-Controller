@@ -17,14 +17,16 @@ import pytest  # noqa: E402
 from app import theme  # noqa: E402
 
 # Never the user's own theme choice, whatever a test does (see theme_file)
-theme.CHOICE_FILE = Path(tempfile.mkdtemp()) / "theme.txt"
+theme.CHOICE_FILE = Path(tempfile.mkdtemp()) / "settings.toml"
+theme.OLD_CHOICE_FILE = theme.CHOICE_FILE.with_name("theme.txt")
 
 
 @pytest.fixture(autouse=True)
 def theme_file(tmp_path, monkeypatch):
     """The theme switch saves its choice in a temporary file, not the user's,
     and the look is put back after the test."""
-    monkeypatch.setattr(theme, "CHOICE_FILE", tmp_path / "theme.txt")
+    monkeypatch.setattr(theme, "CHOICE_FILE", tmp_path / "settings.toml")
+    monkeypatch.setattr(theme, "OLD_CHOICE_FILE", tmp_path / "theme.txt")
     choice = theme.CHOICE
     yield theme.CHOICE_FILE
     if theme.CHOICE != choice:
