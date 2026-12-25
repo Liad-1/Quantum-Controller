@@ -66,21 +66,6 @@ removed from this list.
 
 ## Testing
 
-### 9. Much of the core logic has no direct tests
-
-All of this can be tested without hardware:
-
-- the rest of raster generation ([raster.py](app/waveforms/raster.py)): serpentine,
-  line scans, padding and the voltage check. Only the axes and `RASTER_DIRECTION` are
-  tested.
-- signal shapes ([signals.py](app/waveforms/signals.py))
-- loopback analysis ([loopback.py](app/hardware/loopback.py)): only the input names
-  in its results are tested.
-- recording alignment (`_find_start` and `_Aligner` in [mydaq.py](app/hardware/mydaq.py))
-- `load_config` and the lamp limit checks
-  ([microscope.py](app/hardware/microscope.py)). For `load_config`, only a device that
-  fails to load, and the lock around loading, are tested.
-
 ### 10. No automated test covers the real microscope
 
 CI runs hardware tests for the myDAQ only, so it does not check that the bundled
