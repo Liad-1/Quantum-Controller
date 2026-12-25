@@ -35,20 +35,31 @@ class Ui_TaggerSettingsPanel(object):
 
         self.grid.addWidget(self.channel, 0, 1, 1, 1)
 
+        self.secondChannelLabel = QLabel(TaggerSettingsPanel)
+        self.secondChannelLabel.setObjectName(u"secondChannelLabel")
+
+        self.grid.addWidget(self.secondChannelLabel, 1, 0, 1, 1)
+
+        self.secondChannel = QComboBox(TaggerSettingsPanel)
+        self.secondChannel.addItem("")
+        self.secondChannel.setObjectName(u"secondChannel")
+
+        self.grid.addWidget(self.secondChannel, 1, 1, 1, 1)
+
         self.triggerLabel = QLabel(TaggerSettingsPanel)
         self.triggerLabel.setObjectName(u"triggerLabel")
 
-        self.grid.addWidget(self.triggerLabel, 1, 0, 1, 1)
+        self.grid.addWidget(self.triggerLabel, 2, 0, 1, 1)
 
         self.trigger = QLineEdit(TaggerSettingsPanel)
         self.trigger.setObjectName(u"trigger")
 
-        self.grid.addWidget(self.trigger, 1, 1, 1, 1)
+        self.grid.addWidget(self.trigger, 2, 1, 1, 1)
 
         self.testSignal = QCheckBox(TaggerSettingsPanel)
         self.testSignal.setObjectName(u"testSignal")
 
-        self.grid.addWidget(self.testSignal, 2, 0, 1, 2)
+        self.grid.addWidget(self.testSignal, 3, 0, 1, 2)
 
 
         self.retranslateUi(TaggerSettingsPanel)
@@ -59,6 +70,12 @@ class Ui_TaggerSettingsPanel(object):
     def retranslateUi(self, TaggerSettingsPanel):
         TaggerSettingsPanel.setTitle(QCoreApplication.translate("TaggerSettingsPanel", u"Input settings", None))
         self.channelLabel.setText(QCoreApplication.translate("TaggerSettingsPanel", u"Channel", None))
+        self.secondChannelLabel.setText(QCoreApplication.translate("TaggerSettingsPanel", u"Second channel", None))
+        self.secondChannel.setItemText(0, QCoreApplication.translate("TaggerSettingsPanel", u"Off", None))
+
+#if QT_CONFIG(tooltip)
+        self.secondChannel.setToolTip(QCoreApplication.translate("TaggerSettingsPanel", u"Plot this channel too, below the first one. The settings below are those of the first.", None))
+#endif // QT_CONFIG(tooltip)
         self.triggerLabel.setText(QCoreApplication.translate("TaggerSettingsPanel", u"Trigger level (V, Enter applies)", None))
         self.testSignal.setText(QCoreApplication.translate("TaggerSettingsPanel", u"Test signal (built in, no cable needed)", None))
     # retranslateUi

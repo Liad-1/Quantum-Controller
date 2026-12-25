@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+
+################################################################################
+## Form generated from reading UI file 'scan_panel.ui'
+##
+## Created by: Qt User Interface Compiler version 6.12.1
+##
+## WARNING! All changes made in this file will be lost when recompiling UI file!
+################################################################################
+
+from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale,
+    QMetaObject, QObject, QPoint, QRect,
+    QSize, QTime, QUrl, Qt)
+from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
+    QFont, QFontDatabase, QGradient, QIcon,
+    QImage, QKeySequence, QLinearGradient, QPainter,
+    QPalette, QPixmap, QRadialGradient, QTransform)
+from PySide6.QtWidgets import (QApplication, QGridLayout, QGroupBox, QLabel,
+    QLineEdit, QPushButton, QSizePolicy, QVBoxLayout,
+    QWidget)
+
+class Ui_ScanPanel(object):
+    def setupUi(self, ScanPanel):
+        if not ScanPanel.objectName():
+            ScanPanel.setObjectName(u"ScanPanel")
+        self.panelLayout = QVBoxLayout(ScanPanel)
+        self.panelLayout.setObjectName(u"panelLayout")
+        self.scanGrid = QGridLayout()
+        self.scanGrid.setObjectName(u"scanGrid")
+        self.sizeLabel = QLabel(ScanPanel)
+        self.sizeLabel.setObjectName(u"sizeLabel")
+
+        self.scanGrid.addWidget(self.sizeLabel, 0, 0, 1, 1)
+
+        self.sizeX = QLineEdit(ScanPanel)
+        self.sizeX.setObjectName(u"sizeX")
+        self.sizeX.setMaximumWidth(60)
+
+        self.scanGrid.addWidget(self.sizeX, 0, 1, 1, 1)
+
+        self.sizeXUnit = QLabel(ScanPanel)
+        self.sizeXUnit.setObjectName(u"sizeXUnit")
+
+        self.scanGrid.addWidget(self.sizeXUnit, 0, 2, 1, 1)
+
+        self.sizeY = QLineEdit(ScanPanel)
+        self.sizeY.setObjectName(u"sizeY")
+        self.sizeY.setMaximumWidth(60)
+
+        self.scanGrid.addWidget(self.sizeY, 0, 3, 1, 1)
+
+        self.sizeYUnit = QLabel(ScanPanel)
+        self.sizeYUnit.setObjectName(u"sizeYUnit")
+
+        self.scanGrid.addWidget(self.sizeYUnit, 0, 4, 1, 1)
+
+        self.stepLabel = QLabel(ScanPanel)
+        self.stepLabel.setObjectName(u"stepLabel")
+
+        self.scanGrid.addWidget(self.stepLabel, 1, 0, 1, 1)
+
+        self.stepX = QLineEdit(ScanPanel)
+        self.stepX.setObjectName(u"stepX")
+        self.stepX.setMaximumWidth(60)
+
+        self.scanGrid.addWidget(self.stepX, 1, 1, 1, 1)
+
+        self.stepXUnit = QLabel(ScanPanel)
+        self.stepXUnit.setObjectName(u"stepXUnit")
+
+        self.scanGrid.addWidget(self.stepXUnit, 1, 2, 1, 1)
+
+        self.stepY = QLineEdit(ScanPanel)
+        self.stepY.setObjectName(u"stepY")
+        self.stepY.setMaximumWidth(60)
+
+        self.scanGrid.addWidget(self.stepY, 1, 3, 1, 1)
+
+        self.stepYUnit = QLabel(ScanPanel)
+        self.stepYUnit.setObjectName(u"stepYUnit")
+
+        self.scanGrid.addWidget(self.stepYUnit, 1, 4, 1, 1)
+
+        self.applyButton = QPushButton(ScanPanel)
+        self.applyButton.setObjectName(u"applyButton")
+
+        self.scanGrid.addWidget(self.applyButton, 1, 5, 1, 1)
+
+        self.scanGrid.setColumnStretch(5, 1)
+
+        self.panelLayout.addLayout(self.scanGrid)
+
+        self.scanStatus = QLabel(ScanPanel)
+        self.scanStatus.setObjectName(u"scanStatus")
+        self.scanStatus.setWordWrap(True)
+
+        self.panelLayout.addWidget(self.scanStatus)
+
+        QWidget.setTabOrder(self.sizeX, self.sizeY)
+        QWidget.setTabOrder(self.sizeY, self.stepX)
+        QWidget.setTabOrder(self.stepX, self.stepY)
+        QWidget.setTabOrder(self.stepY, self.applyButton)
+
+        self.retranslateUi(ScanPanel)
+
+        QMetaObject.connectSlotsByName(ScanPanel)
+    # setupUi
+
+    def retranslateUi(self, ScanPanel):
+        ScanPanel.setTitle(QCoreApplication.translate("ScanPanel", u"Scan area", None))
+        self.sizeLabel.setText(QCoreApplication.translate("ScanPanel", u"Scan size   X", None))
+        self.sizeXUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m   Y", None))
+        self.sizeYUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m", None))
+        self.stepLabel.setText(QCoreApplication.translate("ScanPanel", u"Step size   X", None))
+        self.stepXUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m   Y", None))
+        self.stepYUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m", None))
+        self.applyButton.setText(QCoreApplication.translate("ScanPanel", u"Apply", None))
+        self.scanStatus.setProperty(u"status", QCoreApplication.translate("ScanPanel", u"muted", None))
+    # retranslateUi
+

@@ -15,7 +15,7 @@ import numpy as np
 
 from app import config
 from app.hardware.mydaq import AO_LIMIT_V
-from app.settings import WHERE
+from app.settings import INSTALLED, SETTINGS_FILE, WHERE
 
 
 class ScanConfigError(ValueError):
@@ -37,9 +37,10 @@ def check_scan_fits(queued_data, scale=None):
                 f"±{AO_LIMIT_V:g} V (at {scale[ch]:g} µm/V, {axis} can reach "
                 f"±{AO_LIMIT_V * scale[ch]:.0f} µm)")
     if problems:
+        saved = "" if INSTALLED else f"\nSizes set on the Imaging page are in {SETTINGS_FILE}."
         raise ScanConfigError(
             "Scan grid doesn't fit the outputs:\n" + "\n".join(problems)
-            + f"\n\nReduce SCAN_SIZE or move SCAN_CENTER in {WHERE}.")
+            + f"\n\nReduce SCAN_SIZE or move SCAN_CENTER in {WHERE}.{saved}")
 
 
 def generate_raster_waveform(
@@ -187,7 +188,7 @@ def generate_raster_waveform(
     return queued_data, x_coords, y_coords, n_fast, n_slow
 
 
-def get_scan(pattern=None):
+def get_scan(pattern=None, scan_size=None, step_size=None):
     """
     Generate the waveform using the scan settings in config.py.
     Returns the same values as generate_raster_waveform().
@@ -195,12 +196,14 @@ def get_scan(pattern=None):
 
     pattern : 'raster' or 'serpentine', optional
         Overrides config.SCAN_PATTERN.
+    scan_size, step_size : [x, y] in micrometers, optional
+        Override config.SCAN_SIZE and config.STEP_SIZE.
     """
     pattern = pattern or config.SCAN_PATTERN
     scan = generate_raster_waveform(
         scan_center=config.SCAN_CENTER,
-        scan_size=config.SCAN_SIZE,
-        step_size=config.STEP_SIZE,
+        scan_size=config.SCAN_SIZE if scan_size is None else scan_size,
+        step_size=config.STEP_SIZE if step_size is None else step_size,
         scale=config.SCALE,
         raster_direction=config.RASTER_DIRECTION,
         scan_type=config.SCAN_TYPE,

@@ -82,14 +82,18 @@ class LoopbackPanel(QGroupBox):
         self._axes_note = False       # results shows that X or Y has no channel
         self._poll_timer = _timer(self, self._poll)
         self._grid_timer = _timer(self, self._poll_grid)
-        _, x_um, y_um, _, _ = get_scan()
-        self._grid_um = (x_um, y_um)  # scan grid pixel positions (µm)
 
         ui.runButton.clicked.connect(self.start)
         ui.stopButton.clicked.connect(self.stop)
         session.subscribe(self._update)
-        self._show_grid()
+        self.load_scan()
         self._update()
+
+    def load_scan(self):
+        """Show the grid of the scan in config.py (not while a test runs)."""
+        _, x_um, y_um, _, _ = get_scan()
+        self._grid_um = (x_um, y_um)  # scan grid pixel positions (µm)
+        self._show_grid()
 
     # --- Run ------------------------------------------------------------------
     def start(self):

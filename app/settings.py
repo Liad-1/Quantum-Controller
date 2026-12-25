@@ -10,14 +10,16 @@ no config.py to edit, so it keeps its own files in
                   settings the user didn't change follow the app's updates.
   log.txt       - errors, as there is no console to show them.
 
-The theme switch also keeps its choice there, in theme.txt (app/theme.py),
-installed or not.
+The app itself saves some settings in settings.toml: the theme switch its choice,
+as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE and
+STEP_SIZE. Only those are used when run from source too.
 """
 
 import contextlib
 import faulthandler
 import math
 import os
+import re
 import sys
 import time
 import tomllib
@@ -29,6 +31,8 @@ SETTINGS_FILE = DATA_DIR / "settings.toml"
 LOG_FILE = DATA_DIR / "log.txt"
 MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
 WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
+SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE")  # set on the Imaging page
+THEMES = ("system", "light", "dark")
 
 
 class SettingsError(ValueError):
@@ -103,6 +107,10 @@ SETTINGS = {
     "FOCUS_Z_RANGE": (_range, "two numbers, the smaller one first",
                       "Safety limit on focus moves, lowest and highest (um); "
                       "leave out for the microscope's own limits", [0, 100]),
+    # Not in config.py: read and saved by theme.py
+    "THEME": (_one_of(*THEMES), "'system', 'light' or 'dark'",
+              "Look of the app: 'system' (as Windows), 'light' or 'dark'; "
+              "set by the switch at the top right", "system"),
 }
 
 
@@ -112,7 +120,7 @@ def template(defaults):
              "# To change one, remove the # in front of it and edit the value.",
              "# Restart the app afterwards. Delete this file to start over.", ""]
     for name, (_check, _must_be, explanation, example) in SETTINGS.items():
-        value = defaults[name] if defaults[name] is not None else example
+        value = defaults[name] if defaults.get(name) is not None else example
         # Single quotes: backslashes in paths are kept as they are
         text = f"'{value}'" if isinstance(value, str) else str(value)
         lines += [f"# {explanation}", f"#{name} = {text}", ""]
@@ -155,6 +163,42 @@ def apply_settings(config, path=SETTINGS_FILE):
     except SettingsError as err:
         return err
     return None
+
+
+def apply_saved_scan(config, path=None):
+    """Run from source: replace only the scan in `config` (a dict) by the one saved
+    by the Imaging page. A file or value that can't be used is ignored."""
+    try:
+        values = tomllib.loads(Path(path or SETTINGS_FILE).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return
+    for name in SCAN_SETTINGS:
+        if name in values and SETTINGS[name][0](values[name]):
+            config[name] = values[name]
+
+
+def save_setting(name, value, path=None):
+    """Set one setting (text, or a list of numbers) in the settings file and leave
+    the rest of it as it is. Raises OSError or ValueError (not UTF-8) if that
+    can't be done."""
+    path = Path(path or SETTINGS_FILE)
+    if path.exists():
+        text = path.read_text(encoding="utf-8-sig")
+    else:
+        from app import config  # not at the top: config.py imports this module
+        text = template(vars(config))
+    line = f"{name} = '{value}'" if isinstance(value, str) else f"{name} = {value}"
+    # The line in use (a list may span several), else the commented one
+    for start, old in (("[ \t]*", r"(?:[ \t]*\[[^\]]*\])?.*"), ("#[ \t]*", ".*")):
+        text, found = re.subn(rf"(?m)^{start}{name}[ \t]*={old}$", line, text, count=1)
+        if found:
+            break
+    else:
+        text = f"{text.rstrip()}\n\n{line}\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_suffix(".tmp")  # never leaves a half-written settings file
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
 
 
 def start_log(version, path=LOG_FILE):

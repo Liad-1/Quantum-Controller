@@ -1,7 +1,9 @@
 """
 Control a Marzhauser TANGO Desktop XY stage from a PC.
 
-Install once:   pip install pyserial
+The serial port is opened through Micro-Manager's SerialManager adapter in
+drivers/micromanager, as the app does, so pyserial is not needed. Run it with
+the project's Python (quantum-venv).
 
     python tango_stage.py --simulate                 try the window with no hardware
     python tango_stage.py list                       list serial ports
@@ -28,10 +30,15 @@ use the power switch on the controller.
 from __future__ import annotations
 
 import argparse
+import os
 import queue
 import sys
 import threading
 import time
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+
+from app.hardware.ports import list_ports  # noqa: E402
 
 BAUD = 57600
 
@@ -49,6 +56,68 @@ ERRORS = {
 
 
 # --------------------------------------------------------------------------
+# Serial port, through Micro-Manager
+# --------------------------------------------------------------------------
+class MMPort:
+    TIMEOUT = 0.1  # longest wait of one read_until, in s
+
+    def __init__(self, port):
+        from app.config import MM_PATH
+        from app.hardware.microscope import find_mm, new_core, unload_all
+        self.port, self._unload_all, self._buf = port, unload_all, b""
+        self._id = self._hardware_id()
+        if self._id is None:
+            raise TangoError("There is no port %s (see the 'list' action)" % port)
+        self.core = new_core(find_mm(MM_PATH))
+        try:
+            self.core.loadDevice(port, "SerialManager", port)
+            for prop, value in {"BaudRate": str(BAUD), "DataBits": "8", "Parity": "None",
+                                "StopBits": "1", "Handshaking": "Off", "DTR": "Enable"}.items():
+                self.core.setProperty(port, prop, value)
+            self.core.initializeDevice(port)
+        except Exception as e:
+            self.close()
+            raise TangoError("Cannot open %s. Is another program using it? (%s)" % (port, e)) from e
+
+    def _hardware_id(self):
+        """What is plugged in at this port, None if the port is gone."""
+        return next((p.hardware_id for p in list_ports() if p.name == self.port), None)
+
+    def write(self, data):
+        self.core.writeToSerialPort(self.port, data)
+
+    def _receive(self):
+        """Add what has arrived to the buffer; does not wait."""
+        chars = self.core.readFromSerialPort(self.port)
+        self._buf += "".join(chars).encode("ascii", "replace")
+
+    def read_until(self, end):
+        """Up to and including `end`, or what there is after TIMEOUT."""
+        deadline = time.monotonic() + self.TIMEOUT
+        while True:
+            self._receive()
+            line, sep, rest = self._buf.partition(end)
+            if sep:
+                self._buf = rest
+                return line + sep
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.001)
+        # Micro-Manager reports an unplugged cable only as silence
+        if self._hardware_id() != self._id:
+            raise ConnectionError("%s was unplugged" % self.port)
+        self._buf = b""
+        return line
+
+    def reset_input_buffer(self):
+        self._receive()
+        self._buf = b""
+
+    def close(self):
+        self._unload_all(self.core)
+
+
+# --------------------------------------------------------------------------
 # Controller
 # --------------------------------------------------------------------------
 class TangoStage:
@@ -59,8 +128,7 @@ class TangoStage:
         if simulate:
             self._ser = FakeTango()
         else:
-            import serial
-            self._ser = serial.Serial(port, BAUD, timeout=0.1, write_timeout=1)
+            self._ser = MMPort(port)
         try:
             self._send("")  # flush any half-typed command in the controller
             time.sleep(0.05)
@@ -641,9 +709,9 @@ def main():
     a = p.parse_args()
 
     if a.action == "list" or not (a.port or a.simulate):
-        from serial.tools import list_ports
-        for port in list_ports.comports():
-            print(port.device, "-", port.description, "-", port.manufacturer or "")
+        for port in list_ports():
+            if port.name.startswith("COM"):  # the others are USB devices
+                print(port.name, "-", port.description, "-", port.hardware_id)
         if a.action != "list":
             sys.exit("\nChoose the TANGO port from the list and add: --port COMx")
         return

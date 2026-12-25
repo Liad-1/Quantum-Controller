@@ -7,8 +7,8 @@ label shows the channel in use, e.g. "X (ao0)". An axis the generator has no
 channel for is greyed out (and kept at 0 V); with neither, the whole panel is.
 
 Each − / + click moves one output by one scan pixel (STEP_SIZE / SCALE from
-config.py); holding a button repeats (Qt's auto-repeat). "Go to" jumps to an
-X, Y position in micrometres, snapped to the nearest pixel. Both stay inside
+config.py; load_scan() follows a new scan); holding a button repeats (Qt's
+auto-repeat). "Go to" jumps to an X, Y position in micrometres, snapped to the nearest pixel. Both stay inside
 the scan grid (get_scan() already guarantees the grid fits the output voltage
 limit); a move outside it is refused with a red message (from outside it, − / +
 may step towards it). "Zero outputs" returns to 0 V.
@@ -17,13 +17,13 @@ Layout: app/gui/ui/dc_panel.ui.
 
 from PySide6.QtWidgets import QGroupBox
 
-from app.config import SCALE, STEP_SIZE
+from app import config
+from app.config import SCALE
 from app.gui.qtbase import show_error
 from app.gui.ui.ui_dc_panel import Ui_DcPanel
 from app.hardware.scan_axes import AXES, axis_channels, from_outputs, label, to_outputs
 from app.waveforms.raster import get_scan
 
-STEP_V = [STEP_SIZE[ch] / SCALE[ch] for ch in range(2)]  # volts per pixel
 REPEAT_DELAY_MS = 400     # hold a ± button this long before it repeats
 REPEAT_INTERVAL_MS = 60   # then one step every this often
 EPS_UM = 1e-9             # tolerance for float rounding at the grid edge
@@ -41,8 +41,6 @@ class DcPanel(QGroupBox):
         self.session = session
         self.steps = [0, 0]   # position in whole pixels per axis, X and Y (no float drift)
         self.axes = None      # {axis: channel or None} of the connected device
-        _, x_um, y_um, _, _ = get_scan()
-        self.bounds_um = [(float(c.min()), float(c.max())) for c in (x_um, y_um)]
 
         self.axis_labels = [ui.xLabel, ui.yLabel]
         self.value_labels = [ui.xValue, ui.yValue]
@@ -66,13 +64,24 @@ class DcPanel(QGroupBox):
         ui.goButton.clicked.connect(self.go_to)
         ui.zeroButton.clicked.connect(self.zero)
 
-        step_text = ", ".join(f"{STEP_V[ch] * 1000:.2f} mV {AXES[ch]}" for ch in range(2))
+        session.subscribe(self._update)
+        self.load_scan()
+
+    def load_scan(self):
+        """Take the steps and the range from the scan in config.py. The outputs
+        stay where they are, shown to the nearest new pixel."""
+        _, x_um, y_um, _, _ = get_scan()
+        self.bounds_um = [(float(c.min()), float(c.max())) for c in (x_um, y_um)]
+        self.step_um = list(config.STEP_SIZE)
+        self.step_v = [self.step_um[ch] / SCALE[ch] for ch in range(2)]  # volts per pixel
+        self.steps = [0, 0]  # _update() reads the real position, if connected
+        step_text = ", ".join(f"{AXES[ch]} {self.step_um[ch]:g} µm = {self.step_v[ch] * 1000:.2f} mV"
+                              for ch in range(2))
         range_text = ", ".join(f"{AXES[ch]} {_range_text(*self.bounds_um[ch])}"
                                for ch in range(2))
-        ui.help.setText(f"One click = one pixel ({STEP_SIZE[0]:g} µm: {step_text}).\n"
-                        f"Hold to repeat. Range: the scan grid,\n{range_text}.")
-
-        session.subscribe(self._update)
+        self.ui.help.setText(f"One click = one pixel ({step_text}).\n"
+                             f"Hold to repeat. Range: the scan grid,\n{range_text}.")
+        self._show_error("")
         self._update()
 
     # --- ± buttons -------------------------------------------------------------
@@ -95,7 +104,7 @@ class DcPanel(QGroupBox):
         steps[ch] += direction
         outside = self._outside_um(ch, self.steps[ch])
         if not self._in_bounds(ch, steps[ch]) and self._outside_um(ch, steps[ch]) >= outside:
-            here = self.steps[ch] * STEP_SIZE[ch]
+            here = self.steps[ch] * self.step_um[ch]
             where = "outside" if outside > EPS_UM else "at the edge of"
             self._show_error(f"{AXES[ch]} is {where} the scan grid ({here:+.2f} µm). "
                              f"{AXES[ch]} range: {_range_text(*self.bounds_um[ch])}.")
@@ -105,7 +114,7 @@ class DcPanel(QGroupBox):
     def _outside_um(self, ch, steps):
         """How far outside the scan grid the position is; 0 inside it."""
         lo, hi = self.bounds_um[ch]
-        um = steps * STEP_SIZE[ch]
+        um = steps * self.step_um[ch]
         return max(lo - um, um - hi, 0.0)
 
     def _in_bounds(self, ch, steps):
@@ -122,7 +131,7 @@ class DcPanel(QGroupBox):
         try:
             target_um = [float(entry.text()) if used[ch] else 0.0
                          for ch, entry in enumerate(self.targets)]
-            steps = [round(um / STEP_SIZE[ch]) for ch, um in enumerate(target_um)]
+            steps = [round(um / self.step_um[ch]) for ch, um in enumerate(target_um)]
         except (ValueError, OverflowError):  # round() refuses nan and inf
             if all(used):
                 self._show_error("X and Y must be numbers in µm, e.g. 1.2 and -0.5.")
@@ -151,7 +160,7 @@ class DcPanel(QGroupBox):
         """Set X and Y to `steps` pixels; returns True on success."""
         if not self.session.ready:
             return False
-        x, y = (steps[ch] * STEP_V[ch] for ch in range(2))
+        x, y = (steps[ch] * self.step_v[ch] for ch in range(2))
         outputs = to_outputs(self.axes, x, y)
         if self._write(lambda: self.session.device.set_dc(*outputs)):
             self.steps = steps
@@ -191,10 +200,10 @@ class DcPanel(QGroupBox):
         if s.connected and not s.busy:
             # Follow the real outputs: a loopback run or reconnect leaves them at 0 V
             position = from_outputs(self.axes, s.device.last_output)
-            self.steps = [0 if v is None else round(v / STEP_V[ch])
+            self.steps = [0 if v is None else round(v / self.step_v[ch])
                           for ch, v in enumerate(position)]
         for ch, value_label in enumerate(self.value_labels):
-            v = self.steps[ch] * STEP_V[ch]
+            v = self.steps[ch] * self.step_v[ch]
             value_label.setText(f"{v:+.4f} V ({v * SCALE[ch]:+.2f} µm)")
 
         if s.busy:

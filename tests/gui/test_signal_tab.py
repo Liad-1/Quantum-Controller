@@ -5,6 +5,7 @@ The signal configuration (shown with --debug in Instruments > Waveform Generator
 import pytest
 from PySide6.QtCore import Qt
 
+from app.config import CLOCK_RATE
 from app.gui.signal_tab import SignalTab
 from app.gui.startup import make_application
 from app.waveforms.signals import SCAN_X, SCAN_Y, USES_PARAMS
@@ -97,3 +98,21 @@ def test_signal_parameters_must_be_finite(tab, text):
     tab.ao0.entries["amplitude"].setText(text)
     with pytest.raises(ValueError, match="finite"):
         tab.build_waveform()
+
+
+@pytest.mark.parametrize("text", ["nan", "inf", "-inf", "-5", "0", "abc"])
+def test_time_window_must_be_positive(tab, qtbot, errors, text):
+    before = tab.figure.axes[0].get_xlim()
+    tab.ui.tWindow.setText(text)
+    qtbot.keyClick(tab.ui.tWindow, Qt.Key.Key_Return)
+    assert errors and errors[-1][0] == "Invalid input"
+    assert text in errors[-1][1]
+    assert tab.figure.axes[0].get_xlim() == before, "the plot is left as it was"
+
+
+def test_empty_time_window_shows_the_whole_signal(tab, qtbot, errors):
+    tab.ui.tWindow.clear()
+    qtbot.keyClick(tab.ui.tWindow, Qt.Key.Key_Return)
+    assert not errors
+    waveform, _, _ = tab.build_waveform()
+    assert tab.figure.axes[0].get_xlim()[1] >= (len(waveform) - 1) / CLOCK_RATE

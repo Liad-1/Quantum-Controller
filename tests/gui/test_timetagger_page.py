@@ -68,8 +68,8 @@ def test_live_counts(page, qtbot, errors):
     counts = page.counts_panel
     qtbot.mouseClick(counts.ui.startButton, Qt.MouseButton.LeftButton)
     assert counts.running and not counts.ui.inputs.isEnabled()
-    qtbot.waitUntil(lambda: len(counts.line.get_ydata()) == 1000
-                    and counts.line.get_ydata().max() > 0, timeout=3_000)
+    qtbot.waitUntil(lambda: len(counts.lines[0].get_ydata()) == 1000
+                    and counts.lines[0].get_ydata().max() > 0, timeout=3_000)
     page.connect_panel.disconnect()
     assert not counts.running, "disconnecting stops the count"
     assert not errors
@@ -79,8 +79,56 @@ def test_counts_the_settings_channel(page, qtbot):
     connect(page, qtbot)
     page.settings_panel.ui.channel.setCurrentText("3")
     page.counts_panel.start()
-    assert page.session.device._channel == 3
+    assert page.session.device._channels == [3]
     page.counts_panel.stop()
+
+
+def choose_second(page, text):
+    combo = page.settings_panel.ui.secondChannel
+    combo.setCurrentText(text)
+    combo.activated.emit(combo.currentIndex())
+
+
+def test_two_channels_one_under_the_other(page, qtbot, errors):
+    connect(page, qtbot)
+    counts, device = page.counts_panel, page.session.device
+    device.set_test_signal(4, True)
+    assert len(counts.axes) == 1, "off by default"
+    choose_second(page, "4")
+    top, bottom = counts.axes
+    assert top.get_position().y0 > bottom.get_position().y1
+    counts.start()
+    assert device._channels == [1, 4]
+    qtbot.waitUntil(lambda: all(line.get_ydata().size and line.get_ydata().max() > 0
+                                for line in counts.lines), timeout=3_000)
+    assert "Channel 1:" in top.get_title() and "Channel 4:" in bottom.get_title()
+    assert counts.lines[1].get_ydata().max() > 10 * counts.lines[0].get_ydata().max()
+    counts.stop()
+    choose_second(page, "Off")
+    assert len(counts.axes) == len(counts.figure.axes) == 1
+    counts.start()
+    assert device._channels == [1]
+    assert not errors
+
+
+def test_second_channel_must_differ(page, qtbot, errors):
+    connect(page, qtbot)
+    choose_second(page, "1")
+    page.counts_panel.start()
+    assert errors[-1][0] == "Invalid input"
+    assert not page.counts_panel.running
+
+
+def test_reconnecting_turns_the_second_channel_off(page, qtbot, errors):
+    connect(page, qtbot)
+    choose_second(page, "2")
+    page.connect_panel.disconnect()
+    assert page.settings_panel.ui.secondChannel.count() == 1
+    connect(page, qtbot)
+    assert page.settings_panel.ui.secondChannel.count() == 9
+    page.counts_panel.start()
+    assert page.session.device._channels == [1] and len(page.counts_panel.axes) == 1
+    assert not errors
 
 
 def test_everything_but_stop_is_greyed_while_counting(page, qtbot):
@@ -186,7 +234,7 @@ def test_real_driver_calls(monkeypatch):
     tagger.getDACRange.return_value = (-2.5, 2.5)
     counter = lib.Counter.return_value
     counter.getIndex.return_value = np.array([0, 10e9, 20e9])
-    counter.getData.return_value = np.array([[0, 5, 10]])
+    counter.getData.return_value = np.array([[0, 5, 10], [10, 0, 5]])
     monkeypatch.setattr(tagger_mod, "TimeTagger", lib)
 
     device = TimeTaggerDevice("1234")
@@ -194,10 +242,11 @@ def test_real_driver_calls(monkeypatch):
     with pytest.raises(ValueError):
         device.set_trigger_level(1, 3)
     device.set_test_signal(2, True)
-    device.start_counts(1, binwidth_ms=10, window_s=0.03)
-    lib.Counter.assert_called_once_with(tagger, channels=[1], binwidth=10_000_000_000, n_values=3)
-    t, rate = device.counts()
-    assert t == pytest.approx([-0.02, -0.01, 0]) and rate == pytest.approx([0, 500, 1000])
+    device.start_counts([1, 2], binwidth_ms=10, window_s=0.03)
+    lib.Counter.assert_called_once_with(tagger, channels=[1, 2], binwidth=10_000_000_000, n_values=3)
+    t, rates = device.counts()
+    assert t == pytest.approx([-0.02, -0.01, 0])
+    assert rates == pytest.approx(np.array([[0, 500, 1000], [1000, 0, 500]]))
 
     device.close()
     counter.stop.assert_called_once()

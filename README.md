@@ -18,7 +18,8 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
-  app's name. **Imaging** sets the myDAQ outputs by hand, and sends the scan
+  app's name. **Imaging** sets the size and step of the scan (remembered for
+  the next start), sets the myDAQ outputs by hand, and sends the scan
   signal while recording it back. **G2** and **Lifetime** are
   still empty pages.
 - **Instruments**: pick the Waveform Generator (a myDAQ or mioDAQ: its analog
@@ -31,7 +32,9 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
 test plot), which also changes the signal Imaging sends. Without it, that signal
-is the scan in `app/config.py`.
+is the scan in `app/config.py`, with the size and step set on the Imaging page. Those are saved in
+`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`) in the user data folder, and replace the ones in `config.py`
+also when run from source; delete these lines there to go back to `config.py`.
 
 At start-up the window opens at once with a loading panel, which goes through the PC's ports one by
 one (COM ports and USB devices): it shows the port, what is plugged in, and
@@ -68,7 +71,7 @@ and commit both. Never edit the generated `ui_*.py` files by hand;
 The colors of the window and the plots are in `app/theme.py`, in a dark and a
 light look. The switch at the top right of the window chooses System (follow
 Windows, the default), Light or Dark; it applies at once and is remembered in
-`theme.txt` in the user data folder. Plots are saved with a white background
+`settings.toml` (`THEME`) in the user data folder. Plots are saved with a white background
 either way. Code that draws reads the colors as `theme.BLUE` when it draws, so
 it follows a switch.
 
@@ -79,11 +82,12 @@ For every new master commit, the lab PC builds the app with PyInstaller
 `C:\ProgramData\Quantum Controller`. It then points the **Quantum Controller**
 shortcut on the desktop at the new build. The workflow describes the one-time
 setup. An installed copy keeps `settings.toml` (the user's changes to
-`app/config.py`) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
+`app/config.py`, the scan size and step, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
 see `app/settings.py`. A new setting in
 `config.py` that users may change must be added to `SETTINGS` there. The version is
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.
 
 The GUI tests in `tests/gui/` run without a screen and never open real
-hardware. The lab PC's venv needs everything in `requirements.txt`, which
+hardware. Only `test_first_window.py` shows the app's first window for a moment, to
+check its taskbar icon and that it appears within 2 seconds. The lab PC's venv needs everything in `requirements.txt`, which
 includes `requirements-app.txt` and adds pytest-qt, pytest and PyInstaller.

@@ -4,7 +4,7 @@ and a light one with the same blues.
 
 The theme switch at the top right of the window (app/gui/theme_switch.py)
 chooses 'system' (the default: follow Windows' app mode), 'light' or 'dark',
-and remembers the choice in theme.txt in the user data folder.
+and remembers the choice as THEME in settings.toml in the user data folder.
 
 Used by the window (app/gui/style.py) and by the plots (PLOT_STYLE, and the
 line colors in app/plotting). Change a color here to change it everywhere.
@@ -14,12 +14,13 @@ when drawing, not `from app.theme import BLUE` at import.
 
 import contextlib
 import sys
-from pathlib import Path
+import tomllib
 
-from app.settings import DATA_DIR
+from app.settings import DATA_DIR, SETTINGS_FILE, THEMES, save_setting
 
-CHOICES = ("system", "light", "dark")
-CHOICE_FILE = DATA_DIR / "theme.txt"
+CHOICES = THEMES
+CHOICE_FILE = SETTINGS_FILE
+OLD_CHOICE_FILE = DATA_DIR / "theme.txt"  # where earlier versions kept it
 
 DARK_COLORS = {
     # Surfaces
@@ -109,20 +110,21 @@ def system_is_light():
         return False
 
 
-def load_choice(path=None):
+def load_choice():
     """The saved choice, or 'system' if there is none."""
-    try:
-        choice = Path(path or CHOICE_FILE).read_text(encoding="utf-8").strip()
-    except (OSError, ValueError):
-        return "system"
+    choice = None
+    with contextlib.suppress(OSError, ValueError):  # config.py reports a bad file
+        choice = tomllib.loads(CHOICE_FILE.read_text(encoding="utf-8-sig")).get("THEME")
+    if choice is None:
+        with contextlib.suppress(OSError, ValueError):
+            choice = OLD_CHOICE_FILE.read_text(encoding="utf-8").strip()
     return choice if choice in CHOICES else "system"
 
 
-def save_choice(choice, path=None):
-    path = Path(path or CHOICE_FILE)
-    with contextlib.suppress(OSError):  # then it is just not remembered
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(choice, encoding="utf-8")
+def save_choice(choice):
+    with contextlib.suppress(OSError, ValueError):  # then it is just not remembered
+        save_setting("THEME", choice, CHOICE_FILE)
+        OLD_CHOICE_FILE.unlink(missing_ok=True)
 
 
 def use(choice):

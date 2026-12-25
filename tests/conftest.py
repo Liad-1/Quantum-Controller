@@ -12,9 +12,16 @@ drive +/-9 V, which would damage the DIO pins under the digital wiring), so
 only ONE can be selected, and an unselected folder is never collected.
 """
 
+import tempfile
 from pathlib import Path
 
 import pytest
+
+from app import settings
+
+# Never the user's own settings (the scan saved by the Imaging page): config.py
+# reads them when it is first imported
+settings.SETTINGS_FILE = Path(tempfile.mkdtemp()) / "settings.toml"
 
 HARDWARE_DIR = Path(__file__).parent / "hardware"
 WIRING = {

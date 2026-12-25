@@ -2,6 +2,7 @@
 The settings file and log of an installed copy.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -10,14 +11,14 @@ from pathlib import Path
 import pytest
 
 from app import config, settings
-from app.settings import SETTINGS, SettingsError, apply_settings, read_settings, template
+from app.settings import SETTINGS, SettingsError, apply_settings, read_settings, save_setting, template
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
 def defaults():
-    return {name: getattr(config, name) for name in SETTINGS}
+    return {name: getattr(config, name, None) for name in SETTINGS}
 
 
 def test_first_start_writes_a_file_that_changes_nothing(tmp_path, defaults):
@@ -44,7 +45,7 @@ def test_user_settings_replace_the_defaults(tmp_path, defaults):
 
 @pytest.mark.parametrize("line", [
     "SCAN_SIZE = 5", "SCAN_SIZE = [5, 0]", "SCALE = [14, nan]", "STEP_SIZE = ['a', 1]",
-    "RASTER_DIRECTION = 'z'", "CLOCK_RATE = true", "FOCUS_Z_RANGE = [100, 0]",
+    "RASTER_DIRECTION = 'z'", "THEME = 'purple'", "CLOCK_RATE = true", "FOCUS_Z_RANGE = [100, 0]",
     "SCAN_SIZ = [5, 5]", "SCAN_SIZE = [5, ",
     "MIODAQ_INPUTS = [6, 6]", "MIODAQ_INPUTS = [6, 8]", "MIODAQ_INPUTS = [6.0, 7]"])
 def test_bad_settings_are_reported_and_not_used(tmp_path, defaults, line):
@@ -53,6 +54,50 @@ def test_bad_settings_are_reported_and_not_used(tmp_path, defaults, line):
     error = apply_settings(defaults, path)
     assert isinstance(error, SettingsError) and str(path) in str(error)
     assert defaults == before
+
+
+@pytest.mark.parametrize("before, after", [
+    ("# mine\nSCAN_SIZE = [2, 3]\n", "# mine\nSCAN_SIZE = [2, 3]\n\nTHEME = 'dark'\n"),
+    ("#THEME = 'system'\nCLOCK_RATE = 5\n", "THEME = 'dark'\nCLOCK_RATE = 5\n"),
+    ("# THEME = 'x'\nTHEME = 'light'\n", "# THEME = 'x'\nTHEME = 'dark'\n")])
+def test_saving_a_setting_keeps_the_rest_of_the_file(tmp_path, before, after):
+    path = tmp_path / "settings.toml"
+    path.write_text(before, encoding="utf-8")
+    save_setting("THEME", "dark", path)
+    assert path.read_text(encoding="utf-8") == after
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("before, after", [
+    ("#SCAN_SIZE = [5, 5]\nCLOCK_RATE = 5\n", "SCAN_SIZE = [2.0, 3.5]\nCLOCK_RATE = 5\n"),
+    ("SCAN_SIZE = [5, 5] # big\nCLOCK_RATE = 5\n", "SCAN_SIZE = [2.0, 3.5]\nCLOCK_RATE = 5\n"),
+    ("SCAN_SIZE = [\n  5,\n  5,\n]\nCLOCK_RATE = 5\n", "SCAN_SIZE = [2.0, 3.5]\nCLOCK_RATE = 5\n")])
+def test_saving_a_list(tmp_path, before, after):
+    path = tmp_path / "settings.toml"
+    path.write_text(before, encoding="utf-8")
+    save_setting("SCAN_SIZE", [2.0, 3.5], path)
+    assert path.read_text(encoding="utf-8") == after
+
+
+@pytest.mark.parametrize("content, size", [
+    ("SCAN_SIZE = [2, 3]\nCLOCK_RATE = 123", "[2, 3]"), ("SCAN_SIZE = [2, 0]", "[5, 5]"),
+    ("SCAN_SIZE = [2, ", "[5, 5]"), ("", "[5, 5]")])
+def test_from_source_only_the_saved_scan_is_used(tmp_path, content, size):
+    folder = tmp_path / settings.DATA_DIR.name
+    folder.mkdir()
+    (folder / "settings.toml").write_text(content, encoding="utf-8")
+    code = ("from app import config; "
+            "print(config.SCAN_SIZE, config.CLOCK_RATE, config.SETTINGS_ERROR)")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, "LOCALAPPDATA": str(tmp_path)}, timeout=60).stdout
+    assert out.strip() == f"{size} 400 None"
+
+
+def test_saving_a_setting_without_a_file_writes_the_whole_template(tmp_path):
+    path = tmp_path / "new" / "settings.toml"
+    save_setting("THEME", "dark", path)
+    assert read_settings(path) == {"THEME": "dark"}
+    assert "#SCAN_SIZE = " in path.read_text(encoding="utf-8")
 
 
 def test_log_catches_errors_without_a_console(tmp_path):

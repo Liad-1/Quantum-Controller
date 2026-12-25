@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ScanPanel</class>
+ <widget class="QGroupBox" name="ScanPanel">
+  <property name="title">
+   <string>Scan area</string>
+  </property>
+  <layout class="QVBoxLayout" name="panelLayout">
+   <item>
+    <layout class="QGridLayout" name="scanGrid" columnstretch="0,0,0,0,0,1">
+     <item row="0" column="0">
+      <widget class="QLabel" name="sizeLabel">
+       <property name="text"><string>Scan size   X</string></property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="sizeX">
+       <property name="maximumWidth"><number>60</number></property>
+      </widget>
+     </item>
+     <item row="0" column="2">
+      <widget class="QLabel" name="sizeXUnit">
+       <property name="text"><string>µm   Y</string></property>
+      </widget>
+     </item>
+     <item row="0" column="3">
+      <widget class="QLineEdit" name="sizeY">
+       <property name="maximumWidth"><number>60</number></property>
+      </widget>
+     </item>
+     <item row="0" column="4">
+      <widget class="QLabel" name="sizeYUnit">
+       <property name="text"><string>µm</string></property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="stepLabel">
+       <property name="text"><string>Step size   X</string></property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QLineEdit" name="stepX">
+       <property name="maximumWidth"><number>60</number></property>
+      </widget>
+     </item>
+     <item row="1" column="2">
+      <widget class="QLabel" name="stepXUnit">
+       <property name="text"><string>µm   Y</string></property>
+      </widget>
+     </item>
+     <item row="1" column="3">
+      <widget class="QLineEdit" name="stepY">
+       <property name="maximumWidth"><number>60</number></property>
+      </widget>
+     </item>
+     <item row="1" column="4">
+      <widget class="QLabel" name="stepYUnit">
+       <property name="text"><string>µm</string></property>
+      </widget>
+     </item>
+     <item row="1" column="5">
+      <widget class="QPushButton" name="applyButton">
+       <property name="text"><string>Apply</string></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="scanStatus">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>sizeX</tabstop>
+  <tabstop>sizeY</tabstop>
+  <tabstop>stepX</tabstop>
+  <tabstop>stepY</tabstop>
+  <tabstop>applyButton</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>

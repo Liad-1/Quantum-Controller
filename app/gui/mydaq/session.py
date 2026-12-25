@@ -7,12 +7,16 @@ is opened/closed or becomes busy/idle, and grey themselves out accordingly.
 
 After an error from the device they call check(), which disconnects it if it
 has stopped working (e.g. unplugged), so it can be connected again.
+
+It also checks once, when created, whether real devices can be used on this PC
+(driver_problem): the pages show why not.
 """
 
 import contextlib
 
 from PySide6.QtCore import QObject, Signal
 
+from app.hardware import mydaq
 from app.hardware.mydaq import MYDAQ, open_device
 
 
@@ -25,6 +29,8 @@ class DeviceSession(QObject):
         self.device = None  # MyDaq / SimulatedDaq, or None
         self.busy = False   # True while a long operation (e.g. loopback) runs
         self.problem = ""   # why the last device was lost, until the next open/close
+        # Why real myDAQs / mioDAQs can't be used on this PC, or None if they can
+        self.driver_problem = mydaq.driver_problem()
 
     @property
     def connected(self):

@@ -3,7 +3,7 @@ Waveform Generator page of the Instruments tab: choose the kind of generator
 (myDAQ or mioDAQ; kinds with no device found are greyed out), connect the
 device that Imaging uses too, and drive its channels (outputs.py). In debug
 mode the analog outputs are set with the signal configuration (SignalTab).
-Without the NI driver (daq_problem) the page is greyed out, with a red
+Without the NI driver (session.driver_problem) the page is greyed out, with a red
 message under the generator choice saying why; in debug mode only the
 simulated device stays usable.
 Layout: app/gui/ui/waveform_generator_page.ui.
@@ -24,29 +24,26 @@ class WaveformGeneratorPage(QWidget):
     # with kind, available, details. Only the kind connected is available.
     checked = Signal(str, bool, str)
 
-    def __init__(self, session, simulated=False, signal_tab=None,
-                 daq_problem=None, parent=None):
+    def __init__(self, session, simulated=False, signal_tab=None, parent=None):
         """
         simulated: offer simulated devices too (debug mode).
         signal_tab: a SignalTab to set the analog outputs with (debug mode).
-        daq_problem: why real devices can't be used (mydaq.driver_problem()),
-            or None if they can.
         """
         super().__init__(parent)
         self.ui = ui = Ui_WaveformGeneratorPage()
         ui.setupUi(self)
         self.session = session
         ui.generator.addItems(KINDS)
-        self.daq_problem = daq_problem
+        problem = session.driver_problem
         # Without the driver nothing can be connected, except a simulated device
-        self.unavailable = bool(daq_problem) and not simulated
+        self.unavailable = bool(problem) and not simulated
         self.problem_label = QLabel()
         self.problem_label.setWordWrap(True)
-        self.problem_label.setVisible(bool(daq_problem))
-        if daq_problem:
+        self.problem_label.setVisible(bool(problem))
+        if problem:
             note = (" Only the simulated device is available." if simulated
                     else "")
-            set_status(self.problem_label, f"Not available. {daq_problem}{note}", warn=True)
+            set_status(self.problem_label, f"Not available. {problem}{note}", warn=True)
         ui.pageLayout.insertWidget(1, self.problem_label)  # under the generator choice
 
         self.device_panel = DevicePanel(session, simulated=simulated, kind=KINDS[0])
@@ -88,7 +85,7 @@ class WaveformGeneratorPage(QWidget):
         """Look for the device and connect to it; then emit `checked`."""
         if self.unavailable:
             for kind in KINDS:
-                self.checked.emit(kind, False, self.daq_problem)
+                self.checked.emit(kind, False, self.session.driver_problem)
             return
         self.device_panel.auto_connect(self._report)
 
