@@ -319,9 +319,10 @@ def test_wave_too_fast_for_the_scan_rate_is_refused(page, errors):
 PROBLEM = "The NI-DAQmx driver is not installed."
 
 
-def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot):
+def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot, driver_problem):
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), daq_problem=PROBLEM)
+    driver_problem(PROBLEM)
+    p = WaveformGeneratorPage(DeviceSession())
     qtbot.addWidget(p)
     p.show()
     assert not p.ui.generator.isEnabled()
@@ -338,10 +339,10 @@ def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot):
     assert reports == [(MYDAQ, False, PROBLEM), (MIODAQ, False, PROBLEM)]
 
 
-def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot):
+def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot, driver_problem):
     make_application()
-    p = WaveformGeneratorPage(DeviceSession(), simulated=True,
-                              daq_problem=PROBLEM)
+    driver_problem(PROBLEM)
+    p = WaveformGeneratorPage(DeviceSession(), simulated=True)
     qtbot.addWidget(p)
     p.show()
     assert p.device_panel.isEnabled() and p.ui.generator.isEnabled()

@@ -16,7 +16,7 @@ Tabs:
 At the top right, beside the tabs, the theme switch (theme_switch.py)
 chooses the look: System, Light or Dark.
 
-Without the NI-DAQmx driver (daq_problem) the app still opens: the
+Without the NI-DAQmx driver (DeviceSession checks it) the app still opens: the
 waveform generator's controls, and Imaging's, are greyed out with a message
 saying why (in debug mode the simulated device still works).
 
@@ -56,14 +56,12 @@ from app.hardware.mydaq import KINDS
 
 
 class App(QMainWindow):
-    def __init__(self, debug=False, daq_problem=None):
+    def __init__(self, debug=False):
         """
         Connects nothing by itself: loader.start() does.
 
         debug: show the signal configuration (in Instruments > Waveform
             Generator) and the Devices tab, and offer simulated instruments.
-        daq_problem: why real myDAQs / mioDAQs can't be used on this PC
-            (mydaq.driver_problem()), or None if they can.
         """
         super().__init__()
         self.ui = ui = Ui_MainWindow()
@@ -79,8 +77,7 @@ class App(QMainWindow):
         self.imaging_page = ImagingPage(self.daq_session,
                                         get_signal=self.signal_tab.build_waveform,
                                         clock_rate=CLOCK_RATE,
-                                        # debug: the simulated device can still be connected
-                                        daq_problem=None if debug else daq_problem)
+                                        simulated=debug)
         self.title_page = TitlePage()
         self.scan_tab = SelectorTab("Mode")
         self.scan_tab.add_page("", self.title_page)  # blank choice, shown at start
@@ -91,7 +88,7 @@ class App(QMainWindow):
 
         self.generator_page = WaveformGeneratorPage(
             self.daq_session, simulated=debug,
-            signal_tab=self.signal_tab if debug else None, daq_problem=daq_problem)
+            signal_tab=self.signal_tab if debug else None)
         self.scope_page = MicroscopeTab()
         self.tagger_page = TimeTaggerPage(simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")

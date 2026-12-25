@@ -34,6 +34,18 @@ def theme_file(tmp_path, monkeypatch):
         set_theme(QApplication.instance(), choice)
 
 
+@pytest.fixture(autouse=True)
+def driver_problem(monkeypatch):
+    """The NI driver counts as working, whatever this PC has. A test calls
+    driver_problem(text) to make it fail, before it creates the DeviceSession."""
+    import app.hardware.mydaq as mydaq
+
+    def set_problem(text):
+        monkeypatch.setattr(mydaq, "driver_problem", lambda: text)
+    set_problem(None)
+    return set_problem
+
+
 @pytest.fixture
 def errors(monkeypatch):
     """Error dialogs are recorded as (title, text) instead of shown (a modal

@@ -53,10 +53,10 @@ def test_status_names_the_device(page):
     assert page.ui.deviceStatus.text() == "myDAQ: simulated (no hardware)"
 
 
-def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot):
+def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_problem):
     make_application()
-    t = ImagingPage(DeviceSession(), get_signal=small_signal, clock_rate=RATE,
-                    daq_problem="The NI-DAQmx driver is not installed.")
+    driver_problem("The NI-DAQmx driver is not installed.")
+    t = ImagingPage(DeviceSession(), get_signal=small_signal, clock_rate=RATE)
     qtbot.addWidget(t)
     t.show()
     assert not t.dc_panel.ui.inputs.isEnabled()
@@ -64,6 +64,15 @@ def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot):
     status = t.ui.deviceStatus
     assert status.isEnabled() and status.property("status") == "warn"
     assert "NI-DAQmx driver is not installed" in status.text()
+
+
+def test_without_driver_debug_mode_can_still_connect_the_simulated_device(qtbot, driver_problem):
+    make_application()
+    driver_problem("The NI-DAQmx driver is not installed.")
+    t = ImagingPage(DeviceSession(), get_signal=small_signal, clock_rate=RATE,
+                    simulated=True)
+    qtbot.addWidget(t)
+    assert "not connected" in t.ui.deviceStatus.text()
 
 
 def test_dc_step_go_to_and_zero(page, qtbot):

@@ -1,6 +1,6 @@
 """app/app.py and main_window.py: one window, which shows the loading panel first
 and the app in its place when that is done. Without the NI driver the app still
-opens, and is told why the waveform generator can't be used."""
+opens, and says why the waveform generator can't be used."""
 
 import sys
 import threading
@@ -11,7 +11,6 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 
 import app.app as run_mod
 import app.gui.app as app_mod
-import app.hardware.mydaq as mydaq_mod
 import main
 from app.gui.qtbase import Worker
 
@@ -24,11 +23,14 @@ class FakeLoader(QObject):
     def start(self):
         self.started = True
 
+    def stop(self):
+        pass
+
 
 class FakeApp(QMainWindow):
-    def __init__(self, **kwargs):
+    def __init__(self):
         super().__init__()
-        self.kwargs, self.loader, self.closed = kwargs, FakeLoader(self), 0
+        self.loader, self.closed = FakeLoader(self), 0
 
     def closeEvent(self, event):
         self.closed += 1
@@ -65,10 +67,9 @@ def test_closing_the_window_shuts_the_app_down(window, still_loading):
     assert app.closed == 1
 
 
-def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
+def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch, driver_problem):
     monkeypatch.setattr(sys, "argv", ["main.py"])
-    monkeypatch.setattr(mydaq_mod, "driver_problem",
-                        lambda: "The NI-DAQmx driver is not installed.")
+    driver_problem("The NI-DAQmx driver is not installed.")
     windows, apps = [], []
 
     class Window(run_mod.MainWindow):
@@ -77,10 +78,11 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
             qtbot.addWidget(self)
             windows.append(self)
 
-    class App(FakeApp):
+    class App(app_mod.App):  # the real one, but it connects nothing
         def __init__(self, **kwargs):
             assert windows[0].isVisible(), "already there while the app is built"
             super().__init__(**kwargs)
+            self.loader = FakeLoader(self)
             apps.append(self)
     monkeypatch.setattr(run_mod, "MainWindow", Window)
     monkeypatch.setattr(app_mod, "App", App)
@@ -92,7 +94,9 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch):
     assert stopped.value.code == 0
     assert errors == []
     assert apps[0].loader.started
-    assert apps[0].kwargs["daq_problem"] == "The NI-DAQmx driver is not installed."
+    label = apps[0].generator_page.problem_label
+    assert "The NI-DAQmx driver is not installed." in label.text()
+    assert not apps[0].generator_page.ui.generator.isEnabled()
 
 
 def test_a_stuck_driver_does_not_keep_the_program_running(qapp, monkeypatch):

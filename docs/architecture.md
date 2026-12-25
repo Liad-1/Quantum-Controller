@@ -33,7 +33,6 @@ flowchart TD
     run --> gui
     main --> run
     run --> core
-    run --> hardware
     run --> waveforms
 
     hardware --> nidaqmx
@@ -121,7 +120,6 @@ flowchart LR
     %% entry point
     main --> run
     run --> mainwin
-    run --> h_mydaq
     run --> raster
     run --> App
     run --> startup

@@ -1,8 +1,8 @@
 """
 Imaging page: lays out the DC and loopback panels, with the plot on the
 right. They use the myDAQ or mioDAQ connected in Instruments > Waveform Generator;
-without one they are greyed out, and without the NI driver (daq_problem) the
-device line says so in red.
+without one they are greyed out, and without the NI driver
+(session.driver_problem) the device line says so in red.
 Layout: app/gui/ui/imaging_page.ui.
 """
 
@@ -16,20 +16,20 @@ from app.hardware.mydaq import SIMULATED
 
 
 class ImagingPage(QWidget):
-    def __init__(self, session, get_signal, clock_rate, daq_problem=None, parent=None):
+    def __init__(self, session, get_signal, clock_rate, simulated=False, parent=None):
         """
         session : the DeviceSession shared with the Waveform Generator page.
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name),
             the signal to send (SignalTab.build_waveform).
         clock_rate : AO sample rate of that signal.
-        daq_problem : why real devices can't be used (mydaq.driver_problem()),
-            or None if they can.
+        simulated : simulated devices are offered too (debug mode), so one can
+            still be connected without the NI driver.
         """
         super().__init__(parent)
         self.ui = Ui_ImagingPage()
         self.ui.setupUi(self)
         self.session = session
-        self.daq_problem = daq_problem
+        self.simulated = simulated
         plot = self.ui.plot
 
         self.dc_panel = DcPanel(session)
@@ -45,8 +45,9 @@ class ImagingPage(QWidget):
         """Name the device in use: it may be the simulated one."""
         device = self.session.device
         problem = self.session.problem
-        if device is None and self.daq_problem:
-            text, problem = f"not available. {self.daq_problem}", True
+        driver_problem = None if self.simulated else self.session.driver_problem
+        if device is None and driver_problem:
+            text, problem = f"not available. {driver_problem}", True
         elif problem:
             text = "stopped working - see Instruments"
         elif device is None:

@@ -34,13 +34,11 @@ class Application:
         self.window = MainWindow()
         self.window.show_now()
 
-        # Imported only now: these take seconds, with the window already up
+        # Imported only now: it takes seconds, with the window already up
         from app.gui.app import App
-        from app.hardware.mydaq import driver_problem
 
         _check_settings()
-        # Without the NI driver the app still opens; what needs it is greyed out
-        self.app = App(debug=args.debug, daq_problem=driver_problem())
+        self.app = App(debug=args.debug)
 
     def show(self):
         """Scan the ports and connect the devices it knows, then show the app in

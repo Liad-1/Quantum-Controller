@@ -1,17 +1,17 @@
-# Graph Report - parallel-work  (2026-12-24)
+# Graph Report - Quantum-Controller  (2026-12-25)
 
 ## Corpus Check
-- 161 files · ~72,870 words
+- 161 files · ~73,110 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 40 file(s) not represented in the graph (top: .ui 24, (none) 5, .pyi 4)
+- Unclassified: 39 file(s) not represented in the graph (top: .ui 24, (none) 4, .pyi 4)
 
 ## Summary
-- 2330 nodes · 4546 edges · 140 communities (73 shown, 67 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 273 edges (avg confidence: 0.87)
+- 2339 nodes · 4556 edges · 127 communities (74 shown, 53 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 270 edges (avg confidence: 0.87)
 - Token cost: 52,106 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `232b54d5`
+- Built from commit: `4190c055`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,10 +29,10 @@
 - SimulatedDaq
 - Word Doc Generator
 - Graphify Usage Rules
-- imaging/page.py
+- dc_panel.py
 - tests
 - DevicePropertyTable
-- test_signal_tab.py
+- SignalTab
 - PropertyWidget
 - Instrument
 - signals.py
@@ -44,7 +44,7 @@
 - env
 - load_config
 - App
-- mydaq.py
+- find_devices
 - .command
 - MyDaq
 - numpy
@@ -61,9 +61,9 @@
 - LightSession
 - test_coolled.py
 - microscope/session.py
-- ._update_scan_status
+- Channel
 - DevicePanel
-- FocusPanel
+- Ui_CountsPanel
 - driver_problem
 - .__init__
 - App
@@ -75,7 +75,6 @@
 - make_application
 - steps
 - updates
-- SignalTab
 - test_timetagger_page.py
 - SettingsPanel
 - Relay
@@ -86,7 +85,6 @@
 - startup.py
 - Ui_DevicePanel
 - test_main.py
-- ZStage
 - pull_request_template.md
 - TRANSFER view ("Sent vs received")
 - BoolCheckBox
@@ -108,36 +106,26 @@
 - test_auto_loader.py
 - Installing the lab PC runner hook
 - .__init__
-- ScopePanel
 - shutter_panel.py
 - test_stop.py
 - coolled/page.py
 - Marzhauser/test.py
 - .__init__
-- pytest
 - reviews
 - Worker
 - LightSession
 - AutoLoader
-- TitlePage
 - FakeTango
 - property_widget.py
-- SelectorTab
-- main.py
-- os
+- app/app.py
 - PropertiesPanel
-- PlotWidget
+- gui/app.py
 - LoadingScreen
 - create_inner_property_widget
 - Microscope
-- LampPanel
 - Shutter
 - DeviceCheck
-- gui/app.py
-- .__init__
 - TE2000Hub
-- live_counts.py
-- leave
 - PPropValueWidget
 - StringLineEdit
 - ._try_update_from_core
@@ -147,7 +135,7 @@
 - test_theme_switch.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `make_application()` - 35 edges
+1. `make_application()` - 36 edges
 2. `set_status()` - 35 edges
 3. `MyDaq` - 32 edges
 4. `PE4000` - 29 edges
@@ -159,15 +147,15 @@
 10. `PE4000` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `16. The app and the hardware tests can still disturb each other` --references--> `MyDaq`  [INFERRED]
-  PROBLEMS.md → app/hardware/mydaq.py
-- `12. A line scan is shown as a full 2D grid` --references--> `generate_raster_waveform()`  [INFERRED]
-  PROBLEMS.md → app/waveforms/raster.py
 - `8. Most of the program logs nothing` --references--> `start_log()`  [INFERRED]
   PROBLEMS.md → app/settings.py
-- `2. Module dependencies` --references--> `Stopped`  [INFERRED]
-  docs/architecture.md → app/hardware/mydaq.py
+- `12. A line scan is shown as a full 2D grid` --references--> `generate_raster_waveform()`  [INFERRED]
+  PROBLEMS.md → app/waveforms/raster.py
+- `16. The app and the hardware tests can still disturb each other` --references--> `MyDaq`  [INFERRED]
+  PROBLEMS.md → app/hardware/mydaq.py
 - `Possible start-up checks` --references--> `SerialPort`  [INFERRED]
+  PROBLEMS.md → app/hardware/microscope.py
+- `9. Much of the core logic has no direct tests` --references--> `load_config()`  [INFERRED]
   PROBLEMS.md → app/hardware/microscope.py
 
 ## Import Cycles
@@ -176,11 +164,11 @@
 ## Hyperedges (group relationships)
 - **compare.py view-switch changes** — docs_plan_sent_vs_received_view_views, docs_plan_sent_vs_received_view_setup_axes, docs_plan_sent_vs_received_view_setup_transfer, docs_plan_sent_vs_received_view_livecomparison_change, docs_plan_sent_vs_received_view_plot_comparison_change [EXTRACTED 1.00]
 
-## Communities (140 total, 67 thin omitted)
+## Communities (127 total, 53 thin omitted)
 
 ### Community 0 - "get_scan"
-Cohesion: 0.12
-Nodes (8): _check_settings(), check_scan_fits(), generate_raster_waveform(), get_scan(), ScanConfigError, Micro-Manager drivers, test_each_axis_stays_on_its_own_output(), test_unknown_direction_is_refused()
+Cohesion: 0.09
+Nodes (11): DaqError, open_device(), Stopped, wiring(), check_scan_fits(), generate_raster_waveform(), get_scan(), ScanConfigError (+3 more)
 
 ### Community 1 - "test_waveform_generator_page.py"
 Cohesion: 0.13
@@ -195,20 +183,20 @@ Cohesion: 0.08
 Nodes (16): ao_source(), AOSource, device(), di_all(), falling_thresholds(), InputRig, pytest_terminal_summary(), rig() (+8 more)
 
 ### Community 7 - "device_property_table.py"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (3): device_icon(), icon(), test_every_icon_file_draws()
 
 ### Community 8 - "ports.py"
-Cohesion: 0.12
-Nodes (5): identify(), Supported, Port, test_identify(), test_this_pc_can_be_listed()
+Cohesion: 0.13
+Nodes (7): identify(), Supported, list_ports(), Port, test_identify(), test_list_leaves_out_hubs_parts_and_the_usb_side_of_com_ports(), test_this_pc_can_be_listed()
 
 ### Community 10 - "test_imaging.py"
-Cohesion: 0.14
-Nodes (20): connect_simulated(), long_signal(), page(), small_signal(), test_axes_are_labelled_with_their_channel(), test_axis_without_a_channel_is_greyed_out(), test_dc_go_to_needs_real_numbers(), test_dc_go_to_outside_grid_is_refused() (+12 more)
+Cohesion: 0.13
+Nodes (21): connect_simulated(), long_signal(), page(), small_signal(), test_axes_are_labelled_with_their_channel(), test_axis_without_a_channel_is_greyed_out(), test_dc_go_to_needs_real_numbers(), test_dc_go_to_outside_grid_is_refused() (+13 more)
 
 ### Community 11 - "SimulatedDaq"
 Cohesion: 0.13
-Nodes (6): _check_ao(), _check_waveform(), SimulatedDaq, test_bad_dc_is_refused(), test_one_bad_sample_refuses_the_waveform(), test_the_limit_itself_is_allowed()
+Nodes (5): _check_ao(), SimulatedDaq, test_bad_dc_is_refused(), test_one_bad_sample_refuses_the_waveform(), test_the_limit_itself_is_allowed()
 
 ### Community 12 - "Word Doc Generator"
 Cohesion: 0.22
@@ -218,24 +206,28 @@ Nodes (3): add_code_block(), add_heading(), build_document()
 Cohesion: 0.50
 Nodes (5): graphify-out/graph.json, GRAPH_REPORT.md / wiki index, graphify query / path / explain / section, Graphify Usage Rules (CLAUDE.md), graphify update . (AST-only refresh)
 
+### Community 14 - "dc_panel.py"
+Cohesion: 0.11
+Nodes (4): ImagingPage, PlotWidget, Ui_ImagingPage, Ui_TimeTaggerPage
+
 ### Community 15 - "tests"
 Cohesion: 0.05
-Nodes (36): concurrency, cancel-in-progress, group, run, CANDIDATE_NAME, CANDIDATE_SHA, DEPLOY_KEY, IS_PR (+28 more)
+Nodes (37): concurrency, cancel-in-progress, group, run, CANDIDATE_NAME, CANDIDATE_SHA, DEPLOY_KEY, IS_PR (+29 more)
 
-### Community 19 - "test_signal_tab.py"
-Cohesion: 0.18
-Nodes (9): _manual_signal_with_amplitude(), _radio(), tab(), test_beam_path_test_redraws_and_disables_time_window(), test_build_waveform_shape(), test_invalid_number_shows_error_on_enter(), test_over_limit_signal_shows_red_warning(), test_signal_parameters_must_be_finite() (+1 more)
+### Community 19 - "SignalTab"
+Cohesion: 0.05
+Nodes (16): SelectorTab, SignalTab, ThemeSwitch, TitlePage, Ui_MainWindow, Ui_SelectorTab, Ui_SignalTab, _manual_signal_with_amplitude() (+8 more)
 
 ### Community 20 - "PropertyWidget"
 Cohesion: 0.11
 Nodes (3): _property_widget(), turrets_panel(), PropertyWidget
 
 ### Community 21 - "Instrument"
-Cohesion: 0.14
-Nodes (3): Instrument, Lamp, PerfectFocus
+Cohesion: 0.11
+Nodes (5): Instrument, Lamp, PerfectFocus, SerialPort, TE2000Hub
 
 ### Community 22 - "signals.py"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (5): closest_option(), loop_samples(), make_signal(), make_wave(), signal_options()
 
 ### Community 23 - "ConnectPanel"
@@ -243,7 +235,7 @@ Cohesion: 0.23
 Nodes (4): ConnectPanel, done(), failed(), Ui_ConnectPanel
 
 ### Community 24 - "analog/conftest.py"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (10): DeviceLost, dc_sweep(), device(), loop(), Loopback, low_range_sweep(), pytest_terminal_summary(), results() (+2 more)
 
 ### Community 25 - "Robustness"
@@ -259,23 +251,23 @@ Cohesion: 0.09
 Nodes (21): GH_TOKEN, OPENER, OWNER, PR, SENDER, name, runs-on, steps (+13 more)
 
 ### Community 29 - "load_config"
-Cohesion: 0.17
-Nodes (8): _check_config(), load_config(), attempt(), fail(), initialize_all(), start_mm(), _try(), main()
+Cohesion: 0.31
+Nodes (5): load_config(), attempt(), fail(), initialize_all(), _try()
 
-### Community 31 - "mydaq.py"
-Cohesion: 0.13
-Nodes (7): DaqError, device_kind(), find_devices(), list_devices(), open_device(), Stopped, wiring()
+### Community 31 - "find_devices"
+Cohesion: 0.29
+Nodes (4): device_kind(), find_devices(), list_devices(), test_package_missing()
 
 ### Community 33 - "MyDaq"
-Cohesion: 0.10
-Nodes (3): MyDaq, _short(), daq()
+Cohesion: 0.09
+Nodes (4): _check_waveform(), MyDaq, _short(), daq()
 
 ### Community 34 - "numpy"
-Cohesion: 0.10
-Nodes (16): slow(), _analyze_sine(), test_channel_counts(), test_channels_independent(), test_configured_scan_loopback(), test_dc_accuracy(), test_gain_offset(), test_low_range() (+8 more)
+Cohesion: 0.08
+Nodes (19): slow(), _analyze_sine(), test_channel_counts(), test_channels_independent(), test_configured_scan_loopback(), test_dc_accuracy(), test_gain_offset(), test_low_range() (+11 more)
 
 ### Community 35 - "test_inputs.py"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (13): analyze(), ChannelResult, clarity_word(), format_table(), LoopbackResult, run_loopback(), ai_channels(), FakeChannels (+5 more)
 
 ### Community 36 - "test_app.py"
@@ -292,35 +284,39 @@ Nodes (6): tab(), test_connect_failure_is_reported(), test_jog_is_relative(), te
 
 ### Community 40 - "settings.py"
 Cohesion: 0.06
-Nodes (25): apply_settings(), _input_pair(), _not_negative(), _number(), _pair(), _positive(), _positive_pair(), _range() (+17 more)
+Nodes (26): apply_settings(), _input_pair(), _not_negative(), _number(), _pair(), _positive(), _positive_pair(), _range() (+18 more)
 
 ### Community 41 - "PE4000"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (3): _check(), _level(), PE4000
 
 ### Community 44 - "Smaller issues"
-Cohesion: 0.29
-Nodes (7): 11. Scan settings are not checked when running from source, 12. A line scan is shown as a full 2D grid, 13. The µm scale fits only one objective, 14. `nan` as the time window is not refused, 15. `requirements.txt` mixes app, test and graphify packages, 16. The app and the hardware tests can still disturb each other, Smaller issues
+Cohesion: 0.25
+Nodes (8): 11. Scan settings are not checked when running from source, 12. A line scan is shown as a full 2D grid, 13. The µm scale fits only one objective, 14. `nan` as the time window is not refused, 15. `requirements.txt` mixes app, test and graphify packages, 16. The app and the hardware tests can still disturb each other, 17. The description of `app/hardware` is out of date, Smaller issues
 
 ### Community 46 - "LightSession"
 Cohesion: 0.22
 Nodes (3): failed(), failed(), show_error()
 
 ### Community 47 - "test_coolled.py"
-Cohesion: 0.11
-Nodes (12): Channel, open_pe4000(), parse_css(), test_analogue_outputs_and_pod_are_remembered(), test_bad_intensity_sends_nothing(), test_open_checks_the_model_and_sets_a_known_state(), test_open_refuses_another_device(), _answer() (+4 more)
+Cohesion: 0.14
+Nodes (7): open_pe4000(), test_bad_intensity_sends_nothing(), test_open_checks_the_model_and_sets_a_known_state(), test_open_refuses_another_device(), _answer(), test_open_without_a_unit_says_what_to_check(), unit()
 
 ### Community 48 - "microscope/session.py"
-Cohesion: 0.12
-Nodes (10): _describe(), job(), _serial_core(), find_mm(), new_core(), open_microscope(), unload_all(), test_the_two_cores_take_turns() (+2 more)
+Cohesion: 0.08
+Nodes (14): _describe(), job(), _serial_core(), _check_config(), connect(), find_mm(), new_core(), open_microscope() (+6 more)
+
+### Community 49 - "Channel"
+Cohesion: 0.24
+Nodes (5): Channel, parse_css(), test_analogue_outputs_and_pod_are_remembered(), test_parse_css(), test_set_channel_keeps_the_other_settings()
 
 ### Community 52 - "driver_problem"
-Cohesion: 0.20
-Nodes (7): driver_problem(), driver(), test_driver_broken(), test_driver_not_installed(), test_no_driver_on_macos(), test_nothing_missing(), test_package_missing()
+Cohesion: 0.23
+Nodes (6): driver_problem(), driver(), test_driver_broken(), test_driver_not_installed(), test_no_driver_on_macos(), test_nothing_missing()
 
 ### Community 54 - "App"
-Cohesion: 0.18
-Nodes (5): App, make_window(), make(), two_roles(), window()
+Cohesion: 0.13
+Nodes (6): App, _role_names(), make_window(), make(), two_roles(), window()
 
 ### Community 55 - "test_coolled_page.py"
 Cohesion: 0.21
@@ -339,7 +335,7 @@ Cohesion: 0.23
 Nodes (3): DeviceWidgetsPanel, factory(), Ui_DeviceWidgetsPanel
 
 ### Community 59 - "UniblitzShutter"
-Cohesion: 0.21
+Cohesion: 0.16
 Nodes (5): UniblitzShutter, FakeCore, test_open_and_close_bytes(), test_open_must_be_a_bool(), test_read_reports_the_last_command()
 
 ### Community 60 - "make_application"
@@ -363,7 +359,7 @@ Cohesion: 0.24
 Nodes (3): ConnectPanel, done(), failed()
 
 ### Community 69 - "test_scan_axes.py"
-Cohesion: 0.14
+Cohesion: 0.16
 Nodes (10): axis_channels(), from_outputs(), input_channels(), label(), _number(), to_outputs(), test_each_axis_is_read_back_on_the_input_of_its_output(), test_each_axis_takes_its_default_or_the_next_free_channel() (+2 more)
 
 ### Community 71 - "FakeCore"
@@ -371,8 +367,8 @@ Cohesion: 0.17
 Nodes (5): Focus, FakeCore, test_bad_moves_are_refused(), test_move_by_starts_from_the_real_position(), test_move_by_stays_within_the_safety_limit()
 
 ### Community 74 - "startup.py"
-Cohesion: 0.10
-Nodes (11): apply_style(), make_palette(), make_stylesheet(), set_theme(), _windows_changed(), colors(), save_choice(), system_is_light() (+3 more)
+Cohesion: 0.06
+Nodes (18): apply_style(), make_palette(), make_stylesheet(), set_theme(), _windows_changed(), colors(), save_choice(), system_is_light() (+10 more)
 
 ### Community 76 - "test_main.py"
 Cohesion: 0.15
@@ -387,43 +383,43 @@ Cohesion: 0.09
 Nodes (5): ScopeSession, failed(), show_error(), test_session_run_calls_back_on_the_gui_thread(), test_session_run_reports_errors()
 
 ### Community 83 - "test_stop.py"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (3): daq(), FakeTask, test_stop_ends_the_output_then_zeroes_it()
 
 ### Community 84 - "Known problems"
-Cohesion: 0.33
-Nodes (6): 2. Focus has no limit set in the app, 4. Running the workflow by hand merges and deletes the branch, Fix first, Known problems, Missing features, Possible start-up checks
+Cohesion: 0.40
+Nodes (5): 2. Focus has no limit set in the app, Fix first, Known problems, Missing features, Possible start-up checks
 
 ### Community 85 - "auto_loader.py"
 Cohesion: 0.17
-Nodes (9): _description(), _device_ids(), list_ports(), _PropertyKey, _reported_name(), _serialcomm(), _usb_name(), _value() (+1 more)
+Nodes (7): _description(), _device_ids(), _PropertyKey, _reported_name(), _serialcomm(), _usb_name(), _value()
 
 ### Community 87 - "show_error"
-Cohesion: 0.20
-Nodes (3): show_error(), CountsPanel, Ui_CountsPanel
+Cohesion: 0.33
+Nodes (3): _check_settings(), show_error(), CountsPanel
 
 ### Community 88 - "PlotCanvas"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (4): follow_theme(), PlotCanvas, print_colors(), swap_colors()
 
 ### Community 89 - "set_status"
-Cohesion: 0.25
-Nodes (3): range_text(), set_choices(), set_status()
+Cohesion: 0.08
+Nodes (8): range_text(), ScopePanel, set_choices(), FocusPanel, LampPanel, set_status(), Ui_FocusPanel, Ui_LampPanel
 
 ### Community 90 - "instruments.py"
-Cohesion: 0.12
-Nodes (6): connect(), FilterBlock, Nosepiece, OpticalPath, SerialPort, StateDevice
+Cohesion: 0.10
+Nodes (6): FilterBlock, Nosepiece, OpticalPath, PFSOffset, StateDevice, ZStage
 
 ### Community 93 - "time"
 Cohesion: 0.06
-Nodes (29): demo_analogue(), demo_channels(), demo_global(), demo_global_intensity(), demo_info(), demo_intensity(), demo_live(), demo_load() (+21 more)
+Nodes (27): demo_analogue(), demo_channels(), demo_global(), demo_global_intensity(), demo_info(), demo_intensity(), demo_live(), demo_load() (+19 more)
 
 ### Community 94 - "SimulatedSerial"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (4): SimulatedSerial, test_a_reply_that_never_comes_times_out(), test_a_slow_reply_is_waited_for(), slow_reply()
 
 ### Community 95 - "test_style.py"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (4): plot(), test_plot_colors_can_be_told_apart(), test_saved_image_is_dark_on_white(), test_saving_keeps_the_window_colors()
 
 ### Community 96 - "test_auto_loader.py"
@@ -435,20 +431,20 @@ Cohesion: 0.22
 Nodes (8): 1. Download the script and check it, 2. Lock the folder, 3. Point the runner at the script, 4. Restart the runner, 5. Check that it works, If something goes wrong, Installing the lab PC runner hook, When the script changes
 
 ### Community 98 - ".__init__"
-Cohesion: 0.20
+Cohesion: 0.17
 Nodes (3): MainWindow, parse_args(), test_debug_option()
 
 ### Community 102 - "coolled/page.py"
 Cohesion: 0.06
 Nodes (13): AllPanel, LightPanel, set_quietly(), ChannelPanel, _note(), OutputsPanel, CoolLEDPage, UnitPanel (+5 more)
 
-### Community 105 - "pytest"
-Cohesion: 0.26
-Nodes (6): _hardware_folder(), pytest_configure(), pytest_ignore_collect(), pytest_report_header(), pytest_sessionfinish(), _selected()
-
 ### Community 106 - "reviews"
 Cohesion: 0.25
 Nodes (7): enabled, reviews, auto_review, commit_status, path_filters, review_progress, review_status
+
+### Community 115 - "app/app.py"
+Cohesion: 0.20
+Nodes (5): Application, _end_process(), leave(), main(), test_a_stuck_driver_does_not_keep_the_program_running()
 
 ### Community 117 - "PropertiesPanel"
 Cohesion: 0.18
@@ -459,36 +455,32 @@ Cohesion: 0.11
 Nodes (4): core(), Shutter, test_property_widget_refuses_a_missing_property(), Turret
 
 ### Community 129 - "TE2000Hub"
-Cohesion: 0.29
-Nodes (5): TE2000Hub, 1. Package overview, 2. Module dependencies, 3. Build, test and release, Quantum Controller — architecture
-
-### Community 131 - "leave"
-Cohesion: 0.33
-Nodes (3): _end_process(), leave(), test_a_stuck_driver_does_not_keep_the_program_running()
+Cohesion: 0.25
+Nodes (7): 1. Package overview, 2.1 Start-up and main window, 2.2 Waveform Generator, Imaging and signals, 2.3 Time Tagger, microscope and light source, 2. Module dependencies, 3. Build, test and release, Quantum Controller — architecture
 
 ### Community 139 - "test_theme_switch.py"
-Cohesion: 0.10
-Nodes (9): PlotWidget, Ui_SignalTab, plot_ao_outputs(), plot_beam_path(), load_choice(), test_choice_is_remembered(), test_no_saved_choice_means_system(), test_switching_recolors_the_window_and_plots() (+1 more)
+Cohesion: 0.12
+Nodes (7): plot_ao_outputs(), plot_beam_path(), load_choice(), test_choice_is_remembered(), test_no_saved_choice_means_system(), test_switching_recolors_the_window_and_plots(), test_unknown_saved_choice_means_system()
 
 ## Knowledge Gaps
 - **4 isolated node(s):** `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line`, `Plan: Sent vs Received View`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 940 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 946 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **53 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `set_status()` connect `set_status` to `.__init__`, `get_scan`, `pyside6_qtwidgets`, `test_theme_switch.py`, `imaging/page.py`, `PropertyWidget`, `signals.py`, `ConnectPanel`, `ConnectPanel`, `._update_scan_status`, `DevicePanel`, `DeviceWidgetsPanel`, `SignalTab`, `ConnectPanel`, `Outputs`, `PlotCanvas`, `shutter_panel.py`, `.__init__`, `gui/app.py`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+- **Why does `Worker` connect `Worker` to `get_scan`, `coolled/session.py`, `pyside6_qtwidgets`, `ports.py`, `LoopbackPanel`, `test_main.py`, `LightSession`, `microscope/session.py`, `ScopeSession`, `DevicePanel`, `app/app.py`, `PlotCanvas`, `TaggerSession`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **What connects `GRAPH_REPORT.md / wiki index`, `graphify query / path / explain / section`, `Ideal y = x Reference Line` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `get_scan` be split into smaller, more focused modules?**
-  _Cohesion score 0.11612903225806452 - nodes in this community are weakly interconnected._
-- **Why does `DevicePropertyTable` connect `DevicePropertyTable` to `.filterDevices`, `PropertyWidget`, `device_property_table.py`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+  _Cohesion score 0.08819345661450925 - nodes in this community are weakly interconnected._
+- **Why does `LightSession` connect `LightSession` to `Relay`, `coolled/session.py`, `coolled/page.py`, `Worker`, `LightSession`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Should `test_waveform_generator_page.py` be split into smaller, more focused modules?**
   _Cohesion score 0.1339031339031339 - nodes in this community are weakly interconnected._
-- **Why does `Worker` connect `Worker` to `get_scan`, `coolled/session.py`, `leave`, `pyside6_qtwidgets`, `ports.py`, `LoopbackPanel`, `test_main.py`, `LightSession`, `microscope/session.py`, `ScopeSession`, `DevicePanel`, `PlotCanvas`, `TaggerSession`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `MyDaq` connect `MyDaq` to `get_scan`, `analog/conftest.py`, `test_stop.py`, `Smaller issues`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `pyside6_qtwidgets` be split into smaller, more focused modules?**
-  _Cohesion score 0.09608843537414966 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09863945578231292 - nodes in this community are weakly interconnected._
