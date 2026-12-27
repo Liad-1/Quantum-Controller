@@ -1,6 +1,8 @@
 # Quantum Controller — architecture
 
 Diagrams generated from the actual `import` statements in `main.py` and `app/`.
+What the app does while it runs, and how it is built, tested and released, is in
+[workflows.md](workflows.md).
 
 ## 1. Package overview
 
@@ -334,39 +336,4 @@ flowchart LR
     h_scope --> pymm
     h_cl --> pymm
     h_tt --> swabian
-```
-
-## 3. Build, test and release
-
-```mermaid
-flowchart LR
-    ui_src["app/gui/ui/*.ui<br/>edited in Qt Designer"]
-    hook["tools/lab_pc_job_hook.ps1<br/>copy on the lab PC runs<br/>before every job: refuses<br/>jobs not from master<br/>or owner-approved"]
-    gate["tests.yml on lab PC<br/>waits for owner approval,<br/>merge with master,<br/>pytest --hardware analog<br/>in the lab PC's venv (CI_PYTHON)"]
-    ui_py["app/gui/ui/ui_*.py<br/>generated, never edited"]
-    local["tools/build_app.cmd<br/>local build of the working tree"]
-    install["lab PC install<br/>ProgramData folder +<br/>Public desktop shortcut"]
-    master["master"]
-    prepush["tools/pre_push.ps1<br/>git pre-push hook:<br/>pytest without hardware"]
-    dependabot["Dependabot<br/>monthly PR updating<br/>GitHub Actions versions"]
-    build["build-exe.yml on lab PC<br/>PyInstaller with<br/>tools/QuantumController.spec,<br/>in the lab PC's venv (CI_PYTHON)"]
-    branch["feature branch"]
-    flag["flag-github-changes.yml<br/>GitHub-hosted: fails a PR<br/>changing .github/<br/>not made by the owner"]
-    local_install["this PC's install<br/>LOCALAPPDATA folder +<br/>your desktop shortcut"]
-
-    ui_src -->|"tools/build_ui.py<br/>pyside6-uic"| ui_py
-
-    prepush -->|"PR into master"| flag
-    gate -->|"all tests pass:<br/>push tested commit,<br/>delete to-master/* or<br/>Dependabot branch"| master
-    hook -->|"checks each job"| build
-    dependabot --> gate
-    branch -->|"git push"| prepush
-    prepush -->|"PR into master<br/>or push to-master/*<br/>(owner only)"| gate
-    dependabot -->|"always flagged"| flag
-    branch -->|"Run workflow by hand:<br/>tests only, no push"| gate
-    flag -->|"warns before<br/>owner approves"| gate
-    master --> build
-    hook -->|"checks each job"| gate
-    build --> install
-    local --> local_install
 ```

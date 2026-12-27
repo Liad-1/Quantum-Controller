@@ -1,6 +1,9 @@
-# Flags a pull request into master that changes .github/ (workflows, actions,
-# CODEOWNERS) when someone other than the owner made it, so the owner reads
-# those files before approving its gate run in the master environment.
+# Flags a pull request into master that changes a protected file when someone
+# other than the owner or Dependabot made it, so the owner reads those files before approving
+# its gate run in the master environment. Protected files are everything in
+# .github/ (workflows, actions, CODEOWNERS) and, in the repo's top folder,
+# .gitignore, .coderabbit.yaml, CLAUDE.md, PROBLEMS.md, requirements.txt and
+# requirements-app.txt. If it fails, the log and the run's summary list them.
 # Approving a gate run runs the PR's own tests.yml with the deploy key.
 #
 # pull_request_target runs master's copy of this file, so a pull request cannot
@@ -8,12 +11,12 @@
 # through the API: it never checks out or runs the pull request's code, and it
 # runs on a GitHub-hosted runner, not the lab PC.
 #
-# The check fails if any of these is someone other than the owner: who opened
+# The check fails if any of these is not the owner or Dependabot: who opened
 # the PR, who pushed last, or the GitHub account of any commit's author or
 # committer. Commit authors come from the commit's email, which can be faked,
 # so the opener and pusher checks are the ones to rely on.
 
-name: Flag .github Changes
+name: Flag Protected File Changes
 
 on:
   pull_request_target:
@@ -26,37 +29,58 @@ permissions:
 
 jobs:
   flag:
-    name: Check for .github changes by others
+    name: Check for protected file changes by others
     runs-on: ubuntu-latest
     steps:
-      - name: Fail if someone other than the owner changed .github/
+      - name: Fail if someone other than the owner or Dependabot changed a protected file
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           OPENER: ${{ github.event.pull_request.user.login }}
           SENDER: ${{ github.event.sender.login }}
           OWNER: ${{ github.repository_owner }}
+          PROTECTED: '^(\.github/.*|\.gitignore|\.coderabbit\.yaml|CLAUDE\.md|PROBLEMS\.md|requirements(-app)?\.txt)$'
         run: |
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' | grep '^\.github/' || true)
+          # One "status: path" line per protected file. A rename counts if either
+          # the old or the new path is protected.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '
+            .[]
+            | select([.filename, .previous_filename // empty] | any(test(env.PROTECTED)))
+            | .status + ": "
+              + (if .previous_filename then .previous_filename + " -> " else "" end)
+              + .filename
+            | gsub("[[:cntrl:]]"; "?")')
           if [ -z "$files" ]; then
-            echo "No changes under .github/."
+            echo "No protected files changed."
             exit 0
           fi
-          echo "Changes under .github/:"
-          echo "$files"
 
           # Every account involved; a commit with no linked account shows as "(none)".
-          people=$( {
-            echo "$OPENER"
-            echo "$SENDER"
-            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" \
-              --jq '.[] | (.author.login // "(none)"), (.committer.login // "(none)")'
-          } | sort -u)
+          authors=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" \
+            --jq '.[] | (.author.login // "(none)"), (.committer.login // "(none)")')
+          people=$(printf '%s\n' "$OPENER" "$SENDER" "$authors" | sort -u)
           # web-flow is GitHub's own committer for edits and merges made on github.com.
-          others=$(echo "$people" | grep -vx -e "$OWNER" -e "web-flow" || true)
+          others=$(echo "$people" | grep -vxF -e "$OWNER" -e "web-flow" -e "dependabot[bot]" || true)
           if [ -z "$others" ]; then
-            echo "Made only by $OWNER; allowed."
+            echo "Protected files changed only by $OWNER or Dependabot; allowed:"
+            echo "$files" | sed 's/^/  - /'
             exit 0
           fi
-          echo "::error::This pull request changes .github/ and involves: $(echo $others). Read the files above before approving its gate run."
+
+          count=$(echo "$files" | wc -l | tr -d ' ')
+          others=$(echo "$others" | paste -sd ' ' | sed 's/ /, /g')
+          echo "Protected files changed ($count):"
+          echo "$files" | sed 's/^/  - /'
+          {
+            echo "### Protected files changed ($count)"
+            echo
+            echo "Accounts involved other than the owner and Dependabot: $others"
+            echo
+            echo '```text'
+            echo "$files"
+            echo '```'
+            echo
+            echo "Read these files before approving the pull request's gate run."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Protected files changed::$count protected file(s) changed, involving: $others. Read the files listed in the log before approving the gate run."
           exit 1

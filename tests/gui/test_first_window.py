@@ -50,6 +50,12 @@ def show_and_report(window):
         icon = user32.SendMessageW(hwnd, 0x007F, kind, 0)  # WM_GETICON
         if icon:
             QImage.fromHICON(icon).save(str(folder / f"{name}.png"))
+    user32.GetClassLongPtrW.restype = ctypes.c_void_p
+    user32.GetClassLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+    for name, place in (("class_small", -34), ("class_big", -14)):  # GCLP_HICONSM, GCLP_HICON
+        icon = user32.GetClassLongPtrW(hwnd, place)
+        if icon:
+            QImage.fromHICON(icon).save(str(folder / f"{name}.png"))
     app_id = ctypes.c_wchar_p()
     shell32.GetCurrentProcessExplicitAppUserModelID(ctypes.byref(app_id))
     (folder / "result.json").write_text(json.dumps({
@@ -106,7 +112,9 @@ def pixels(image):
     return np.array(image.constBits()).reshape(image.height(), image.width(), 4).astype(int)
 
 
-@pytest.mark.parametrize("name", ["big", "small"])  # "small" is for small taskbar buttons
+# "small" is for small taskbar buttons; the class icons are what Windows shows
+# while the app is too busy importing to answer it
+@pytest.mark.parametrize("name", ["big", "small", "class_big", "class_small"])
 def test_the_taskbar_icon_is_the_logo(starts, qapp, name):
     path = starts[0]["folder"] / f"{name}.png"
     assert path.exists(), "Windows has no icon for the window"

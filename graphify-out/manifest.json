@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798129892.0,
-    "seen": 1798195088.0280597,
-    "ast_hash": "7774dca5ae2b8b462c824c5c1f53f68c",
+    "mtime": 1798398256.0,
+    "seen": 1798398273.7536397,
+    "ast_hash": "7838ebc41bdec05b288d4ba6a66ddfb7",
     "semantic_hash": ""
   },
   "docs/plan_sent_vs_received_view.md": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1798198200.0,
-    "seen": 1798198254.403812,
-    "ast_hash": "0a2ddfd3297d4c1edd1d5057e896874c",
+    "mtime": 1798398256.0,
+    "seen": 1798398273.753645,
+    "ast_hash": "6735f0f754a6abdcd929d3603f8d4a87",
     "semantic_hash": ""
   },
   "app/gui/microscope/mm_widgets/__init__.py": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/flag-github-changes.yml": {
-    "mtime": 1798134216.0,
-    "seen": 1798195088.0278025,
-    "ast_hash": "ceb642177fd7b9f97b60a857d6ac7fd0",
+    "mtime": 1798398610.0,
+    "seen": 1798398620.78751,
+    "ast_hash": "f7c06e15f62764e71095ba579aee694c",
     "semantic_hash": ""
   },
   "tests/manual/Marzhauser/test.py": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "app/gui/startup.py": {
-    "mtime": 1798195336.0,
-    "seen": 1798195408.9897888,
-    "ast_hash": "02c991d7b4537da8fc18da46bc880df1",
+    "mtime": 1798398138.0,
+    "seen": 1798398273.753432,
+    "ast_hash": "4a1b4067420dd8b9275639b45a1b1b54",
     "semantic_hash": ""
   },
   "app/hardware/ports.py": {
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "app/app.py": {
-    "mtime": 1798195326.0,
-    "seen": 1798195408.9896924,
-    "ast_hash": "b892b36af584148f459b724ae1f1e418",
+    "mtime": 1798398138.0,
+    "seen": 1798398273.753341,
+    "ast_hash": "0a1ba5f9bf1669ce898de0129eac479c",
     "semantic_hash": ""
   },
   "app/gui/imaging/scan_panel.py": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_first_window.py": {
-    "mtime": 1798211036.0,
-    "seen": 1798211048.750739,
-    "ast_hash": "9268b197255d1f41b0710ec8962cddc6",
+    "mtime": 1798398138.0,
+    "seen": 1798398273.7535503,
+    "ast_hash": "bf944a1a87cc8c79148c640e1b2c7dd0",
     "semantic_hash": ""
   },
   "tests/test_alignment.py": {
@@ -1161,6 +1161,12 @@
     "mtime": 1798198210.0,
     "seen": 1798198254.4037924,
     "ast_hash": "d3b0baf65f3cd844dbe69f9b210271b9",
+    "semantic_hash": ""
+  },
+  "docs/workflows.md": {
+    "mtime": 1798398610.0,
+    "seen": 1798398620.787832,
+    "ast_hash": "2deaaf93a608a353cfb2729febc4a142",
     "semantic_hash": ""
   }
 }

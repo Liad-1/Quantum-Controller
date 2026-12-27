@@ -20,7 +20,12 @@ settings.start_log(__version__)  # first, so it also catches errors while import
 from PySide6.QtCore import QThreadPool  # noqa: E402
 
 from app.gui.main_window import MainWindow  # noqa: E402
-from app.gui.startup import check_settings, make_application, parse_args  # noqa: E402
+from app.gui.startup import (  # noqa: E402
+    check_settings,
+    make_application,
+    parse_args,
+    set_class_icon,
+)
 
 EXIT_WAIT_MS = 2000
 
@@ -31,6 +36,7 @@ class Application:
         args, qt_args = parse_args()
         self.qt_app = make_application(sys.argv[:1] + qt_args)
         self.window = MainWindow()
+        set_class_icon(self.window)
         self.window.show_now()
 
         # Imported only now: it takes seconds, with the window already up
