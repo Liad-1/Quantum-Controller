@@ -11,7 +11,7 @@ Rules:
 
 ## docs/architecture.md and docs/workflows.md
 
-docs/architecture.md draws the package overview, the module dependencies (from the real `import` statements in main.py and app/) as Mermaid diagrams. docs/workflows.md draws the build, test and release flow and what the app does while it runs: start-up port scan, general loop, measurement branches and exit.
+docs/architecture.md draws the package overview, the module dependencies (from the real `import` statements in main.py and app/) as Mermaid diagrams. docs/workflows.md draws the build, test and release flow and what the app does while it runs: start-up port scan, general loop, measurement branches, exit and threads over time.
 
 Rules:
 - After every change in this repo, before calling the work done, check both docs against the change and update them in the same change wherever they no longer match. docs/architecture.md goes out of date when you:
@@ -21,7 +21,7 @@ Rules:
   - add or move a file in the user data folder (settings.toml, log.txt).
 - docs/workflows.md goes out of date when you:
   - change the build, test or release setup: .github/workflows, .github/actions, .github/dependabot.yml, tools/ scripts and hooks, tools/QuantumController.spec, requirements files;
-  - change the start-up or port scan (app/app.py, app/gui/startup.py, auto_loader.py, loading_screen.py), a repeating timer, a scan mode or measurement, or what closing the app does.
+  - change the start-up or port scan (app/app.py, app/gui/startup.py, auto_loader.py, loading_screen.py), a repeating timer, a background job (Worker) or what waits for it, a scan mode or measurement, or what closing the app does.
 - Read the actual imports before drawing an arrow; do not draw one from memory or from the graph alone.
 - Keep the docs' existing conventions: the modules architecture.md says it leaves out stay left out, and labels stay short.
 - In your final message, say either what you changed in the two docs or that you checked them and they still match.

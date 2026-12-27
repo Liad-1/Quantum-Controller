@@ -9,9 +9,9 @@ channel for is greyed out (and kept at 0 V); with neither, the whole panel is.
 Each − / + click moves one output by one scan pixel (STEP_SIZE / SCALE from
 config.py; load_scan() follows a new scan); holding a button repeats (Qt's
 auto-repeat). "Go to" jumps to an X, Y position in micrometres, snapped to the nearest pixel. Both stay inside
-the scan grid (get_scan() already guarantees the grid fits the output voltage
-limit); a move outside it is refused with a red message (from outside it, − / +
-may step towards it). "Zero outputs" returns to 0 V.
+the scan grid; a move outside it is refused with a red message (from outside it, − / +
+may step towards it), and so is one above the output voltage limit, which a
+large scan grid may pass. "Zero outputs" returns to 0 V.
 Layout: app/gui/ui/dc_panel.ui.
 """
 

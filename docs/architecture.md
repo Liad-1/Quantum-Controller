@@ -220,6 +220,7 @@ flowchart LR
 
     %% imaging
     im_loop --> raster
+    im_loop -.-> signals
     im_dc --> raster
     im_scan --> raster
     im_page --> im_scan

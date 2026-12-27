@@ -192,7 +192,8 @@ def get_scan(pattern=None, scan_size=None, step_size=None):
     """
     Generate the waveform using the scan settings in config.py.
     Returns the same values as generate_raster_waveform().
-    Raises ScanConfigError if the grid needs more than the outputs allow.
+    It may need more voltage than the outputs allow, so that the app can show it:
+    call check_scan_fits() before sending it.
 
     pattern : 'raster' or 'serpentine', optional
         Overrides config.SCAN_PATTERN.
@@ -200,7 +201,7 @@ def get_scan(pattern=None, scan_size=None, step_size=None):
         Override config.SCAN_SIZE and config.STEP_SIZE.
     """
     pattern = pattern or config.SCAN_PATTERN
-    scan = generate_raster_waveform(
+    return generate_raster_waveform(
         scan_center=config.SCAN_CENTER,
         scan_size=config.SCAN_SIZE if scan_size is None else scan_size,
         step_size=config.STEP_SIZE if step_size is None else step_size,
@@ -209,5 +210,3 @@ def get_scan(pattern=None, scan_size=None, step_size=None):
         scan_type=config.SCAN_TYPE,
         serpentine=(pattern == 'serpentine'),
     )
-    check_scan_fits(scan[0])
-    return scan

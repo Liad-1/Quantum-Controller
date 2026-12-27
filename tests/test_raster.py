@@ -111,7 +111,8 @@ def test_get_scan_uses_the_settings(scan_config):
     np.testing.assert_array_equal(get_scan("raster")[0], raster)
 
 
-def test_get_scan_refuses_a_scan_that_does_not_fit(scan_config, monkeypatch):
+def test_a_scan_that_does_not_fit_is_made_but_refused_by_the_check(scan_config, monkeypatch):
     monkeypatch.setattr(config, "SCAN_CENTER", [94, 0])  # X up to 96 um = 9.6 V
+    waveform = get_scan()[0]
     with pytest.raises(ScanConfigError, match="X needs"):
-        get_scan()
+        check_scan_fits(waveform)

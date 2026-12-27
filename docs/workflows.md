@@ -45,7 +45,8 @@ What the app does from `python main.py` (or the desktop shortcut) until it exits
 ### 2.1 Whole run
 
 `Application` in `app/app.py` is the whole run. The settings are checked before
-any device is touched, with the window already open.
+any device is touched, with the window already open. A scan that needs more
+voltage than the outputs allow does not stop the start: Run refuses it (2.4).
 
 ```mermaid
 flowchart TD
@@ -53,7 +54,7 @@ flowchart TD
     args["read the options (--debug)<br/>make the QApplication"]
     window["open the main window<br/>with the loading panel"]
     imports["import app/gui/app.py<br/>(takes seconds)"]
-    settings{"settings file and<br/>scan grid valid?"}
+    settings{"settings valid?"}
     error["error message"]
     build["build App:<br/>pages, sessions, AutoLoader"]
     scan["queue the start-up port scan<br/>(2.2)"]
@@ -79,8 +80,9 @@ flowchart TD
     list["list the COM ports and USB devices<br/>(list_ports, in the background)"]
     more{"a port left?"}
     show["show the port for 200 ms"]
-    known{"supported device?<br/>(USB ID or fixed COM port)"}
+    known{"supported device,<br/>not handled yet?<br/>(USB ID or fixed COM port)"}
     skip["skipped"]
+    next["next port"]
     connect["connect it: its page's startup()<br/>wait for the result:<br/>loaded or not loaded"]
     rest{"for each supported device<br/>that no port showed:<br/>known only by its COM port,<br/>and the ports were listed?"}
     absent["not found"]
@@ -95,8 +97,9 @@ flowchart TD
     list -->|listed| more
     list -->|failed| rest
     more -->|yes| show --> known
-    known -->|"no, or already handled"| skip --> more
-    known -->|yes| connect --> more
+    known -->|no| skip --> next
+    known -->|yes| connect --> next
+    next --> more
     more -->|no| rest
     rest -->|yes| absent --> all
     rest -->|no| search --> wait --> all
@@ -209,7 +212,7 @@ flowchart TD
     press(["Run pressed"])
     ready{"generator connected and free,<br/>with an output for X and Y?"}
     none(["nothing happens"])
-    signal{"signal valid?"}
+    signal{"signal valid, and the scan<br/>within the output limit?"}
     busy["mark the generator busy:<br/>other panels lock"]
     play["background: play the signal once,<br/>record both inputs"]
     live["live view, playing<br/>the recording back"]
@@ -265,3 +268,144 @@ flowchart TD
   still shut down (`App.closeEvent` in `app/gui/app.py`).
 - The forced end is for a device search that the NI driver can hold for minutes
   (`leave()` in `app/app.py`).
+
+### 2.6 Threads over time
+
+The **GUI thread** runs the event loop (2.3), draws, and handles every click and
+timer. Slow device calls are given to **background threads** from Qt's thread
+pool, one job each (`Worker` in `app/gui/qtbase.py`). A job starts at once if a
+pool thread is free, and its result comes back to the GUI thread as an event.
+In the diagrams time runs downwards, a solid arrow starts a job or sends
+something, and a dashed arrow is its result.
+
+| Background job | Started by | At the same time as itself? |
+| --- | --- | --- |
+| List the ports | start-up | no: runs once |
+| Search for NI devices | start-up, **Refresh** | no: a second request waits for the same search |
+| Time Tagger: search or connect | start-up, **Refresh**, **Connect** | no: refused while one runs |
+| Microscope: connect, read or write | start-up, **Connect**, its controls except the turrets | no: refused while one runs |
+| pE-4000: connect, command or read | start-up, **Connect**, any control, every 2 s | no: commands queue up in order |
+| Imaging run | **Run** | no: the generator is busy |
+
+Different rows can run in parallel. The GUI thread does these itself, so the
+window waits for them: connecting the myDAQ / mioDAQ (about 1 s), setting its
+voltages and digital lines, the 200 ms grid measurement, the microscope's turrets
+(nosepiece, optical path, filter block), and the Time Tagger's settings and count
+plot.
+
+**Start-up**, with every device plugged in. The scan waits for each device
+before it goes to the next port, but the GUI thread stays free meanwhile.
+
+```mermaid
+sequenceDiagram
+    participant G as GUI thread
+    participant P as Port list
+    participant M as Microscope
+    participant L as pE-4000
+    participant N as NI search
+    participant T as Time Tagger
+
+    G->>P: list the ports
+    P-->>G: ports
+    Note over G: each port is shown for 200 ms,<br/>COM ports first, then USB
+    G->>M: connect
+    M-->>G: loaded
+    G->>L: connect
+    L-->>G: loaded
+    G->>N: search
+    N-->>G: devices found
+    Note over G: connects the generator itself
+    G->>T: search
+    T-->>G: serial numbers
+    G->>T: connect
+    T-->>G: loaded
+    Note over G: 2 s later: show the tabs
+```
+
+The order of the devices follows their ports. Devices that no port showed are
+searched for after the last port, **in parallel**:
+
+```mermaid
+sequenceDiagram
+    participant G as GUI thread
+    participant N as NI search
+    participant T as Time Tagger
+
+    par
+        G->>N: search
+    and
+        G->>T: search
+    end
+    Note over G: waits for all, at most 3 s,<br/>then lists what is missing
+    T-->>G: none found
+    N-->>G: may answer later:<br/>the result is still used
+```
+
+**While the app is used**, these can all go on at once:
+
+```mermaid
+sequenceDiagram
+    participant G as GUI thread
+    participant I as Imaging run
+    participant L as pE-4000
+    participant M as Microscope
+
+    par Imaging run
+        G->>I: Run pressed
+        loop until the whole signal is sent
+            I-->>G: piece of the recording, every 0.1 s
+            Note over G: draws it, a frame every 16 ms
+        end
+        opt Stop pressed
+            G->>I: stop: seen at the next piece
+        end
+        I-->>G: result, outputs at 0 V
+    and pE-4000, every 2 s if no command waits
+        G->>L: read the state
+        L-->>G: state
+    and Microscope control used
+        G->>M: write, then read back
+        Note over G,M: microscope controls greyed out
+        M-->>G: values
+    and Time Tagger counting
+        Note over G: reads and plots the counts<br/>every 100 ms, no background job
+    end
+```
+
+**On closing**, the GUI thread waits for the running jobs one after the other,
+so the window can take a moment to close:
+
+```mermaid
+sequenceDiagram
+    participant G as GUI thread
+    participant I as Imaging run
+    participant M as Microscope
+    participant T as Time Tagger
+    participant L as pE-4000
+    participant S as Port list, NI search
+
+    G->>I: stop
+    I-->>G: ended, outputs at 0 V
+    Note over G: closes the generator
+    M-->>G: running call ended
+    Note over G: unloads the microscope
+    T-->>G: running search or connection ended
+    Note over G: frees the Time Tagger
+    L-->>G: running command ended
+    Note over G: LEDs off, frees the port
+    Note over G,S: waits at most 2 s for these,<br/>then ends the program without them
+```
+
+Who waits for whom:
+
+- **The microscope and the pE-4000** both use Micro-Manager. Only one of them
+  can load or unload devices at a time (`DRIVER_LOCK` in
+  `app/hardware/microscope.py`); the other waits. Normal reads and commands do
+  not wait for each other.
+- **Imaging and the Waveform Generator page** share one generator. While one
+  uses it, the other is greyed out, and the grid measurement pauses.
+- **The GUI thread** never waits for a background job, except on closing and on
+  disconnecting the pE-4000 while a command runs. It can also wait for
+  `DRIVER_LOCK`.
+- **Playing waves and counting** go on in the device and its driver, without a
+  background job of the app.

@@ -12,7 +12,7 @@ from app import config
 from app.gui.app import App
 from app.gui.imaging import ImagingPage
 from app.gui.mydaq import DeviceSession
-from app.gui.startup import make_application
+from app.gui.startup import check_settings, make_application
 from app.hardware.mydaq import SIMULATED
 from app.settings import read_settings
 from app.waveforms.raster import get_scan
@@ -296,6 +296,30 @@ def test_unusable_scan_is_refused(page, scan_file, size, step, message):
     assert message in status.text() and status.property("status") == "warn"
     assert "SCAN_CENTER" not in status.text()
     assert (config.SCAN_SIZE, config.STEP_SIZE) == before and not scan_file.exists()
+
+
+@pytest.mark.parametrize("debug", [False, True])
+def test_app_opens_with_a_scan_that_does_not_fit_and_run_refuses_it(
+        qtbot, monkeypatch, errors, debug):
+    make_application()
+    monkeypatch.setattr(config, "SCAN_SIZE", [500, 5])  # X up to 250 um = 17.9 V
+    monkeypatch.setattr(config, "STEP_SIZE", [5, 1])
+    check_settings()  # does not exit
+    window = App(debug=debug)
+    qtbot.addWidget(window)
+    page = window.imaging_page
+    connect_simulated(page)
+    assert errors == []
+    page.loopback_panel.ui.runButton.click()
+    assert len(errors) == 1 and "X needs" in errors[0][1]
+    assert page.session.ready and page.loopback_panel._worker is None  # nothing was sent
+    assert page.session.device.last_output == (0.0, 0.0)
+
+    type_scan(page.scan_panel, (5, 5), (1, 1))  # corrected on the page: runs
+    page.scan_panel.apply()
+    page.loopback_panel.ui.runButton.click()
+    assert len(errors) == 1 and page.session.busy
+    window.close()
 
 
 def test_new_scan_keeps_the_outputs_and_waits_while_busy(page):

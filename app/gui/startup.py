@@ -71,7 +71,8 @@ def set_class_icon(window):
 
 
 def check_settings():
-    """Before the app is shown: exit if the settings or the scan grid are wrong.
+    """Before the app is shown: exit if the settings can't be used. A scan
+    that needs too much voltage is only refused when it is run (loopback_panel.py).
     Call it with the window already up: its imports take a while."""
     from app.gui.qtbase import show_error
     from app.waveforms.raster import ScanConfigError, get_scan
@@ -83,6 +84,6 @@ def check_settings():
     try:
         get_scan()
     except ScanConfigError as err:
-        # The scan grid needs more voltage than the outputs allow: don't start
+        # RASTER_DIRECTION in config.py is wrong: there is no scan to show
         show_error("Scan settings", err)
         sys.exit(1)

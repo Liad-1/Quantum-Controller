@@ -18,7 +18,7 @@ from app import config
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_scan_panel import Ui_ScanPanel
 from app.settings import save_setting
-from app.waveforms.raster import ScanConfigError, get_scan
+from app.waveforms.raster import ScanConfigError, check_scan_fits, get_scan
 
 MAX_PIXELS = 1_000_000  # a tiny step would fill the memory; 40 min at 400 samples/s
 
@@ -58,9 +58,11 @@ class ScanPanel(QGroupBox):
             raise ValueError(f"Too many pixels (at most {MAX_PIXELS:,}): "
                              "use a larger step or a smaller scan.")
         try:
-            return size, step, get_scan(scan_size=size, step_size=step)
+            scan = get_scan(scan_size=size, step_size=step)
+            check_scan_fits(scan[0])
         except ScanConfigError as err:  # without where to edit it: that is here
             raise ValueError(str(err).split("\n\n")[0]) from err
+        return size, step, scan
 
     def apply(self):
         if self.session.busy:

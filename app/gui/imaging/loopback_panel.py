@@ -15,6 +15,9 @@ Playback starts once PREBUFFER_S has arrived and then either
 * with LIVE_POINT_MS = 0, runs at the recording's own speed (a frame
   every GRID_LIVE_MS).
 
+Run refuses a scan that needs more voltage than the outputs allow, with an error
+message, before anything is sent.
+
 Stop ends the signal early, with the outputs at 0 V, and shows no results. It
 works while the signal is being sent; after that there is nothing to stop.
 
@@ -42,7 +45,8 @@ from app.hardware.loopback import format_table, run_loopback
 from app.hardware.mydaq import Stopped, wiring
 from app.hardware.scan_axes import AXES, axis_channels, from_inputs, input_channels
 from app.plotting.compare import GRID, GridPosition, LiveComparison
-from app.waveforms.raster import get_scan
+from app.waveforms.raster import check_scan_fits, get_scan
+from app.waveforms.signals import SCAN_SIGNALS
 
 OVERSAMPLE = 10  # AI samples recorded per AO sample
 POLL_MS = 100    # delay before the first look for recorded data
@@ -103,7 +107,9 @@ class LoopbackPanel(QGroupBox):
         if not self.session.ready or not self._has_axes():
             return
         try:
-            waveform, _, _ = self.get_signal()
+            waveform, *names = self.get_signal()
+            if all(name in SCAN_SIGNALS for name in names):  # else the device checks it
+                check_scan_fits(waveform)
         except ValueError as err:
             show_error("Invalid input", err, self)
             return
