@@ -162,6 +162,7 @@ Timers that repeat:
 | --- | --- | --- |
 | Imaging grid: measure X / Y | 200 ms | no Imaging run is shown (measures only if the generator is connected and free) |
 | Imaging live view | 16 ms, or `LIVE_POINT_MS` if set | an Imaging run is recorded or played back |
+| Photon counts | 100 ms, within the live view's timer | an Imaging run counts photons |
 | Time Tagger count plot | 100 ms | counting |
 | pE-4000 state | 2 s | connected, and no command is waiting |
 
@@ -169,7 +170,7 @@ Timers that repeat:
 
 What can be chosen in the **Scan config** tab and which measurements exist. Only
 Imaging has controls: G2 and Lifetime are still empty pages. The Time Tagger's
-count rate is measured on its own page in **Instruments**.
+live count rate is measured on its own page in **Instruments**.
 
 ```mermaid
 flowchart TD
@@ -182,7 +183,7 @@ flowchart TD
     life["Lifetime<br/>empty page"]
     size["Scan size, step and<br/>exposure time per pixel<br/>saved in settings.toml"]
     dc["X / Y by hand<br/>fixed voltages"]
-    run["Run: send the scan signal<br/>and record it back"]
+    run["Run: send the scan signal,<br/>record it back and count the<br/>photons of each pixel"]
     gen["Waveform Generator<br/>play waves until stopped,<br/>set digital lines"]
     tagger["Time Tagger<br/>live count rate of<br/>one or two channels"]
     scope["NikonTE2000<br/>control only"]
@@ -204,12 +205,26 @@ flowchart TD
 ```
 
 An Imaging run (`app/gui/imaging/loopback_panel.py`, `app/hardware/loopback.py`)
-records the voltages of the scan signal through the loopback wiring. It does not
-read the Time Tagger, so it makes no photon image yet. The generator also pulses
+records the voltages of the scan signal through the loopback wiring. The generator also pulses
 a digital line, `STEP_PULSE_LINE` (`port0/line0`), at every step of the scan: once
 per pixel. Each step is held for the exposure time per pixel (`EXPOSURE_MS`), and
 the pulse is a short spike at its start (about 1 % of it: 25 µs at 2.5 ms). The device times the pulses itself, started by the analog output, and
 the line ends LOW.
+
+With a Time Tagger connected and a photon channel chosen, the run also makes a
+photon image (`app/gui/imaging/photon_panel.py`). One Time Tagger input gets the
+detector (`PHOTON_CHANNEL`), another the step pulse (`PULSE_CHANNEL`). Before the
+scan starts, the line is set LOW and the Time Tagger is told to count: from each
+pulse on, for 99 % of the exposure time (`PIXEL_GATE` in
+`app/hardware/timetagger.py`), so that a count has ended when the next pulse comes.
+Further edges on the pulse channel, such as ringing, are ignored for the first half
+of the exposure time (`PULSE_HOLDOFF`).
+The first and last pixel of a line are held for two samples, but counted for one.
+The counts are read by the live view's timer, and each pixel appears when the green
+point, which is played back a little later than the scan, reaches it. At the end of a whole scan the number
+and the spacing of the pulses are checked, and a red message says if they do not
+fit. Meanwhile the Time Tagger's settings and connection are locked. Without a Time
+Tagger, or with the photon channel Off, the run is the same without the image.
 
 ```mermaid
 flowchart TD
@@ -294,8 +309,8 @@ something, and a dashed arrow is its result.
 Different rows can run in parallel. The GUI thread does these itself, so the
 window waits for them: connecting the mioDAQ (about 1 s), setting its
 voltages and digital lines, the 200 ms grid measurement, the microscope's turrets
-(nosepiece, optical path, filter block), and the Time Tagger's settings and count
-plot.
+(nosepiece, optical path, filter block), and the Time Tagger's settings, count
+plot and photon image.
 
 **Start-up**, with every device plugged in. The scan waits for each device
 before it goes to the next port, but the GUI thread stays free meanwhile.

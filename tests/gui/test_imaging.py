@@ -12,10 +12,13 @@ from app import config
 from app.gui.app import App
 from app.gui.imaging import ImagingPage
 from app.gui.miodaq import DeviceSession
+from app.gui.timetagger.session import TaggerSession
 from app.gui.startup import check_settings, make_application
 from app.hardware.miodaq import SIMULATED
+from app.hardware.timetagger import SimulatedTagger
 from app.settings import read_settings
 from app.waveforms.raster import get_scan
+from app.waveforms.signals import SCAN_X, SCAN_Y
 
 RATE = 400
 
@@ -30,7 +33,7 @@ def small_signal():
 def page(qtbot):
     make_application()
     session = DeviceSession()
-    t = ImagingPage(session, get_signal=small_signal)
+    t = ImagingPage(session, TaggerSession(), get_signal=small_signal)
     qtbot.addWidget(t)
     t.show()
     yield t
@@ -59,7 +62,7 @@ def test_status_names_the_device(page):
 def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_problem):
     make_application()
     driver_problem("The NI-DAQmx driver is not installed.")
-    t = ImagingPage(DeviceSession(), get_signal=small_signal)
+    t = ImagingPage(DeviceSession(), TaggerSession(), get_signal=small_signal)
     qtbot.addWidget(t)
     t.show()
     assert not t.dc_panel.ui.inputs.isEnabled()
@@ -72,7 +75,7 @@ def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_
 def test_without_driver_debug_mode_can_still_connect_the_simulated_device(qtbot, driver_problem):
     make_application()
     driver_problem("The NI-DAQmx driver is not installed.")
-    t = ImagingPage(DeviceSession(), get_signal=small_signal,
+    t = ImagingPage(DeviceSession(), TaggerSession(), get_signal=small_signal,
                     simulated=True)
     qtbot.addWidget(t)
     assert "not connected" in t.ui.deviceStatus.text()
@@ -372,3 +375,133 @@ def test_scan_that_cannot_be_saved_is_still_used(page, monkeypatch):
     type_scan(page.scan_panel, (4, 4), (0.5, 0.5))
     page.scan_panel.apply()
     assert config.SCAN_SIZE == [4, 4] and "disk full" in page.scan_panel.ui.scanStatus.text()
+
+
+# --- photon image -----------------------------------------------------------------
+@pytest.fixture
+def photon_page(page, monkeypatch, scan_file):
+    """The page with a small scan, a simulated mioDAQ and a simulated Time Tagger."""
+    monkeypatch.setattr(config, "SCAN_SIZE", [4.0, 2.0])
+    monkeypatch.setattr(config, "STEP_SIZE", [1.0, 1.0])
+    monkeypatch.setattr(config, "PHOTON_CHANNEL", 3)
+    monkeypatch.setattr(config, "PULSE_CHANNEL", 5)
+    page.loopback_panel.get_signal = lambda: (get_scan()[0], SCAN_X, SCAN_Y)
+    page.loopback_panel.load_scan()
+    connect_simulated(page)
+    session = page.photon_panel.session
+    session.device = SimulatedTagger()
+    session.changed.emit()
+    return page
+
+
+def run_to_end(page, qtbot):
+    page.loopback_panel.start()
+    qtbot.waitUntil(lambda: not page.session.busy, timeout=8_000)
+
+
+def test_photon_channels_need_a_tagger(page):
+    panel = page.photon_panel
+    assert not panel.isEnabled() and not panel.wanted()
+    assert "Connect a Time Tagger" in panel.ui.photonStatus.text()
+
+
+def test_photon_channels_are_listed_and_saved(photon_page, scan_file):
+    panel = photon_page.photon_panel
+    assert panel.isEnabled()
+    assert (panel.photon_channel(), panel.pulse_channel()) == (3, 5)
+    for combo, text in ((panel.ui.photonChannel, "7"), (panel.ui.pulseChannel, "8")):
+        combo.setCurrentText(text)
+        combo.activated.emit(combo.currentIndex())
+    saved = read_settings(scan_file)
+    assert (saved["PHOTON_CHANNEL"], saved["PULSE_CHANNEL"]) == (7, 8)
+    assert (config.PHOTON_CHANNEL, config.PULSE_CHANNEL) == (7, 8)
+
+
+def test_run_shows_the_photons_of_every_pixel(photon_page, qtbot, errors, monkeypatch):
+    panel, session = photon_page.photon_panel, photon_page.photon_panel.session
+    device, sent = session.device, []
+    start = device.start_pixels
+    monkeypatch.setattr(device, "start_pixels", lambda *a: (sent.append(a), start(*a)))
+    photon_page.loopback_panel.start()
+    assert session.imaging and panel.counting and not panel.isEnabled()
+    qtbot.waitUntil(lambda: not photon_page.session.busy, timeout=8_000)
+    photon, pulse, starts, exposure = sent[0]
+    assert (photon, pulse, len(starts)) == (3, 5, 15)
+    assert exposure == pytest.approx(config.EXPOSURE_MS / 1000)
+    assert panel.image.shape == (3, 5) and np.isfinite(panel.image).all()
+    assert "15 pixels" in panel.ui.photonStatus.text()
+    assert photon_page.loopback_panel._grid._image is not None, "shown after the run"
+    assert not session.imaging and device._pixels is None and panel.isEnabled()
+    assert not errors
+    photon_page.loopback_panel.load_scan()
+    assert photon_page.loopback_panel._grid._image is None, "gone with its scan"
+
+
+def test_pixels_appear_as_the_point_reaches_them(photon_page, qtbot, monkeypatch):
+    panel, loop = photon_page.photon_panel, photon_page.loopback_panel
+    monkeypatch.setattr(config, "EXPOSURE_MS", 40.0)
+    seen, show = [], panel.show_until
+
+    def watch(t_s):
+        changed = show(t_s)
+        if np.isfinite(t_s):
+            seen.append((t_s, np.isfinite(panel.image).sum(), panel._done))
+        return changed
+    monkeypatch.setattr(panel, "show_until", watch)
+    run_to_end(photon_page, qtbot)
+    for t_s, shown, done in seen:
+        assert shown == min(done, (panel._starts_s <= t_s).sum())
+    assert any(shown < done for _, shown, done in seen), "counted ones wait for the point"
+    assert len({shown for _, shown, _ in seen}) > 8, "a few at a time"
+    assert np.isfinite(panel.image).all()
+
+
+def test_same_channel_for_both_is_refused(photon_page, errors):
+    photon_page.photon_panel.ui.pulseChannel.setCurrentText("3")
+    photon_page.loopback_panel.start()
+    assert errors[-1][0] == "Invalid input" and "must differ" in errors[-1][1]
+    assert not photon_page.session.busy and not photon_page.photon_panel.session.imaging
+
+
+def test_photon_channel_off_runs_without_an_image(photon_page, qtbot, errors):
+    photon_page.photon_panel.ui.photonChannel.setCurrentText("Off")
+    run_to_end(photon_page, qtbot)
+    assert photon_page.photon_panel.image is None and not errors
+
+
+@pytest.mark.parametrize("done, spread, message", [
+    (0, 1, "No pulses on channel 5"), (9, 1, "Only 9 of 15"), (15, 2, "do not fit")])
+def test_wrong_pulses_are_reported(photon_page, qtbot, monkeypatch, done, spread, message):
+    panel = photon_page.photon_panel
+    device = panel.session.device
+    monkeypatch.setattr(device, "pixels", lambda last=False: (np.full(15, 7), done))
+    monkeypatch.setattr(device, "pixel_times", lambda: panel._starts_s * spread)
+    run_to_end(photon_page, qtbot)
+    status = panel.ui.photonStatus
+    assert message in status.text() and status.property("status") == "warn"
+    assert (panel.image is None) == (done == 0)
+
+
+def test_tagger_failing_does_not_stop_the_scan(photon_page, qtbot, errors, monkeypatch):
+    panel = photon_page.photon_panel
+
+    def unplugged(last=False):
+        raise RuntimeError("unplugged")
+    monkeypatch.setattr(panel.session.device, "pixels", unplugged)
+    run_to_end(photon_page, qtbot)
+    assert "unplugged" in panel.ui.photonStatus.text()
+    assert photon_page.loopback_panel.ui.results.text() and not panel.session.imaging
+    assert not errors
+
+
+def test_stop_and_shutdown_end_the_count(photon_page, qtbot, monkeypatch):
+    panel, loop = photon_page.photon_panel, photon_page.loopback_panel
+    monkeypatch.setattr(config, "EXPOSURE_MS", 200.0)
+    loop.start()
+    qtbot.wait(300)
+    loop.stop()
+    qtbot.waitUntil(lambda: not photon_page.session.busy, timeout=5_000)
+    assert "Stopped after" in panel.ui.photonStatus.text() and not panel.session.imaging
+    loop.start()
+    photon_page.shutdown()
+    assert not panel.counting and panel.session.device._pixels is None

@@ -4,9 +4,18 @@
  <widget class="QWidget" name="ImagingPage">
   <layout class="QHBoxLayout" name="pageLayout" stretch="0,1">
    <item>
-    <widget class="QWidget" name="controls">
-     <property name="maximumWidth"><number>420</number></property>
+    <widget class="QScrollArea" name="controlsScroll">
+     <property name="minimumWidth"><number>436</number></property>
+     <property name="maximumWidth"><number>436</number></property>
+     <property name="frameShape"><enum>QFrame::Shape::NoFrame</enum></property>
+     <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum></property>
+     <property name="widgetResizable"><bool>true</bool></property>
+     <widget class="QWidget" name="controls">
      <layout class="QVBoxLayout" name="controlsLayout">
+      <property name="leftMargin"><number>0</number></property>
+      <property name="topMargin"><number>0</number></property>
+      <property name="rightMargin"><number>0</number></property>
+      <property name="bottomMargin"><number>0</number></property>
       <item>
        <widget class="QLabel" name="deviceStatus">
         <property name="status" stdset="0"><string>muted</string></property>
@@ -22,6 +31,7 @@
        </spacer>
       </item>
      </layout>
+     </widget>
     </widget>
    </item>
    <item>

@@ -29,7 +29,8 @@ class SettingsPanel(QGroupBox):
 
     def _update(self):
         device = self.session.device
-        self.setEnabled(device is not None and not self.session.counting)
+        self.setEnabled(device is not None and not self.session.counting
+                        and not self.session.imaging)
         if device is self._device:
             return
         self._device = device

@@ -1,9 +1,12 @@
 """
-TaggerSession: the one open Time Tagger shared by the panels of its page.
+TaggerSession: the one open Time Tagger shared by the panels of its page and the
+Imaging page.
 
 Scanning and connecting take seconds, so they run on a background Worker, one
 at a time; meanwhile the session is busy and the panels grey themselves out.
-They do so too while counting, except for the Stop button.
+They do so too while counting, except for the Stop button. While an Imaging run
+counts its pixels (imaging) the tagger's settings and connection are locked; the
+live count still works.
 """
 
 from PySide6.QtCore import QObject, Signal
@@ -13,7 +16,7 @@ from app.hardware.timetagger import list_taggers, open_tagger
 
 
 class TaggerSession(QObject):
-    changed = Signal()  # connection, busy or counting state changed
+    changed = Signal()  # connection, busy, counting or imaging state changed
     closing = Signal()  # the tagger is about to be freed
 
     def __init__(self, parent=None):
@@ -21,6 +24,7 @@ class TaggerSession(QObject):
         self.device = None  # TimeTaggerDevice / SimulatedTagger, or None
         self.busy = False
         self.counting = False  # a live count is running
+        self.imaging = False   # an Imaging run counts its pixels
         self._worker = None
         self._opening = False  # the worker is opening a tagger (not scanning)
         self._relay = Relay(self)
@@ -35,6 +39,10 @@ class TaggerSession(QObject):
 
     def set_counting(self, on):
         self.counting = on
+        self.changed.emit()
+
+    def set_imaging(self, on):
+        self.imaging = on
         self.changed.emit()
 
     def scan(self, on_done, on_error):

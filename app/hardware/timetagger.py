@@ -5,6 +5,10 @@ Swabian Time Tagger, with a simulated one for use without hardware.
     tagger.set_trigger_level(1, 0.5)
     tagger.start_counts([1, 2], binwidth_ms=10, window_s=10)
     t, rates = tagger.counts()     # seconds (0 = now), counts/s: a row per channel
+    # Photons per pixel of a scan that sends a pulse at the start of each pixel,
+    # expected at starts_s (seconds after the first one):
+    tagger.start_pixels(1, 2, starts_s, exposure_s)   # photon and pulse channel
+    counts, done = tagger.pixels()   # of every pixel; how many are counted so far
     tagger.close()
 
 If the Swabian library is missing the app still runs: only connecting to a
@@ -27,6 +31,16 @@ SIMULATED = "Simulated Time Tagger"
 PS_PER_S = 1e12
 PS_PER_MS = 1e9
 MAX_BINS = 100_000  # keeps the live plot responsive
+# Each pixel is counted for this part of its exposure time. If the next pulse
+# comes before the count has ended (the two clocks differ a little), the tagger
+# gives wrong counts for the pixels after it.
+PIXEL_GATE = 0.99
+# After a pulse, further edges on its channel are ignored for this part of the
+# exposure time: ringing, e.g. when the pulse falls, must not start a pixel. Each
+# ignored edge delays the end of this by as much as it came late, so with more than
+# half, the late ones would reach into the next pixel.
+PULSE_HOLDOFF = 0.5
+HOLDOFF_START_PS = 1_000  # just after the pulse itself, before any ringing
 
 
 def _library():
@@ -73,6 +87,8 @@ class TimeTaggerDevice:
         self._lib = _library()
         self._tagger = self._lib.createTimeTagger(serial)
         self._counter = None
+        self._pixels = None          # GatedCounter
+        self._pixel_channels = ()    # the virtual channels it needs
         self._test_channels = set()  # test signals turned on here
         try:
             self.model = self._tagger.getModel()
@@ -120,10 +136,51 @@ class TimeTaggerDevice:
         if counter is not None:
             counter.stop()
 
+    def start_pixels(self, photon_channel, pulse_channel, starts_s, exposure_s):
+        """Count the photons of len(starts_s) pixels, each from its pulse on."""
+        self.stop_pixels()
+        lib, tagger, exposure_ps = self._lib, self._tagger, exposure_s * PS_PER_S
+        close = lib.DelayedChannel(tagger, pulse_channel, HOLDOFF_START_PS)
+        reopen = lib.DelayedChannel(tagger, pulse_channel, round(exposure_ps * PULSE_HOLDOFF))
+        begin = lib.GatedChannel(tagger, pulse_channel, reopen.getChannel(),
+                                 close.getChannel(), lib.GatedChannelInitial.Open)
+        end = lib.DelayedChannel(tagger, begin.getChannel(), round(exposure_ps * PIXEL_GATE))
+        self._pixel_channels = close, reopen, begin, end
+        self._pixels = self._lib.GatedCounter(
+            self._tagger, click_channels=[photon_channel], begin_channel=begin.getChannel(),
+            end_channel=end.getChannel(), n_values=len(starts_s))
+        self._tagger.sync()  # pulses from now on are counted, none from before
+
+    def _need_pixels(self):
+        if self._pixels is None:
+            raise RuntimeError("Not counting pixels: call start_pixels first.")
+        return self._pixels
+
+    def pixels(self, last=False):
+        """(counts per pixel, how many pixels are done: the first ones). last: the
+        scan has ended, so wait (some ms) for what the tagger has still to send."""
+        pixels = self._need_pixels()
+        if last:
+            self._tagger.sync()
+        # Before the counts: a pixel that ends in between is left for the next call
+        done = int(np.count_nonzero(pixels.getBinWidths()))
+        return pixels.getData()[0], done
+
+    def pixel_times(self):
+        """When each pulse came, in seconds after the first one."""
+        return self._need_pixels().getIndex() / PS_PER_S
+
+    def stop_pixels(self):
+        pixels, self._pixels = self._pixels, None
+        if pixels is not None:
+            pixels.stop()
+        self._pixel_channels = ()
+
     def close(self):
         """Stop counting, turn off our test signals and free the tagger."""
         try:
             self.stop_counts()
+            self.stop_pixels()
             for channel in list(self._test_channels):
                 self.set_test_signal(channel, False)
         finally:
@@ -142,6 +199,7 @@ class SimulatedTagger:
         self._levels = dict.fromkeys(self.channels, 0.5)
         self._test_channels = set()
         self._channels = []  # being counted
+        self._pixels = None  # (expected starts, counts, start time, exposure)
         self._rng = np.random.default_rng()
 
     def trigger_level(self, channel):
@@ -182,6 +240,24 @@ class SimulatedTagger:
     def stop_counts(self):
         self._channels = []
 
+    def start_pixels(self, photon_channel, pulse_channel, starts_s, exposure_s):
+        """The pulses come as expected, the first one now."""
+        rate = self.TEST_RATE if self.test_signal(photon_channel) else self.RATE
+        counts = self._rng.poisson(rate * exposure_s * PIXEL_GATE, len(starts_s))
+        self._pixels = np.asarray(starts_s), counts, time.monotonic(), exposure_s
+
+    def pixels(self, last=False):
+        starts, counts, t0, exposure_s = self._pixels
+        done = int(np.searchsorted(starts + exposure_s, time.monotonic() - t0))
+        return np.where(np.arange(len(counts)) < done, counts, 0), done
+
+    def pixel_times(self):
+        return self._pixels[0]
+
+    def stop_pixels(self):
+        self._pixels = None
+
     def close(self):
         self.stop_counts()
+        self.stop_pixels()
         self._test_channels.clear()

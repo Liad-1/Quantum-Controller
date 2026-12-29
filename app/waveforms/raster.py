@@ -189,6 +189,17 @@ def generate_raster_waveform(
     return queued_data, x_coords, y_coords, n_fast, n_slow
 
 
+def pixel_indices(volts, x_um, y_um):
+    """(rows, columns) in an image (y, x) of the scan's pixels at x_um, y_um, for
+    each output `volts` (N, 2)."""
+    indices = []
+    for ch, axis in enumerate((x_um, y_um)):
+        step = axis[1] - axis[0] if len(axis) > 1 else 1.0
+        nearest = np.rint((volts[:, ch] * config.SCALE[ch] - axis[0]) / step)
+        indices.append(np.clip(nearest, 0, len(axis) - 1).astype(int))
+    return indices[1], indices[0]
+
+
 def scan_rate():
     """Output samples per second of the scan: each step of it is one sample, held
     for the exposure time per pixel (config.EXPOSURE_MS)."""

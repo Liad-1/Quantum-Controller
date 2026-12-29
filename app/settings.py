@@ -12,7 +12,8 @@ no config.py to edit, so it keeps its own files in
 
 The app itself saves some settings in settings.toml: the theme switch its choice,
 as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE,
-STEP_SIZE and EXPOSURE_MS. Only those are used when run from source too.
+STEP_SIZE and EXPOSURE_MS, and the Time Tagger inputs, as PHOTON_CHANNEL and
+PULSE_CHANNEL. Only those are used when run from source too.
 """
 
 import contextlib
@@ -31,7 +32,8 @@ SETTINGS_FILE = DATA_DIR / "settings.toml"
 LOG_FILE = DATA_DIR / "log.txt"
 MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
 WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
-SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE", "EXPOSURE_MS")  # set on the Imaging page
+SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE", "EXPOSURE_MS",  # set on the Imaging page
+                 "PHOTON_CHANNEL", "PULSE_CHANNEL")
 # Shortest: the mioDAQ's inputs record 10 samples per step, at most 1 MS/s
 EXPOSURE_RANGE_MS = (0.01, 1000)
 THEMES = ("system", "light", "dark")
@@ -52,6 +54,10 @@ def _not_negative(v):
 
 def _exposure(v):
     return _number(v) and EXPOSURE_RANGE_MS[0] <= v <= EXPOSURE_RANGE_MS[1]
+
+
+def _channel(lowest):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= lowest
 
 
 def _pair(v):
@@ -102,6 +108,10 @@ SETTINGS = {
     "MIODAQ_INPUTS": (_input_pair, "two different whole numbers from 0 to 7",
                       "mioDAQ analog inputs that record ao0 and ao1 (e.g. [6, 7] = ai6, ai7)",
                       None),
+    "PHOTON_CHANNEL": (_channel(0), "a whole number, 0 or more",
+                       "Time Tagger input of the photon detector in Imaging; 0 = no image", None),
+    "PULSE_CHANNEL": (_channel(1), "a whole number, 1 or more",
+                      "Time Tagger input that gets the mioDAQ's pulse at every step", None),
     "STEP_PULSE_LINE": (_text, "a digital line in quotes",
                         "mioDAQ digital output that pulses at every step of an Imaging scan", None),
     "MM_CONFIG": (_text, "a path in single quotes",

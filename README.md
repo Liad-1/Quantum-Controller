@@ -20,9 +20,12 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
   app's name. **Imaging** sets the size and step of the scan and the exposure time per pixel (remembered for
   the next start), sets the mioDAQ outputs by hand, and sends the scan
-  signal while recording it back. At every step of the scan (once per pixel) the mioDAQ also
-  sends a short pulse on a digital output, `port0/line0` (`STEP_PULSE_LINE` in `app/config.py`), e.g. to mark
-  the pixels for the Time Tagger. **G2** and **Lifetime** are
+  signal while recording it back. With a Time Tagger connected it also counts the photons of each
+  pixel and shows them as an image while the scan runs. At every step of the scan (once per pixel) the mioDAQ also
+  sends a short pulse on a digital output, `port0/line0` (`STEP_PULSE_LINE` in `app/config.py`), which marks
+  the pixels for the Time Tagger: wire it to one Time Tagger input and the photon detector to another,
+  and choose both under **Photon image** (**Pulse channel**, **Photon channel**; Off: no image). Their
+  trigger levels are set in **Instruments** > Time Tagger. **G2** and **Lifetime** are
   still empty pages.
 - **Instruments**: pick the Waveform Generator (a mioDAQ: its analog
   waves and digital lines), NikonTE2000 (microscope), Time Tagger or Light Source
@@ -35,7 +38,7 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 signal configuration (scan pattern, raster and serpentine scans per channel, a
 test plot), which also changes the signal Imaging sends. Without it, that signal
 is the scan in `app/config.py`, with the size, step and exposure time set on the Imaging page. Those are saved in
-`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`) in the user data folder, and replace the ones in `config.py`
+`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`, `PHOTON_CHANNEL`, `PULSE_CHANNEL`) in the user data folder, and replace the ones in `config.py`
 also when run from source; delete these lines there to go back to `config.py`.
 
 At start-up the window opens at once with a loading panel, which goes through the PC's ports one by

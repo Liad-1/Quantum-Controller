@@ -15,11 +15,15 @@ LiveComparison  - the graphs filling in while the test runs.
 plot_comparison - the final graphs from a LoopbackResult.
 """
 
+import time
+
 import numpy as np
 from matplotlib.transforms import Bbox
 
 from app import theme
 from app.config import SCALE
+
+COLOR_SCALE_S = 0.5  # shortest time between new color scales (each a full redraw)
 
 GRID = "Grid position"
 TIME = "Over time"
@@ -37,13 +41,14 @@ class GridPosition:
     The scan grid in micrometres (blue) and the measured position (green):
     the voltages read on ai0 / ai1, converted with SCALE. set_volts(v0, v1)
     moves the green point, so it can follow hold-to-repeat steps and a
-    playing scan.
+    playing scan. set_image() shows the photon counts of the pixels.
 
     Blitting: the grid, axes and legend are drawn once and cached; each move
     only redraws the green point and the title on top of that picture
     (~4 ms instead of ~70 ms for a full redraw), so the live view can run at
     the screen's refresh rate. The cache is rebuilt on every full draw
-    (first show, window resize, or a point outside the grid widening the axes).
+    (first show, window resize, a point outside the grid widening the axes, or a
+    new color scale). Pixels added since then are drawn on top of it.
     """
 
     def __init__(self, fig, canvas, x_um, y_um):
@@ -51,7 +56,12 @@ class GridPosition:
         fig.clear()
         self.ax = ax = fig.add_subplot()
         gx, gy = np.meshgrid(x_um, y_um)
-        ax.plot(gx.ravel(), gy.ravel(), ".", color=theme.BLUE, ms=3, label="Grid points")
+        self._grid_um = x_um, y_um
+        self._image = None  # AxesImage of the photon counts, see set_image
+        self._image_newer = False  # it has changed since the cached picture
+        self._t_scale = 0.0  # when the color scale was last set
+        self._dots = ax.plot(gx.ravel(), gy.ravel(), ".", color=theme.BLUE, ms=3,
+                             label="Grid points")[0]
         self.marker = ax.plot([], [], "o", color=theme.GREEN, mec=theme.DARK_GREEN, ms=9,
                               zorder=3, label="Current point")[0]
         # Animated artists are left out of full draws and drawn by blitting
@@ -72,6 +82,46 @@ class GridPosition:
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
         fig.subplots_adjust(top=0.92, bottom=0.16)  # room for the title and legend
         self.set_volts(None)
+
+    def set_image(self, image):
+        """Show photon counts per pixel (y, x), nan where there are none yet, in
+        place of the blue grid. After the first call new pixels are drawn by the
+        next set_volts, except when they need a new color scale."""
+        first = self._image is None
+        if first:
+            halves = [(c[1] - c[0]) / 2 if len(c) > 1 else 0.5 for c in self._grid_um]
+            (x0, x1), (y0, y1) = ((c[0] - half, c[-1] + half)
+                                  for c, half in zip(self._grid_um, halves))
+            self.grid_lim = tuple((min(lim[0], lo), max(lim[1], hi)) for lim, lo, hi in
+                                  zip(self.grid_lim, (x0, y0), (x1, y1)))
+            self._image = self.ax.imshow(image, origin="lower", extent=(x0, x1, y0, y1),
+                                         aspect="auto", cmap="inferno", zorder=1)
+            self.ax.set_xlim(self.grid_lim[0])
+            self.ax.set_ylim(self.grid_lim[1])
+            self.fig.colorbar(self._image, ax=self.ax, label="Photons per pixel")
+            self._dots.set_visible(False)
+            self.ax.set_axisbelow(True)  # grid lines under the image
+            self.ax.legend(handles=[self.marker], loc="upper center",
+                           bbox_to_anchor=(0.5, -0.1), frameon=False)
+        self._image.set_data(image)
+        self._image_newer = True
+        now = time.monotonic()
+        if first or now - self._t_scale >= COLOR_SCALE_S:
+            self._t_scale = now
+            if self._new_scale(image) or first:
+                self._background = None
+                self.canvas.draw_idle()  # full draw; _on_draw adds the point
+
+    def _new_scale(self, image):
+        """Fit the color scale to the counts. Returns whether it has changed."""
+        if not np.isfinite(image).any():
+            return False
+        low, high = np.nanmin(image), np.nanmax(image)
+        limits = (low, max(high, low + 1))
+        if limits == self._image.get_clim():
+            return False
+        self._image.set_clim(limits)
+        return True
 
     def set_volts(self, v0, v1=None, message="Not connected"):
         """
@@ -118,6 +168,8 @@ class GridPosition:
         return Bbox([[f.x0, a.y0], [f.x1, f.y1]])
 
     def _draw_animated(self):
+        if self._image_newer:
+            self.ax.draw_artist(self._image)
         self.ax.draw_artist(self.ax.title)
         self.ax.draw_artist(self.marker)
 
@@ -127,6 +179,7 @@ class GridPosition:
             self.canvas.mpl_disconnect(self._cid)
             return
         self._background = self.canvas.copy_from_bbox(self._region())
+        self._image_newer = False
         self._draw_animated()
 
 
@@ -239,6 +292,11 @@ class LiveComparison:
     def progress(self):
         """Fraction of the recording displayed so far."""
         return self.shown / len(self.buffer)
+
+    @property
+    def shown_s(self):
+        """Time in the scan of the position shown: the middle of its average."""
+        return (self.shown - self.k / 2) / (self.rate * self.k)
 
     @property
     def caught_up(self):

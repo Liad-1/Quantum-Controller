@@ -121,18 +121,23 @@ def pulse_ticks(n_samples, rate):
                           PULSE_MAX_SAMPLES / n_samples)))
 
 
+def find_steps(waveform):
+    """(N,) bool: where `waveform` (N, 2) steps, so at its first sample and
+    wherever ao0 or ao1 changes."""
+    steps = np.ones(len(waveform), dtype=bool)
+    steps[1:] = np.any(np.diff(waveform, axis=0) != 0, axis=1)
+    return steps
+
+
 def step_pulses(waveform, ticks):
     """
     The digital samples (bool, `ticks` per output sample) that pulse once at
-    every step of `waveform` (N, 2): at its first sample, and wherever ao0 or ao1
-    changes. In a scan that is one pulse per pixel. The padding before a line
+    every step of `waveform` (N, 2), see find_steps. In a scan that is one pulse per pixel. The padding before a line
     has the voltage of its first pixel, so that pixel's pulse comes at the start
     of the padding, when the mirror starts to move there.
     """
-    steps = np.ones(len(waveform), dtype=bool)
-    steps[1:] = np.any(np.diff(waveform, axis=0) != 0, axis=1)
     pulses = np.zeros(len(waveform) * ticks, dtype=bool)
-    pulses[::ticks] = steps
+    pulses[::ticks] = find_steps(waveform)
     return pulses
 
 

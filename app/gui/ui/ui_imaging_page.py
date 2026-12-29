@@ -15,8 +15,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QSizePolicy,
-    QSpacerItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel,
+    QScrollArea, QSizePolicy, QSpacerItem, QVBoxLayout,
+    QWidget)
 
 from app.gui.qtbase import PlotWidget
 
@@ -26,9 +27,15 @@ class Ui_ImagingPage(object):
             ImagingPage.setObjectName(u"ImagingPage")
         self.pageLayout = QHBoxLayout(ImagingPage)
         self.pageLayout.setObjectName(u"pageLayout")
-        self.controls = QWidget(ImagingPage)
+        self.controlsScroll = QScrollArea(ImagingPage)
+        self.controlsScroll.setObjectName(u"controlsScroll")
+        self.controlsScroll.setMinimumWidth(436)
+        self.controlsScroll.setMaximumWidth(436)
+        self.controlsScroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.controlsScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.controlsScroll.setWidgetResizable(True)
+        self.controls = QWidget()
         self.controls.setObjectName(u"controls")
-        self.controls.setMaximumWidth(420)
         self.controlsLayout = QVBoxLayout(self.controls)
         self.controlsLayout.setObjectName(u"controlsLayout")
         self.controlsLayout.setContentsMargins(0, 0, 0, 0)
@@ -47,8 +54,9 @@ class Ui_ImagingPage(object):
 
         self.controlsLayout.addItem(self.controlsSpacer)
 
+        self.controlsScroll.setWidget(self.controls)
 
-        self.pageLayout.addWidget(self.controls)
+        self.pageLayout.addWidget(self.controlsScroll)
 
         self.plot = PlotWidget(ImagingPage)
         self.plot.setObjectName(u"plot")

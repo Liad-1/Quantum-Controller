@@ -30,7 +30,9 @@ the input that records it back (MIODAQ_INPUTS) with its wiring, and the
 voltages read there now.
 
 At every step of the scan, so once per pixel, the generator also pulses the
-digital line STEP_PULSE_LINE (miodaq.step_pulses), e.g. for the Time Tagger.
+digital line STEP_PULSE_LINE (miodaq.step_pulses). With a Time Tagger the photons
+of each pixel are counted from its pulse on (photon_panel.py), and each pixel
+appears as the green point reaches it. It stays until the next run or a new scan.
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
@@ -55,6 +57,7 @@ OVERSAMPLE = 10  # AI samples recorded per AO sample
 POLL_MS = 100    # delay before the first look for recorded data
 GRID_LIVE_MS = 16   # real-time Grid playback: one frame per 60 Hz screen refresh
                     # (it only blits the point, ~4 ms)
+COUNTS_MS = 100     # how often the photon counts are read (less than PREBUFFER_S)
 PREBUFFER_S = 0.3   # recording to have in hand before live playback starts
 GRID_POLL_MS = 200  # how often the idle grid measures X / Y
 
@@ -69,9 +72,10 @@ def _timer(parent, slot):
 
 
 class LoopbackPanel(QGroupBox):
-    def __init__(self, session, get_signal, figure, canvas, parent=None):
+    def __init__(self, session, get_signal, photons, figure, canvas, parent=None):
         """
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name)
+        photons : the PhotonPanel, which counts the photons of the scan
         figure, canvas : where the result is plotted
         """
         super().__init__(parent)
@@ -79,6 +83,7 @@ class LoopbackPanel(QGroupBox):
         ui.setupUi(self)
         self.session = session
         self.get_signal = get_signal
+        self.photons = photons
         self.figure, self.canvas = figure, canvas
         self._worker = None   # Worker while a test runs
         self._stop = threading.Event()  # set to end the running test early
@@ -97,6 +102,7 @@ class LoopbackPanel(QGroupBox):
 
     def load_scan(self):
         """Show the grid of the scan in config.py (not while a test runs)."""
+        self.photons.clear()  # an image of the old scan
         _, x_um, y_um, _, _ = get_scan()
         self._grid_um = (x_um, y_um)  # scan grid pixel positions (µm)
         self._show_grid()
@@ -110,7 +116,8 @@ class LoopbackPanel(QGroupBox):
             return
         try:
             waveform, *names = self.get_signal()
-            if all(name in SCAN_SIGNALS for name in names):  # else the device checks it
+            scan = all(name in SCAN_SIGNALS for name in names)
+            if scan:  # else the device checks it
                 check_scan_fits(waveform)
         except ValueError as err:
             show_error("Invalid input", err, self)
@@ -118,6 +125,9 @@ class LoopbackPanel(QGroupBox):
 
         device, rate, chunks = self.session.device, scan_rate(), queue.Queue()
         stop = threading.Event()
+        self.photons.clear()
+        if scan and self.photons.wanted() and not self._start_photons(waveform, rate):
+            return
 
         self._chunks, self._stop = chunks, stop
         self._stop_grid()  # the live plot owns the figure (and the inputs) now
@@ -127,6 +137,7 @@ class LoopbackPanel(QGroupBox):
         self._duration = len(waveform) / rate
         self._prebuffer = min(int(PREBUFFER_S * rate * OVERSAMPLE), len(waveform) * OVERSAMPLE)
         self._t_last = None  # playback clock; None until playback starts
+        self._t_counts = 0.0  # when the photon counts were last read
         self._skip = False   # set by the Run button to jump to the results
         # _poll reads worker.outcome once the worker has ended (no callbacks),
         # so the last recording pieces are always drawn before the results
@@ -138,6 +149,26 @@ class LoopbackPanel(QGroupBox):
         self.ui.stopButton.setEnabled(True)
         self.session.set_busy(True)
         self._poll_timer.start(POLL_MS)
+
+    def _start_photons(self, waveform, rate):
+        """Get the Time Tagger ready; returns False, with an error message, if it
+        can't count."""
+        try:
+            # LOW first: the line's first level must not count as a pulse
+            self.session.device.set_do(STEP_PULSE_LINE, False)
+        except Exception as err:
+            self.session.check(err)
+            show_error("Waveform generator error", err, self)
+            return False
+        try:
+            self.photons.start(waveform, rate, self._grid_um)
+        except ValueError as err:
+            show_error("Invalid input", err, self)
+            return False
+        except Exception as err:
+            show_error("Time Tagger error", err, self)
+            return False
+        return True
 
     def stop(self):
         """End the running signal; _poll tidies up once the outputs are at 0 V."""
@@ -155,6 +186,7 @@ class LoopbackPanel(QGroupBox):
             self._worker.join()
             kind, value = self._worker.outcome
             self._worker = None
+            self.photons.finish(complete=False)
             if kind == "error":
                 self.session.check(value)
             self._live = None
@@ -182,6 +214,11 @@ class LoopbackPanel(QGroupBox):
         else:
             live.advance(now - self._t_last)
         self._t_last = now
+        if now - self._t_counts >= COUNTS_MS / 1000:
+            self._t_counts = now
+            self.photons.update()
+        if self.photons.show_until(live.shown_s):
+            live.grid_view.set_image(self.photons.image)
         live.draw()
 
         if LIVE_POINT_MS > 0:
@@ -222,6 +259,7 @@ class LoopbackPanel(QGroupBox):
         kind, value = self._worker.outcome
         self._worker = None
         self._live = None
+        self.photons.finish(complete=kind == "ok")
         self.ui.runButton.setText("Run")
         self.ui.stopButton.setEnabled(False)
         if kind == "error":
@@ -243,6 +281,8 @@ class LoopbackPanel(QGroupBox):
         """Show the idle grid, which follows the measured position."""
         self._stop_grid()
         self._grid = GridPosition(self.figure, self.canvas, *self._grid_um)
+        if self.photons.image is not None:
+            self._grid.set_image(self.photons.image)
         self.canvas.draw()
         self._poll_grid()
 

@@ -5,7 +5,7 @@ loading panel is done.
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
     app's name; Imaging sets the scan's size, step and exposure time, X / Y by hand, and sends the scan signal
-    while recording it back; G2 and Lifetime are still empty.
+    while recording it back and counting the photons of each pixel; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
     Time Tagger, Light Source) to connect and configure it. Light Source has
     its own select box of light sources: for now only the CoolLED pE-4000. With
@@ -74,7 +74,8 @@ class App(QMainWindow):
         self.signal_tab = SignalTab()
         self.daq_session = DeviceSession(self)  # shared by Imaging and Waveform Generator
 
-        self.imaging_page = ImagingPage(self.daq_session,
+        self.tagger_page = TimeTaggerPage(simulated=debug)  # Imaging counts with its tagger
+        self.imaging_page = ImagingPage(self.daq_session, self.tagger_page.session,
                                         get_signal=self.signal_tab.build_waveform,
                                         simulated=debug)
         self.title_page = TitlePage()
@@ -89,7 +90,6 @@ class App(QMainWindow):
             self.daq_session, simulated=debug,
             signal_tab=self.signal_tab if debug else None)
         self.scope_page = MicroscopeTab()
-        self.tagger_page = TimeTaggerPage(simulated=debug)
         self.instruments_tab = SelectorTab("Instrument")
         checked = {"NikonTE2000": self.scope_page, "Time Tagger": self.tagger_page}
         instruments = {"Waveform Generator": self.generator_page, **checked}

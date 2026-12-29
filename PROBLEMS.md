@@ -123,8 +123,8 @@ CI runs hardware tests for the mioDAQ only, so it does not check that the bundle
 
 ## Missing features
 
-- **Imaging does not produce an image.** It plays the scan and records the
-  voltages, but no photon counts are assigned to pixels.
+- **The photon image can't be saved as data.** Imaging shows the counts per pixel, but
+  only the plot can be saved, as a picture, and the next run replaces it.
 - **Online / Offline is only checked at start-up.** Connecting or disconnecting an
   instrument later does not change what a scan shows
   ([device_check.py](app/gui/device_check.py)).

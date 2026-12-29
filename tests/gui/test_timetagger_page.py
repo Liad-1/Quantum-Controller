@@ -256,3 +256,42 @@ def test_real_driver_calls(monkeypatch):
     counter.stop.assert_called_once()
     tagger.setTestSignal.assert_called_with(2, False)
     lib.freeTimeTagger.assert_called_once_with(tagger)
+
+
+def test_settings_are_locked_while_imaging_counts(page, qtbot):
+    connect(page, qtbot)
+    page.session.set_imaging(True)
+    assert not page.settings_panel.isEnabled()
+    assert not page.connect_panel.ui.connectButton.isEnabled()
+    page.session.set_imaging(False)
+    assert page.settings_panel.isEnabled()
+    assert page.connect_panel.ui.connectButton.isEnabled()
+
+
+def test_pixels_are_counted_from_each_pulse_on(monkeypatch):
+    lib = MagicMock()
+    monkeypatch.setattr(tagger_mod, "TimeTagger", lib)
+    monkeypatch.setattr(tagger_mod, "INSTALLED", True)
+    device = TimeTaggerDevice("123")
+    hardware, counter = device._tagger, lib.GatedCounter.return_value
+    with pytest.raises(RuntimeError):
+        device.pixels()
+    device.start_pixels(3, 5, np.arange(4) * 0.0025, 0.0025)
+    begin = lib.GatedChannel.return_value.getChannel.return_value
+    assert [c.args for c in lib.DelayedChannel.call_args_list] == [
+        (hardware, 5, 1_000), (hardware, 5, 1_250_000_000),  # further edges ignored: 50 %
+        (hardware, begin, 2_475_000_000)]                    # counted: 99 %, in ps
+    lib.GatedCounter.assert_called_once_with(
+        hardware, click_channels=[3], begin_channel=begin,
+        end_channel=lib.DelayedChannel.return_value.getChannel.return_value, n_values=4)
+    counter.getBinWidths.return_value = np.array([9, 9, 0, 0])
+    counter.getData.return_value = np.array([[4, 6, 1, 0]])
+    counter.getIndex.return_value = np.array([0, 2_500_000_000, 0, 0])
+    counts, done = device.pixels()
+    assert list(counts[:done]) == [4, 6]
+    assert device.pixel_times()[1] == pytest.approx(0.0025)
+    synced = hardware.sync.call_count
+    device.pixels(last=True)
+    assert hardware.sync.call_count == synced + 1
+    device.stop_pixels()
+    counter.stop.assert_called_once()

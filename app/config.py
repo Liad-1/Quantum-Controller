@@ -9,8 +9,8 @@ from app.settings import INSTALLED, apply_saved_scan, apply_settings
 # ---------------------------------------------------------------------------
 # Scan settings — the single place to change the scan.
 # Read by waveforms.raster.get_scan() and the GUI.
-# SCAN_SIZE, STEP_SIZE and EXPOSURE_MS are only the defaults: the ones set on the
-# Imaging page are saved in settings.toml in the user data folder and replace them
+# SCAN_SIZE, STEP_SIZE, EXPOSURE_MS, PHOTON_CHANNEL and PULSE_CHANNEL are only the
+# defaults: the ones set on the Imaging page are saved in settings.toml in the user data folder and replace them
 # (read them as config.SCAN_SIZE, not from an import: they change).
 # ---------------------------------------------------------------------------
 SCAN_CENTER      = [0, 0]        # um
@@ -31,6 +31,8 @@ MIODAQ_DEVICE     = 'Dev1'        # device selected by default in Instruments >
                                  # Waveform Generator, if found
 MIODAQ_INPUTS    = [6, 7]        # mioDAQ analog inputs that record ao0 and ao1
                                  # (ai6, ai7), 0 to 7: ai8 to ai15 are their - sides
+PHOTON_CHANNEL   = 1             # Time Tagger input of the photon detector; 0 = no image
+PULSE_CHANNEL    = 2             # Time Tagger input that gets the pulses of STEP_PULSE_LINE
 STEP_PULSE_LINE  = 'port0/line0' # mioDAQ digital output with a short pulse at every step
                                  # of an Imaging scan (once per pixel)
 GENERATOR_RATE   = 100_000       # samples per second of the waves played in

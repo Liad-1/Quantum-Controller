@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PhotonPanel</class>
+ <widget class="QGroupBox" name="PhotonPanel">
+  <property name="title">
+   <string>Photon image (Time Tagger)</string>
+  </property>
+  <layout class="QVBoxLayout" name="panelLayout">
+   <item>
+    <layout class="QHBoxLayout" name="channelRow" stretch="0,0,0,0,1">
+     <item>
+      <widget class="QLabel" name="photonLabel">
+       <property name="text"><string>Photon channel</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="photonChannel">
+       <property name="toolTip"><string>Time Tagger input of the photon detector; Off: no image</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="pulseLabel">
+       <property name="text"><string>Pulse channel</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="pulseChannel">
+       <property name="toolTip"><string>Time Tagger input that gets the mioDAQ's pulse at every step</string></property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="channelSpacer">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="photonStatus">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

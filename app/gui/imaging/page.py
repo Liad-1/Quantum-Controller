@@ -1,6 +1,7 @@
 """
-Imaging page: lays out the scan, DC and loopback panels, with the plot on the
-right. The last two use the mioDAQ connected in Instruments > Waveform Generator;
+Imaging page: lays out the scan, DC, photon and loopback panels, with the plot on
+the right. The photon panel uses the Time Tagger connected in Instruments, the DC
+and loopback panels the mioDAQ connected in Instruments > Waveform Generator;
 without one they are greyed out, and without the NI driver
 (session.driver_problem) the device line says so in red.
 Layout: app/gui/ui/imaging_page.ui.
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import QWidget
 
 from app.gui.imaging.dc_panel import DcPanel
 from app.gui.imaging.loopback_panel import LoopbackPanel
+from app.gui.imaging.photon_panel import PhotonPanel
 from app.gui.imaging.scan_panel import ScanPanel
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_imaging_page import Ui_ImagingPage
@@ -17,9 +19,10 @@ from app.hardware.miodaq import SIMULATED
 
 
 class ImagingPage(QWidget):
-    def __init__(self, session, get_signal, simulated=False, parent=None):
+    def __init__(self, session, tagger_session, get_signal, simulated=False, parent=None):
         """
         session : the DeviceSession shared with the Waveform Generator page.
+        tagger_session : the TaggerSession shared with the Time Tagger page.
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name),
             the signal to send (SignalTab.build_waveform).
         simulated : simulated devices are offered too (debug mode), so one can
@@ -34,9 +37,11 @@ class ImagingPage(QWidget):
 
         self.scan_panel = ScanPanel(session)
         self.dc_panel = DcPanel(session)
-        self.loopback_panel = LoopbackPanel(session, get_signal,
+        self.photon_panel = PhotonPanel(tagger_session, session)
+        self.loopback_panel = LoopbackPanel(session, get_signal, self.photon_panel,
                                             plot.figure, plot.canvas)
-        for panel in (self.scan_panel, self.dc_panel, self.loopback_panel):
+        for panel in (self.scan_panel, self.dc_panel, self.photon_panel,
+                      self.loopback_panel):
             self.ui.panelsLayout.addWidget(panel)
         self.scan_panel.changed.connect(self.dc_panel.load_scan)
         self.scan_panel.changed.connect(self.loopback_panel.load_scan)
