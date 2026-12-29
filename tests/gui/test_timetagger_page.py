@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt
 
 import app.gui.timetagger.session as session_mod
 import app.hardware.timetagger as tagger_mod
+from app import config
 from app.gui.startup import make_application
 from app.gui.timetagger import TimeTaggerPage
 from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
@@ -44,7 +45,8 @@ def test_connect_and_disconnect(page, qtbot):
     assert not page.settings_panel.isEnabled()
 
 
-def test_settings_are_per_channel(page, qtbot, errors):
+def test_settings_are_per_channel(page, qtbot, errors, monkeypatch):
+    monkeypatch.setattr(config, "PULSE_CHANNEL", 8)  # not one of those used here
     connect(page, qtbot)
     ui, device = page.settings_panel.ui, page.session.device
     ui.trigger.setText("1.25")
@@ -61,6 +63,14 @@ def test_settings_are_per_channel(page, qtbot, errors):
     qtbot.keyClick(ui.trigger, Qt.Key.Key_Return)
     assert errors[-1][0] == "Invalid input"
     assert ui.trigger.text() == "0.5", "shows the level still in use"
+
+
+def test_pulse_channel_gets_its_trigger_level(page, qtbot, monkeypatch):
+    monkeypatch.setattr(config, "PULSE_CHANNEL", 8)
+    connect(page, qtbot)
+    device = page.session.device
+    assert device.trigger_level(8) == config.PULSE_TRIGGER_V == 1.25
+    assert device.trigger_level(1) == 0.5, "the others keep the tagger's own"
 
 
 def test_live_counts(page, qtbot, errors):

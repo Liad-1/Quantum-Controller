@@ -15,9 +15,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QGridLayout, QGroupBox, QLabel,
-    QLineEdit, QPushButton, QSizePolicy, QVBoxLayout,
-    QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QGridLayout, QGroupBox,
+    QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QVBoxLayout, QWidget)
 
 class Ui_ScanPanel(object):
     def setupUi(self, ScanPanel):
@@ -102,6 +102,11 @@ class Ui_ScanPanel(object):
 
         self.scanGrid.addWidget(self.applyButton, 2, 5, 1, 1)
 
+        self.serpentine = QCheckBox(ScanPanel)
+        self.serpentine.setObjectName(u"serpentine")
+
+        self.scanGrid.addWidget(self.serpentine, 3, 0, 1, 6)
+
         self.scanGrid.setColumnStretch(5, 1)
 
         self.panelLayout.addLayout(self.scanGrid)
@@ -117,6 +122,7 @@ class Ui_ScanPanel(object):
         QWidget.setTabOrder(self.stepX, self.stepY)
         QWidget.setTabOrder(self.stepY, self.exposure)
         QWidget.setTabOrder(self.exposure, self.applyButton)
+        QWidget.setTabOrder(self.applyButton, self.serpentine)
 
         self.retranslateUi(ScanPanel)
 
@@ -140,6 +146,10 @@ class Ui_ScanPanel(object):
 #endif // QT_CONFIG(tooltip)
         self.exposureUnit.setText(QCoreApplication.translate("ScanPanel", u"ms", None))
         self.applyButton.setText(QCoreApplication.translate("ScanPanel", u"Apply", None))
+        self.serpentine.setText(QCoreApplication.translate("ScanPanel", u"Serpentine scan", None))
+#if QT_CONFIG(tooltip)
+        self.serpentine.setToolTip(QCoreApplication.translate("ScanPanel", u"Scan every other line backwards, instead of jumping back to the start of each line. Used at once, without Apply", None))
+#endif // QT_CONFIG(tooltip)
         self.scanStatus.setProperty(u"status", QCoreApplication.translate("ScanPanel", u"muted", None))
     # retranslateUi
 

@@ -7,12 +7,32 @@ at a time; meanwhile the session is busy and the panels grey themselves out.
 They do so too while counting, except for the Stop button. While an Imaging run
 counts its pixels (imaging) the tagger's settings and connection are locked; the
 live count still works.
+
+A tagger starts with its own trigger levels. The input of the scan's pulses
+(PULSE_CHANNEL) gets PULSE_TRIGGER_V instead, on connecting or when it is chosen.
 """
 
 from PySide6.QtCore import QObject, Signal
 
+from app import config
 from app.gui.qtbase import Relay, Worker
 from app.hardware.timetagger import list_taggers, open_tagger
+
+
+def set_pulse_trigger(device):
+    """Set the trigger level of the input that gets the scan's pulses."""
+    if config.PULSE_CHANNEL in device.channels:
+        device.set_trigger_level(config.PULSE_CHANNEL, config.PULSE_TRIGGER_V)
+
+
+def _open(serial):
+    device = open_tagger(serial)
+    try:
+        set_pulse_trigger(device)
+    except Exception:
+        device.close()
+        raise
+    return device
 
 
 class TaggerSession(QObject):
@@ -56,7 +76,7 @@ class TaggerSession(QObject):
 
         if not self.busy:
             self.close()
-            self._run(lambda: open_tagger(serial), done, on_error, opening=True)
+            self._run(lambda: _open(serial), done, on_error, opening=True)
 
     def _run(self, job, on_done, on_error, opening=False):
         if self.busy:

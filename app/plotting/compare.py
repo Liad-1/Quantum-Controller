@@ -41,7 +41,8 @@ class GridPosition:
     The scan grid in micrometres (blue) and the measured position (green):
     the voltages read on ai0 / ai1, converted with SCALE. set_volts(v0, v1)
     moves the green point, so it can follow hold-to-repeat steps and a
-    playing scan. set_image() shows the photon counts of the pixels.
+    playing scan. set_image() shows the photon counts of the pixels, and
+    hide_point() leaves only the image and the position in the title.
 
     Blitting: the grid, axes and legend are drawn once and cached; each move
     only redraws the green point and the title on top of that picture
@@ -112,6 +113,13 @@ class GridPosition:
                 self._background = None
                 self.canvas.draw_idle()  # full draw; _on_draw adds the point
 
+    def hide_point(self):
+        """Hide the green point and its legend: nothing covers the image."""
+        self.marker.set_visible(False)
+        self.ax.get_legend().set_visible(False)
+        self._background = None
+        self.canvas.draw_idle()
+
     def _new_scale(self, image):
         """Fit the color scale to the counts. Returns whether it has changed."""
         if not np.isfinite(image).any():
@@ -144,7 +152,7 @@ class GridPosition:
                     (self.grid_lim[0], x, ax.get_xlim, ax.set_xlim),
                     (self.grid_lim[1], y, ax.get_ylim, ax.set_ylim)):
                 margin = 0.05 * (hi - lo)
-                if lo <= value <= hi:
+                if lo <= value <= hi or not self.marker.get_visible():
                     lim = (lo, hi)
                 else:
                     lim = (min(lo, value - margin), max(hi, value + margin))

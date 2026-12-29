@@ -80,6 +80,12 @@
        <property name="text"><string>Apply</string></property>
       </widget>
      </item>
+     <item row="3" column="0" colspan="6">
+      <widget class="QCheckBox" name="serpentine">
+       <property name="text"><string>Serpentine scan</string></property>
+       <property name="toolTip"><string>Scan every other line backwards, instead of jumping back to the start of each line. Used at once, without Apply</string></property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item>
@@ -97,6 +103,7 @@
   <tabstop>stepY</tabstop>
   <tabstop>exposure</tabstop>
   <tabstop>applyButton</tabstop>
+  <tabstop>serpentine</tabstop>
  </tabstops>
  <resources/>
  <connections/>

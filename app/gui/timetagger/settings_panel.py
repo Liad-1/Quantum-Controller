@@ -43,6 +43,10 @@ class SettingsPanel(QGroupBox):
             self.ui.secondChannel.addItems(channels)
         self._show_channel()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._show_channel()  # the Imaging page may have set the pulse channel's level
+
     def channel(self):
         """The selected input channel."""
         return int(self.ui.channel.currentText())

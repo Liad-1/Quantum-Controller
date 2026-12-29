@@ -32,7 +32,7 @@ voltages read there now.
 At every step of the scan, so once per pixel, the generator also pulses the
 digital line STEP_PULSE_LINE (miodaq.step_pulses). With a Time Tagger the photons
 of each pixel are counted from its pulse on (photon_panel.py), and each pixel
-appears as the green point reaches it. It stays until the next run or a new scan.
+appears as the green point reaches it. It stays until the next run or a new scan, without the green point.
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
@@ -283,6 +283,7 @@ class LoopbackPanel(QGroupBox):
         self._grid = GridPosition(self.figure, self.canvas, *self._grid_um)
         if self.photons.image is not None:
             self._grid.set_image(self.photons.image)
+            self._grid.hide_point()
         self.canvas.draw()
         self._poll_grid()
 

@@ -1,10 +1,12 @@
 """
 ScanPanel: the size of the scan and of its steps (SCAN_SIZE and STEP_SIZE), and
-the exposure time per pixel (EXPOSURE_MS): how long each step is held.
+the exposure time per pixel (EXPOSURE_MS): how long each step is held. The
+Serpentine box sets the pattern (SCAN_PATTERN): every other line backwards.
 
 Enter or Apply checks the values, makes them the scan of the whole app and
 saves them in settings.toml in the user data folder, so the next start uses
-them too. `changed` then tells the others to load the new scan. Values that
+them too. The Serpentine box does the same at once, and leaves typed values that are
+not applied yet alone. `changed` then tells the others to load the new scan. Values that
 can't be used are refused with a red message and change nothing. Locked while
 the waveform generator is busy.
 Layout: app/gui/ui/scan_panel.ui.
@@ -20,12 +22,13 @@ from app.gui.qtbase import set_status
 from app.gui.ui.ui_scan_panel import Ui_ScanPanel
 from app.settings import EXPOSURE_RANGE_MS, save_setting
 from app.waveforms.raster import ScanConfigError, check_scan_fits, get_scan, scan_rate
+from app.waveforms.signals import RASTER, SERPENTINE
 
 MAX_PIXELS = 1_000_000  # a tiny step would fill the memory; 40 min at 2.5 ms per pixel
 
 
 class ScanPanel(QGroupBox):
-    changed = Signal()  # config.SCAN_SIZE, STEP_SIZE and EXPOSURE_MS have new values
+    changed = Signal()  # config.SCAN_SIZE, STEP_SIZE, EXPOSURE_MS or SCAN_PATTERN is new
 
     def __init__(self, session, parent=None):
         super().__init__(parent)
@@ -39,8 +42,10 @@ class ScanPanel(QGroupBox):
             entry.textEdited.connect(lambda _text: set_status(
                 ui.scanStatus, "Press Enter or Apply to use the new values."))
         ui.applyButton.clicked.connect(self.apply)
+        ui.serpentine.clicked.connect(self._set_serpentine)
         session.subscribe(self._update)
         self._show(get_scan())
+        self.show_pattern()
         self._update()
 
     def _read(self):
@@ -81,14 +86,25 @@ class ScanPanel(QGroupBox):
             return
         config.SCAN_SIZE, config.STEP_SIZE, config.EXPOSURE_MS = size, step, exposure
         self._show(scan)
+        self._save(SCAN_SIZE=size, STEP_SIZE=step, EXPOSURE_MS=exposure)
+        self.changed.emit()
+
+    def _set_serpentine(self, checked):
+        config.SCAN_PATTERN = SERPENTINE if checked else RASTER
+        self._save(SCAN_PATTERN=config.SCAN_PATTERN)
+        self.changed.emit()
+
+    def _save(self, **values):
         try:
-            save_setting("SCAN_SIZE", size)
-            save_setting("STEP_SIZE", step)
-            save_setting("EXPOSURE_MS", exposure)
+            for name, value in values.items():
+                save_setting(name, value)
         except (OSError, ValueError) as err:
             set_status(self.ui.scanStatus,
                        f"In use, but not saved for the next start: {err}", warn=True)
-        self.changed.emit()
+
+    def show_pattern(self):
+        """Show the pattern in use (the signal configuration can change it too)."""
+        self.ui.serpentine.setChecked(config.SCAN_PATTERN == SERPENTINE)
 
     def _show(self, scan):
         """Show the scan in use."""

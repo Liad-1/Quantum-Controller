@@ -17,7 +17,8 @@ import math
 import numpy as np
 from PySide6.QtWidgets import QButtonGroup, QRadioButton, QWidget
 
-from app.config import RASTER_DIRECTION, SCAN_PATTERN
+from app import config
+from app.config import RASTER_DIRECTION
 from app.gui.channel_panel import ChannelPanel
 from app.gui.qtbase import set_status, show_error
 from app.gui.ui.ui_signal_tab import Ui_SignalTab
@@ -43,10 +44,10 @@ class SignalTab(QWidget):
         for pattern in PATTERNS:
             button = QRadioButton(pattern.capitalize())
             button.setProperty("value", pattern)
-            button.setChecked(pattern == SCAN_PATTERN)
+            button.setChecked(pattern == config.SCAN_PATTERN)
             ui.patternLayout.addWidget(button)
             self.pattern_group.addButton(button)
-        self.pattern_group.buttonClicked.connect(lambda _button: self.run())
+        self.pattern_group.buttonClicked.connect(lambda _button: self._on_pattern_change())
         ui.manual.toggled.connect(lambda _checked: self._update_manual())
 
         # Channels start locked on Scan X / Scan Y (manual mode off)
@@ -79,6 +80,8 @@ class SignalTab(QWidget):
         self.scans = {}
         for pattern in PATTERNS:
             self.scans[pattern], _, _, self.n_fast, self.n_slow = get_scan(pattern)
+        for button in self.pattern_group.buttons():
+            button.setChecked(button.property("value") == config.SCAN_PATTERN)
         n_samples = len(self.scans[PATTERNS[0]])
         self.ui.scanInfo.setText(f"Scan: {self.n_fast} x {self.n_slow} px, "
                                  f"{n_samples} samples @ {scan_rate():g} Hz, "
@@ -111,6 +114,10 @@ class SignalTab(QWidget):
         self.ui.scanBox.setEnabled(not locked)
         for panel in (self.ao0, self.ao1):
             panel.setEnabled(panel.enabled and not locked)  # enabled: manual mode
+
+    def _on_pattern_change(self):
+        config.SCAN_PATTERN = self.pattern()  # until the app closes: not saved
+        self.run()
 
     def _on_test_change(self):
         self._update_test_state()

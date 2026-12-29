@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QGroupBox
 
 from app import config
 from app.gui.qtbase import set_status, show_error
+from app.gui.timetagger.session import set_pulse_trigger
 from app.gui.ui.ui_photon_panel import Ui_PhotonPanel
 from app.hardware.miodaq import find_steps
 from app.settings import save_setting
@@ -42,8 +43,7 @@ class PhotonPanel(QGroupBox):
         self._device = None    # the tagger whose channels are listed
         ui.photonChannel.activated.connect(
             lambda _index: self._save("PHOTON_CHANNEL", self.photon_channel()))
-        ui.pulseChannel.activated.connect(
-            lambda _index: self._save("PULSE_CHANNEL", self.pulse_channel()))
+        ui.pulseChannel.activated.connect(lambda _index: self._set_pulse_channel())
         session.subscribe(self._update)
         session.closing.connect(self._tagger_closing)
         daq_session.subscribe(self._update)
@@ -58,6 +58,13 @@ class PhotonPanel(QGroupBox):
 
     def pulse_channel(self):
         return int(self.ui.pulseChannel.currentText() or 0)
+
+    def _set_pulse_channel(self):
+        self._save("PULSE_CHANNEL", self.pulse_channel())
+        try:
+            set_pulse_trigger(self.session.device)
+        except Exception as err:
+            show_error("Time Tagger error", err, self)
 
     def _save(self, name, channel):
         setattr(config, name, channel)

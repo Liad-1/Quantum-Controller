@@ -377,6 +377,51 @@ def test_scan_that_cannot_be_saved_is_still_used(page, monkeypatch):
     assert config.SCAN_SIZE == [4, 4] and "disk full" in page.scan_panel.ui.scanStatus.text()
 
 
+def test_serpentine_is_used_everywhere_and_saved(qtbot, scan_file):
+    make_application()
+    window = App()
+    qtbot.addWidget(window)
+    page = window.imaging_page
+    box = page.scan_panel.ui.serpentine
+    assert not box.isChecked()
+    page.scan_panel.ui.sizeX.setText("4")  # typed, not applied
+    box.click()
+    assert config.SCAN_PATTERN == "serpentine"
+    assert read_settings(scan_file) == {"SCAN_PATTERN": "serpentine"}
+    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0],
+                                  get_scan("serpentine")[0])
+    assert page.scan_panel.ui.sizeX.text() == "4" and config.SCAN_SIZE == [5, 5]
+    box.click()
+    assert read_settings(scan_file) == {"SCAN_PATTERN": "raster"}
+    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0], get_scan("raster")[0])
+    page.shutdown()
+
+
+def test_pattern_of_the_signal_configuration_is_shown_and_kept(qtbot):
+    make_application()
+    window = App(debug=True)
+    qtbot.addWidget(window)
+    panel, tab = window.imaging_page.scan_panel, window.signal_tab
+    assert not tab.ui.scanBox.isEnabled()  # until a generator is connected
+    connect_simulated(window.imaging_page)
+    next(b for b in tab.pattern_group.buttons() if b.property("value") == "serpentine").click()
+    assert panel.ui.serpentine.isChecked()
+    type_scan(panel, (4, 4), (1, 1))
+    panel.apply()
+    assert tab.pattern() == "serpentine" and panel.ui.serpentine.isChecked()
+    window.close()
+
+
+def test_serpentine_run_puts_the_counts_in_the_right_pixels(photon_page, qtbot):
+    photon_page.scan_panel.ui.serpentine.click()
+    run_to_end(photon_page, qtbot)
+    photons = photon_page.photon_panel
+    rows, columns = photons._pixels
+    assert list(columns[:10]) == [0, 1, 2, 3, 4, 4, 3, 2, 1, 0]
+    np.testing.assert_array_equal(photons.image[rows, columns], photons._counts)
+    assert photons.ui.photonStatus.property("status") == "ok"
+
+
 # --- photon image -----------------------------------------------------------------
 @pytest.fixture
 def photon_page(page, monkeypatch, scan_file):
@@ -431,10 +476,16 @@ def test_run_shows_the_photons_of_every_pixel(photon_page, qtbot, errors, monkey
     assert panel.image.shape == (3, 5) and np.isfinite(panel.image).all()
     assert "15 pixels" in panel.ui.photonStatus.text()
     assert photon_page.loopback_panel._grid._image is not None, "shown after the run"
+    grid = photon_page.loopback_panel._grid
+    limits = grid.ax.get_xlim()
+    grid.set_volts(5.0, 0.0)  # far outside the scan: the image stays as it is
+    assert not grid.marker.get_visible() and not grid.ax.get_legend().get_visible()
+    assert grid.ax.get_xlim() == limits and "Measured" in grid.ax.get_title()
     assert not session.imaging and device._pixels is None and panel.isEnabled()
     assert not errors
     photon_page.loopback_panel.load_scan()
     assert photon_page.loopback_panel._grid._image is None, "gone with its scan"
+    assert photon_page.loopback_panel._grid.marker.get_visible()
 
 
 def test_pixels_appear_as_the_point_reaches_them(photon_page, qtbot, monkeypatch):
@@ -461,6 +512,14 @@ def test_same_channel_for_both_is_refused(photon_page, errors):
     photon_page.loopback_panel.start()
     assert errors[-1][0] == "Invalid input" and "must differ" in errors[-1][1]
     assert not photon_page.session.busy and not photon_page.photon_panel.session.imaging
+
+
+def test_choosing_the_pulse_channel_sets_its_trigger_level(photon_page):
+    combo = photon_page.photon_panel.ui.pulseChannel
+    device = photon_page.photon_panel.session.device
+    combo.setCurrentText("7")
+    combo.activated.emit(combo.currentIndex())
+    assert config.PULSE_CHANNEL == 7 and device.trigger_level(7) == config.PULSE_TRIGGER_V
 
 
 def test_photon_channel_off_runs_without_an_image(photon_page, qtbot, errors):

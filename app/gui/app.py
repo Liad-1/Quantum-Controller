@@ -4,7 +4,7 @@ loading panel is done.
 
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
-    app's name; Imaging sets the scan's size, step and exposure time, X / Y by hand, and sends the scan signal
+    app's name; Imaging sets the scan's size, step, exposure time and pattern, X / Y by hand, and sends the scan signal
     while recording it back and counting the photons of each pixel; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
     Time Tagger, Light Source) to connect and configure it. Light Source has
@@ -113,9 +113,13 @@ class App(QMainWindow):
             **{name: page.startup for name, page in checked.items()}}, self)
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
-        # A new scan size, step or exposure time on the Imaging page changes the scan everywhere
+        # A new scan size, step, exposure time or pattern on the Imaging page changes
+        # the scan everywhere
         for load_scan in (self.signal_tab.load_scan, self.generator_page.outputs.load_scan):
             self.imaging_page.scan_panel.changed.connect(load_scan)
+        # and a pattern chosen in the signal configuration is shown on the Imaging page
+        self.signal_tab.pattern_group.buttonClicked.connect(
+            lambda _button: self.imaging_page.scan_panel.show_pattern())
 
         if debug:
             ui.tabs.addTab(DevicesTab(self.device_check), "Devices")

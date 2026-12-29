@@ -41,7 +41,7 @@ flowchart TD
     core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
     core -. "MM_PATH / MM_CONFIG" .-> drivers
     hardware --> pymm
-    core -. "THEME, SCAN_SIZE, STEP_SIZE, EXPOSURE_MS,<br/>PHOTON_CHANNEL, PULSE_CHANNEL in settings.toml: set in the app" .-> userdata
+    core -. "THEME, SCAN_SIZE, STEP_SIZE, EXPOSURE_MS,<br/>SCAN_PATTERN, PHOTON_CHANNEL, PULSE_CHANNEL in settings.toml: set in the app" .-> userdata
     pymm --> drivers
     gui -- "mm_widgets" --> pymm
 
@@ -187,6 +187,7 @@ flowchart LR
             im_photon["photon_panel.py"]
             im_loop["loopback_panel.py"]
         end
+        tt_sess2["timetagger/session.py"]
         channel["channel_panel.py"]
     end
 
@@ -225,6 +226,7 @@ flowchart LR
     im_loop -.-> signals
     im_dc --> raster
     im_scan --> raster
+    im_scan -.-> signals
     im_page --> im_scan
     im_page --> im_dc
     im_loop --> h_miodaq
@@ -234,6 +236,7 @@ flowchart LR
     im_page --> im_photon
     im_photon --> raster
     im_photon --> h_miodaq
+    im_photon --> tt_sess2
     im_loop --> compare
     im_loop --> h_axes
     im_loop --> h_loop

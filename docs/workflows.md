@@ -195,7 +195,7 @@ flowchart TD
     imaging["Imaging<br/>(needs the Waveform Generator)"]
     g2["G2<br/>empty page"]
     life["Lifetime<br/>empty page"]
-    size["Scan size, step and<br/>exposure time per pixel<br/>saved in settings.toml"]
+    size["Scan size, step,<br/>exposure time per pixel<br/>and serpentine on / off<br/>saved in settings.toml"]
     dc["X / Y by hand<br/>fixed voltages"]
     run["Run: send the scan signal,<br/>record it back and count the<br/>photons of each pixel"]
     gen["Waveform Generator<br/>play waves until stopped,<br/>set digital lines"]
@@ -227,7 +227,9 @@ the line ends LOW.
 
 With a Time Tagger connected and a photon channel chosen, the run also makes a
 photon image (`app/gui/imaging/photon_panel.py`). One Time Tagger input gets the
-detector (`PHOTON_CHANNEL`), another the step pulse (`PULSE_CHANNEL`). Before the
+detector (`PHOTON_CHANNEL`), another the step pulse (`PULSE_CHANNEL`). The pulse
+input gets the trigger level `PULSE_TRIGGER_V` when the Time Tagger connects or the
+channel is chosen: at the tagger's own 0.5 V, interference counts as pulses. Before the
 scan starts, the line is set LOW and the Time Tagger is told to count: from each
 pulse on, for 99 % of the exposure time (`PIXEL_GATE` in
 `app/hardware/timetagger.py`), so that a count has ended when the next pulse comes.

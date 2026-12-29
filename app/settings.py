@@ -12,7 +12,7 @@ no config.py to edit, so it keeps its own files in
 
 The app itself saves some settings in settings.toml: the theme switch its choice,
 as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE,
-STEP_SIZE and EXPOSURE_MS, and the Time Tagger inputs, as PHOTON_CHANNEL and
+STEP_SIZE, EXPOSURE_MS and SCAN_PATTERN, and the Time Tagger inputs, as PHOTON_CHANNEL and
 PULSE_CHANNEL. Only those are used when run from source too.
 """
 
@@ -32,7 +32,7 @@ SETTINGS_FILE = DATA_DIR / "settings.toml"
 LOG_FILE = DATA_DIR / "log.txt"
 MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
 WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
-SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE", "EXPOSURE_MS",  # set on the Imaging page
+SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE", "EXPOSURE_MS", "SCAN_PATTERN",  # set on the Imaging page
                  "PHOTON_CHANNEL", "PULSE_CHANNEL")
 # Shortest: the mioDAQ's inputs record 10 samples per step, at most 1 MS/s
 EXPOSURE_RANGE_MS = (0.01, 1000)
@@ -66,6 +66,10 @@ def _channel(lowest):
 
 def _pair(v):
     return isinstance(v, list) and len(v) == 2 and all(map(_number, v))
+
+
+def _trigger(v):
+    return _number(v) and 0 <= v <= 2.5
 
 
 def _positive_pair(v):
@@ -116,6 +120,8 @@ SETTINGS = {
                        "Time Tagger input of the photon detector in Imaging; 0 = no image", None),
     "PULSE_CHANNEL": (_channel(1), "a whole number, 1 or more",
                       "Time Tagger input that gets the mioDAQ's pulse at every step", None),
+    "PULSE_TRIGGER_V": (_trigger, "a number from 0 to 2.5",
+                        "Trigger level of PULSE_CHANNEL (V), set when the Time Tagger connects", None),
     "STEP_PULSE_LINE": (_text, "a digital line in quotes",
                         "mioDAQ digital output that pulses at every step of an Imaging scan", None),
     "MM_CONFIG": (_text, "a path in single quotes",

@@ -18,14 +18,15 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
-  app's name. **Imaging** sets the size and step of the scan and the exposure time per pixel (remembered for
+  app's name. **Imaging** sets the size and step of the scan, the exposure time per pixel and whether the scan is serpentine (every other line backwards) (remembered for
   the next start), sets the mioDAQ outputs by hand, and sends the scan
   signal while recording it back. With a Time Tagger connected it also counts the photons of each
   pixel and shows them as an image while the scan runs. At every step of the scan (once per pixel) the mioDAQ also
   sends a short pulse on a digital output, `port0/line0` (`STEP_PULSE_LINE` in `app/config.py`), which marks
   the pixels for the Time Tagger: wire it to one Time Tagger input and the photon detector to another,
   and choose both under **Photon image** (**Pulse channel**, **Photon channel**; Off: no image). Their
-  trigger levels are set in **Instruments** > Time Tagger. **G2** and **Lifetime** are
+  trigger levels are set in **Instruments** > Time Tagger; the pulse channel starts at `PULSE_TRIGGER_V`
+  (`app/config.py`), above the interference on its wire. **G2** and **Lifetime** are
   still empty pages.
 - **Instruments**: pick the Waveform Generator (a mioDAQ: its analog
   waves and digital lines), NikonTE2000 (microscope), Time Tagger or Light Source
@@ -37,8 +38,8 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
 test plot), which also changes the signal Imaging sends. Without it, that signal
-is the scan in `app/config.py`, with the size, step and exposure time set on the Imaging page. Those are saved in
-`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`, `PHOTON_CHANNEL`, `PULSE_CHANNEL`) in the user data folder, and replace the ones in `config.py`
+is the scan in `app/config.py`, with the size, step, exposure time and pattern set on the Imaging page. Those are saved in
+`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`, `SCAN_PATTERN`, `PHOTON_CHANNEL`, `PULSE_CHANNEL`) in the user data folder, and replace the ones in `config.py`
 also when run from source; delete these lines there to go back to `config.py`.
 
 At start-up the window opens at once with a loading panel, which goes through the PC's ports one by
@@ -89,7 +90,7 @@ For every new master commit, the lab PC builds the app with PyInstaller
 `C:\ProgramData\Quantum Controller`. It then points the **Quantum Controller**
 shortcut on the desktop at the new build. The workflow describes the one-time
 setup. An installed copy keeps `settings.toml` (the user's changes to
-`app/config.py`, the scan size, step and exposure time, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
+`app/config.py`, the scan size, step, exposure time and pattern, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
 see `app/settings.py`. A new setting in
 `config.py` that users may change must be added to `SETTINGS` there. The version is
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.
