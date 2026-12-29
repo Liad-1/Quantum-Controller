@@ -22,7 +22,7 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(1350, 750)
+        MainWindow.resize(1500, 1000)
         MainWindow.setMinimumSize(QSize(1000, 600))
         self.central = QWidget(MainWindow)
         self.central.setObjectName(u"central")
