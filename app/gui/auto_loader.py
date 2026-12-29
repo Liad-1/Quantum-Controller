@@ -1,13 +1,15 @@
 """
-AutoLoader: at start-up, goes through the PC's ports one by one, compares what
-is plugged into each with the devices the app supports (SUPPORTED), and
+AutoLoader: at start-up, goes through the PC's ports one by one, finds out what is
+connected to each, compares it with the devices the app supports (SUPPORTED), and
 connects the ones it knows. The loading screen (loading_screen.py) shows it.
 
-How a port is recognized (nothing is sent to an unknown device):
-  * USB devices by their USB vendor, and product where it is known. The vendor's
-    own driver then says whether it really is one the app can use.
-  * The microscope and its shutter by their COM port, which is fixed in
-    LabMicroScope.cfg: a plain serial port can't tell what is plugged into it.
+How a device is recognized, whatever the name of its port:
+  * USB devices by the vendor and product number they report. The vendor's own
+    driver then says whether it really is one the app can use.
+  * On an RS-232 port, which can't tell what is connected, by asking (Supported.ask):
+    in the background, one port at a time, until everything that can answer is found.
+Nothing is sent to a USB device the app doesn't know, nor to the shutter's port
+(SHUTTER_PORT): its driver can't answer, and would act on the question.
 
 A supported device that no port showed is looked for once more through its own
 driver, all of them at the same time, in case Windows lists it differently.
@@ -20,14 +22,16 @@ is kept in DeviceCheck.
 
 import traceback
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from app.config import SHUTTER_PORT
 from app.gui.loading_screen import FAILED, LOADED, LOADING, SCANNING, SKIPPED
 from app.gui.qtbase import Relay, Worker
 from app.hardware import coolled
-from app.hardware.microscope import SerialPort, UniblitzShutter
+from app.hardware.microscope import NO_MICROSCOPE, ask_microscope, can_ask
 from app.hardware.miodaq import MIODAQ
 from app.hardware.ports import list_ports
 
@@ -39,31 +43,31 @@ SEARCH_MS = 3000  # longest wait for devices that no port showed
 class Supported:
     checks: tuple          # its names in DeviceCheck
     usb_ids: tuple = ()    # (vendor, product); product None = any of the vendor's
-    com_ports: tuple = ()  # the fixed COM ports it is on
+    # On RS-232: ask(COM port) -> whether it answers there. Its starter is then given
+    # the port ("" = not found, None = the ports could not be listed).
+    ask: Callable | None = None
 
     def on(self, port):
-        if port.usb_id in self.usb_ids or port.name in self.com_ports:
+        if port.usb_id in self.usb_ids:
             return True
         # Not a COM port: that is a USB-to-serial adapter of the same vendor
         return (port.usb_id is not None and not port.name.startswith("COM")
                 and (port.usb_id[0], None) in self.usb_ids)
 
 
-# {instrument: how to recognize it}. A port is given to the first one that fits,
-# so the ones known by COM port only come last.
+# The supported instruments: {name: how to recognize it}
 SUPPORTED = {
     # 3923 = National Instruments (the mioDAQs have several products)
     "Waveform Generator": Supported((MIODAQ,), usb_ids=(("3923", None),)),
     # 151F = Opal Kelly, who make the USB board inside the Time Tagger
     "Time Tagger": Supported(("Time Tagger",), usb_ids=(("151F", None),)),
     "CoolLED pE-4000": Supported(("CoolLED pE-4000",), usb_ids=(coolled.USB_VID_PID,)),
-    "NikonTE2000": Supported(("NikonTE2000",),
-                             com_ports=(SerialPort.label, UniblitzShutter.label)),
+    "NikonTE2000": Supported(("NikonTE2000",), ask=ask_microscope),
 }
 
 
 def identify(port):
-    """The name in SUPPORTED of what is on `port`, or None."""
+    """The name in SUPPORTED of what reports itself on `port`, or None."""
     return next((name for name, device in SUPPORTED.items() if device.on(port)), None)
 
 
@@ -78,7 +82,8 @@ class AutoLoader(QObject):
     def __init__(self, check, starters, parent=None):
         """
         check: the DeviceCheck the instruments report to.
-        starters: {name in SUPPORTED: function that starts connecting it}.
+        starters: {name in SUPPORTED: function that starts connecting it}
+            (given the port if it has an `ask`, see Supported).
         """
         super().__init__(parent)
         self.check = check
@@ -86,6 +91,7 @@ class AutoLoader(QObject):
         self._relay = Relay(self)
         self._ports = deque()
         self._listed = False  # the ports could be listed
+        self._rs232 = False   # there is a port to ask, or the shutter's
         self._rows = 0
         self._handled = {}    # instrument -> the port it was found on
         self._waiting = {}    # instrument -> row, while it is connecting
@@ -128,13 +134,44 @@ class AutoLoader(QObject):
         if self._stopped:
             return
         name = identify(port)
+        self._rs232 = self._rs232 or port.anonymous
+        if name is None and can_ask(port):
+            self._ask(port, row)
+        elif name is None and port.anonymous:
+            self._skip(row, f"Not asked: set as the shutter's port, which can't answer "
+                            f"(SHUTTER_PORT = {SHUTTER_PORT})")
+        else:
+            self._found(port, row, name)
+
+    def _ask(self, port, row):
+        """Ask the instruments not found yet whether they are on `port`."""
+        asks = [(name, device.ask) for name, device in SUPPORTED.items()
+                if device.ask and name not in self._handled]
+        if not asks:
+            self._skip(row, "Not asked: every RS-232 instrument is already found")
+            return
+        self.row_changed.emit(row, SCANNING, "Asking what is connected…")
+
+        def failed(err):
+            if not self._stopped:
+                self._skip(row, f"Skipped: could not open it (used by another program?). {err}")
+
+        def done(name):
+            if not self._stopped:
+                self._found(port, row, name, "Skipped: no supported device answered")
+
+        Worker(lambda: next((name for name, ask in asks if ask(port.name)), None),
+               on_done=done, on_error=failed, relay=self._relay).start()
+
+    def _skip(self, row, text):
+        self.row_changed.emit(row, SKIPPED, text)
+        self._next_port()
+
+    def _found(self, port, row, name, unknown="Skipped: not a supported device"):
         if name is None:
-            self.row_changed.emit(row, SKIPPED, "Skipped: not a supported device")
-            self._next_port()
+            self._skip(row, unknown)
         elif name in self._handled:
-            self.row_changed.emit(row, SKIPPED,
-                                  f"{name}: already handled at {self._handled[name]}")
-            self._next_port()
+            self._skip(row, f"{name}: already handled at {self._handled[name]}")
         else:
             self._handled[name] = port.name
             self._expect(name, row, f"{name}: loading…")
@@ -150,10 +187,9 @@ class AutoLoader(QObject):
                 for name in SUPPORTED if name not in self._handled}
         for name, row in rows.items():
             device = SUPPORTED[name]
-            if self._listed and device.com_ports:  # its driver can't search either
-                self.check.report(name, False, f"{device.com_ports[0]} is not on this PC")
-                self.row_changed.emit(row, SKIPPED,
-                                      f"Not found: no {' or '.join(device.com_ports)} on this PC")
+            if self._listed and device.ask and not self._rs232:
+                self.check.report(name, False, NO_MICROSCOPE)
+                self.row_changed.emit(row, SKIPPED, "Not found: no RS-232 port on this PC")
             else:
                 self._expect(name, row, "Searching with its driver…")
         # Only once all are expected: one that ends at once must not end the scan
@@ -176,7 +212,10 @@ class AutoLoader(QObject):
 
     def _connect(self, name):
         try:
-            self.starters[name]()
+            if SUPPORTED[name].ask:
+                self.starters[name](self._handled.get(name, "" if self._listed else None))
+            else:
+                self.starters[name]()
         except Exception as err:
             traceback.print_exc()
             for check in SUPPORTED[name].checks:

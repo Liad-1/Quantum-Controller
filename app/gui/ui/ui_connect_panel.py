@@ -48,7 +48,7 @@ class Ui_ConnectPanel(object):
 
     def retranslateUi(self, ConnectPanel):
         ConnectPanel.setTitle(QCoreApplication.translate("ConnectPanel", u"Connection", None))
-        self.deviceLabel.setText(QCoreApplication.translate("ConnectPanel", u"Nikon TE2000 (COM4)", None))
+        self.deviceLabel.setText(QCoreApplication.translate("ConnectPanel", u"Nikon TE2000", None))
         self.connectButton.setText(QCoreApplication.translate("ConnectPanel", u"Connect", None))
         self.status.setProperty(u"status", QCoreApplication.translate("ConnectPanel", u"muted", None))
         self.status.setText(QCoreApplication.translate("ConnectPanel", u"Not connected", None))

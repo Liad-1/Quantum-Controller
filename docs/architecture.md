@@ -13,7 +13,7 @@ Only the libraries tied to the lab hardware are drawn. The general ones
 flowchart TD
 
     subgraph ext["External SDKs and devices"]
-        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 COM4, shutter COM5,<br/>pE-4000 USB serial)"]
+        drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 and shutter RS-232,<br/>pE-4000 USB serial)"]
         pymm["pymmcore / pymmcore-plus<br/>Micro-Manager"]
         swabian["Swabian.TimeTagger"]
         nidaqmx["nidaqmx<br/>NI mioDAQ"]
@@ -132,7 +132,8 @@ flowchart LR
     mainwin -.-> title
     loader -.-> h_cl
     loader -.-> h_miodaq
-    loader -.-> h_scope
+    loader --> h_scope
+    h_scope --> h_ports
     loadscr --> title
 
     %% main window tabs
@@ -339,6 +340,5 @@ flowchart LR
 
     %% hardware -> SDKs
     h_scope --> pymm
-    h_cl --> pymm
     h_tt --> swabian
 ```

@@ -1,6 +1,7 @@
 """
 The ports of this PC and what is plugged into each: serial (COM) ports and USB
 devices. Nothing is opened or sent to a device: it only reads what Windows knows.
+For USB that includes the vendor and product number the device itself reports.
 
     for port in list_ports():
         print(port.name, port.description, port.hardware_id)
@@ -14,6 +15,11 @@ from dataclasses import dataclass
 ENUM_KEY = r"SYSTEM\CurrentControlSet\Enum"
 PORTS_CLASS = "{4d36e978-e325-11ce-bfc1-08002be10318}"  # Windows' "Ports (COM & LPT)"
 # CM_Get_Device_ID_List filters (cfgmgr32.h)
+# Chips in general USB-to-RS-232 adapters: they say nothing about what is behind them
+ADAPTERS = {("0403", "6001"), ("0403", "6010"), ("0403", "6011"), ("0403", "6014"),
+            ("0403", "6015"),                                        # FTDI
+            ("067B", "2303"), ("067B", "23A3"), ("10C4", "EA60"),    # Prolific, Silicon Labs
+            ("1A86", "7523"), ("1A86", "5523")}                      # CH340, CH341
 BY_ENUMERATOR, PRESENT, BY_CLASS = 0x001, 0x100, 0x200
 
 
@@ -29,6 +35,14 @@ class Port:
         # FTDI's serial driver writes VID_0403+PID_6001
         match = re.search(r"VID_([0-9A-F]{4})[&+]PID_([0-9A-F]{4})", self.hardware_id.upper())
         return match.groups() if match else None
+
+    @property
+    def anonymous(self):
+        """A COM port that can't tell what is connected to it, so an instrument
+        must be asked. Not a USB device with an ID of its own, and not Bluetooth,
+        where opening the port calls the other side."""
+        return (self.name.startswith("COM") and not self.hardware_id.upper().startswith("BTH")
+                and (self.usb_id is None or self.usb_id in ADAPTERS))
 
 
 def list_ports():

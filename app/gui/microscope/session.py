@@ -105,8 +105,9 @@ class ScopeSession(QObject):
             self.busy = False
 
     # --- microscope calls -----------------------------------------------------------
-    def open(self, on_done, on_error):
-        """Connect (on the worker; loading the config takes a few seconds)."""
+    def open(self, on_done, on_error, port=None):
+        """Connect (on the worker; loading the config takes a few seconds). port: the
+        microscope's COM port, None = look for it, "" = it was not found."""
         self.close()
         try:
             core = self._get_core()
@@ -115,7 +116,7 @@ class ScopeSession(QObject):
             return
 
         def job():
-            scope = open_microscope(core=core)
+            scope = open_microscope(core=core, port=port)
             try:
                 return scope, _describe(scope), scope.read_all()
             except Exception:
@@ -137,7 +138,7 @@ class ScopeSession(QObject):
         return self.core
 
     def close(self):
-        """Unload all devices (frees COM4)."""
+        """Unload all devices (frees the COM ports)."""
         if self.scope is not None:
             self.closing.emit()  # widgets on the core let go first
         self.scope = None

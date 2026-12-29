@@ -130,26 +130,3 @@ CI runs hardware tests for the mioDAQ only, so it does not check that the bundle
   ([device_check.py](app/gui/device_check.py)).
 - **G2 and Lifetime** are empty pages, but show "Online" when their instruments were
   found at start-up.
-
-## Possible start-up checks
-
-At start-up the loading screen shows which instruments were connected, but the only
-driver the app checks for is NI-DAQmx (`driver_problem()` in
-[miodaq.py](app/hardware/miodaq.py)); without it the waveform generator's controls are
-greyed out with a message saying why. These are also needed and are not in the repo.
-Without one of them a single instrument fails, but the app still opens.
-
-- **Time Tagger USB driver.** It comes with Swabian's Time Tagger software, not
-  with the `Swabian-TimeTagger` package. Without it the Time Tagger page finds no
-  device. The driver can't be asked directly, so a check would have to look for
-  Swabian's install in the registry.
-- **The microscope's serial port, COM4.** `COM4` is fixed in `LabMicroScope.cfg`,
-  in `SerialPort` in [microscope.py](app/hardware/microscope.py), and on the
-  connect panel's label. A PC that reaches the TE2000 through a USB-to-serial
-  adapter needs that adapter's driver, and Windows must name the port COM4.
-  Otherwise the loading screen only says that COM4 is not on this PC. The port could
-  become a setting.
-- **Visual C++ runtime.** The Micro-Manager drivers and the Time Tagger DLLs need
-  `msvcp140.dll` and `vcruntime140.dll`. The build has its own copies, from Qt
-  and the Swabian package, but it has not been tried on a PC without the runtime
-  installed. Windows Sandbox would show it.

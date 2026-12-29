@@ -28,6 +28,13 @@ WIRING = {
 NO_TESTS_COLLECTED = 5
 
 
+@pytest.fixture(autouse=True)
+def no_real_ports_are_asked(monkeypatch):
+    """Looking for the microscope sends bytes to serial ports: in tests it finds none."""
+    import app.hardware.microscope as microscope
+    monkeypatch.setattr(microscope, "list_ports", lambda: [])
+
+
 def pytest_addoption(parser):
     group = parser.getgroup("hardware", "mioDAQ hardware tests")
     group.addoption(

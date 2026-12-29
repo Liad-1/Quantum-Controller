@@ -15,7 +15,7 @@ from app.gui.microscope.properties_panel import PropertiesPanel
 from app.gui.microscope.session import ScopeSession
 from app.gui.microscope.shutter_panel import ShutterPanel
 from app.gui.ui.ui_microscope_tab import Ui_MicroscopeTab
-from app.hardware.microscope import TE2000Hub
+from app.hardware.microscope import SerialPort, TE2000Hub
 
 
 class MicroscopeTab(QWidget):
@@ -37,18 +37,20 @@ class MicroscopeTab(QWidget):
                 layout.insertWidget(i, panel)
         ui.readLayout.addWidget(PropertiesPanel(self.session))
 
-    def startup(self):
-        """Look for the device and connect to it; then emit `checked`."""
+    def startup(self, port=None):
+        """Connect to the microscope on `port` (None = look for it, "" = it was not
+        found: load only the shutter); then emit `checked`."""
         def finished():
             # Micro-Manager connects even with the microscope switched off; then
             # its hub, which every other instrument goes through, fails to load
             s = self.session
             self.checked.emit(s.connected and TE2000Hub.label not in s.failed,
-                              self.connect_panel.ui.status.text())
+                              s.failed.get(SerialPort.label)
+                              or self.connect_panel.ui.status.text())
 
-        self.connect_panel.connect(finished)
+        self.connect_panel.connect(finished, port)
 
     def shutdown(self):
-        """Let a running call finish, then unload the devices (frees COM4 and COM5)."""
+        """Let a running call finish, then unload the devices (frees the COM ports)."""
         self.session.wait()
         self.connect_panel.disconnect()

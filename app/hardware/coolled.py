@@ -28,14 +28,12 @@ Windows needs CoolLED's driver (CoolLED-pE.inf) to give it COM ports.
 See tests/manual/CoolLed/pe4000_demo.py for every command.
 """
 
-import os
 import re
 import sys
 import time
 from dataclasses import dataclass
 
-from app.config import MM_PATH
-from app.hardware.microscope import DRIVER_LOCK, find_mm, unload_all
+from app.hardware.microscope import serial_core, unload_all
 
 LEDS = "ABCD"
 OUTPUTS = "EFGH"
@@ -102,23 +100,7 @@ def _port_present(port):
 
 def _serial_core(port, mm_path=None):
     """A pymmcore core with only SerialManager's `port`, set up for the pE-4000."""
-    import pymmcore
-    path = find_mm(mm_path or MM_PATH)
-    with DRIVER_LOCK:  # the microscope's core may be loading at the same time
-        os.environ["PATH"] = path + os.pathsep + os.environ.get("PATH", "")
-        core = pymmcore.CMMCore()
-        core.setDeviceAdapterSearchPaths([path])
-        core.loadDevice(port, "SerialManager", port)
-    try:
-        for prop, value in {"BaudRate": BAUD, "DataBits": "8", "Parity": "None",
-                            "StopBits": "1", "Handshaking": "Off",
-                            "AnswerTimeout": str(ANSWER_TIMEOUT_MS)}.items():
-            core.setProperty(port, prop, value)
-        core.initializeDevice(port)
-    except Exception:
-        unload_all(core)
-        raise
-    return core
+    return serial_core(port, BAUD, ANSWER_TIMEOUT_MS, mm_path)
 
 
 def open_pe4000(port=None, mm_path=None):

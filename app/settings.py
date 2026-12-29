@@ -56,6 +56,10 @@ def _exposure(v):
     return _number(v) and EXPOSURE_RANGE_MS[0] <= v <= EXPOSURE_RANGE_MS[1]
 
 
+def _com_port(v):
+    return isinstance(v, str) and re.fullmatch(r"COM[1-9]\d*", v) is not None
+
+
 def _channel(lowest):
     return lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= lowest
 
@@ -116,6 +120,8 @@ SETTINGS = {
                         "mioDAQ digital output that pulses at every step of an Imaging scan", None),
     "MM_CONFIG": (_text, "a path in single quotes",
                   "Micro-Manager configuration file of the microscope", None),
+    "SHUTTER_PORT": (_com_port, "a COM port in quotes, e.g. 'COM5'",
+                     "COM port of the Uniblitz shutter driver (it can't be found by itself)", None),
     "MM_PATH": (_text, "a path in single quotes",
                 "Folder with the Micro-Manager drivers; leave out to use the app's own",
                 r"C:\Program Files\Micro-Manager-2.0"),

@@ -28,26 +28,30 @@ class ConnectPanel(QGroupBox):
         else:
             self.connect()
 
-    def connect(self, on_finished=lambda: None):
-        """on_finished() is called once connected or failed."""
-        self._set_status(f"Connecting… (loading {MM_CONFIG})")
+    def connect(self, on_finished=lambda: None, port=None):
+        """on_finished() is called once connected or failed. port: see
+        ScopeSession.open."""
+        self._set_status("Looking for the microscope on the COM ports…" if port is None
+                         else f"Connecting… (loading {MM_CONFIG})")
 
         def done():
             failed = self.session.failed
-            loaded = len(self.session.scope.instruments)
+            scope = self.session.scope
+            loaded = len(scope.instruments)
+            where = f" on {scope.port}" if scope.port else ""
             if failed:
-                self._set_status(f"Connected: {loaded} instruments loaded. "
+                self._set_status(f"Connected{where}: {loaded} instruments loaded. "
                                  f"Failed to load: {', '.join(failed)} "
                                  "(see the Read panel).", warn=True)
             else:
-                self._set_status(f"Connected: all {loaded} instruments loaded.")
+                self._set_status(f"Connected{where}: all {loaded} instruments loaded.")
             on_finished()
 
         def failed(err):
             self._set_status(f"Could not connect to the microscope: {err}", warn=True)
             on_finished()
 
-        self.session.open(done, failed)
+        self.session.open(done, failed, port)
 
     def disconnect(self):
         try:

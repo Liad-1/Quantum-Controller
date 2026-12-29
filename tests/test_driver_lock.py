@@ -77,7 +77,7 @@ def test_the_two_cores_take_turns(overlaps):
             errors.append(err)
 
     def scope():
-        opened = microscope.open_microscope()
+        opened = microscope.open_microscope(port="COM4")
         assert list(opened.failed) == ["Lamp"]
         opened.close()
 

@@ -1,6 +1,8 @@
 """The start-up port scan (auto_loader.py) and its loading screen, on made-up
 ports and devices."""
 
+from dataclasses import replace
+
 import pytest
 
 import app.gui.auto_loader as loader_mod
@@ -23,9 +25,10 @@ class Rig:
 
     def __init__(self, qtbot, works=()):
         make_application()
+        self.port = None  # given to the microscope's starter
         self.check = DeviceCheck([c for device in SUPPORTED.values() for c in device.checks])
         self.started, self.works, self.opened = [], works, []
-        self.loader = AutoLoader(self.check, {name: lambda name=name: self.connect(name)
+        self.loader = AutoLoader(self.check, {name: lambda *port, name=name: self.connect(name, *port)
                                               for name in SUPPORTED})
         self.screen = LoadingScreen()
         qtbot.addWidget(self.screen)
@@ -33,8 +36,9 @@ class Rig:
         self.screen.done.connect(lambda: self.opened.append(True))
         self.screen.show()
 
-    def connect(self, name):
+    def connect(self, name, port=None):
         self.started.append(name)
+        self.port = port or self.port
         for check in SUPPORTED[name].checks:
             self.check.report(check, check in self.works, f"{check} details")
 
@@ -46,6 +50,9 @@ class Rig:
 @pytest.fixture
 def ports(monkeypatch):
     found = []
+    # The microscope answers on COM4
+    monkeypatch.setitem(SUPPORTED, "NikonTE2000", replace(
+        SUPPORTED["NikonTE2000"], ask=lambda port: port == "COM4"))
     monkeypatch.setattr(loader_mod, "list_ports", lambda: list(found))
     monkeypatch.setattr(loader_mod, "STEP_MS", 0)
     monkeypatch.setattr(screen_mod, "SHOW_RESULT_MS", 0)
@@ -62,7 +69,8 @@ def test_known_devices_are_loaded_and_others_skipped(qtbot, ports):
     assert sorted(rig.started) == sorted(SUPPORTED), "each once"
     rows = rig.rows()
     assert rows[0] == ["COM4", "Communications Port", "Loaded. NikonTE2000 details"]
-    assert rows[1][2] == "NikonTE2000: already handled at COM4"
+    assert "Not asked: set as the shutter's port" in rows[1][2]
+    assert rig.port == "COM4"
     assert rows[2] == ["USB port 1 (hub 1)", "Mouse", "Skipped: not a supported device"]
     assert rows[3][2] == "Loaded. mioDAQ details"
     assert rows[4:] == [["Not on a port", name, f"Not found. {name} details"]
@@ -106,13 +114,48 @@ def test_a_known_device_that_fails_is_shown_and_the_scan_goes_on(qtbot, ports):
     assert rig.screen.headline.text() == f"Not loaded: {', '.join(SUPPORTED)}"
 
 
-def test_the_microscope_is_not_tried_without_its_com_ports(qtbot, ports):
+def test_the_microscope_is_found_on_any_port(qtbot, ports, monkeypatch):
+    asked = []
+
+    def ask(port):
+        asked.append(port)
+        if port == "COM3":
+            raise RuntimeError("in use")
+        return port == "COM9"
+    monkeypatch.setitem(SUPPORTED, "NikonTE2000", replace(SUPPORTED["NikonTE2000"], ask=ask))
+    tango = Port("COM14", "USB Serial Device", r"USB\VID_1C94&PID_0376\1")
+    ports += [Port(name, "Port", "ACPI") for name in ("COM1", "COM3", "COM5", "COM9", "COM10")]
+    ports += [tango]
+    rig = Rig(qtbot, works=("NikonTE2000",))
+    with qtbot.waitSignal(rig.loader.finished):
+        rig.loader.start()
+    assert asked == ["COM1", "COM3", "COM9"] and rig.port == "COM9"
+    texts = [row[2] for row in rig.rows()]
+    assert texts[0] == "Skipped: no supported device answered"
+    assert "could not open it" in texts[1] and "in use" in texts[1]
+    assert texts[3].startswith("Loaded.")
+    assert texts[4] == "Not asked: every RS-232 instrument is already found"
+    assert texts[5] == "Skipped: not a supported device"
+
+
+def test_the_shutter_is_loaded_when_no_port_answers(qtbot, ports):
+    ports += [Port("COM1", "Port", "ACPI"), COM5]
+    rig = Rig(qtbot)
+    given = []
+    rig.loader.starters["NikonTE2000"] = lambda port: (given.append(port),
+                                                       rig.connect("NikonTE2000"))
+    with qtbot.waitSignal(rig.loader.finished):
+        rig.loader.start()
+    assert given == [""]
+
+
+def test_the_microscope_is_not_tried_without_rs232_ports(qtbot, ports):
     ports += [MOUSE]
     rig = Rig(qtbot)
     with qtbot.waitSignal(rig.loader.finished):
         rig.loader.start()
     assert "NikonTE2000" not in rig.started
-    assert rig.check.results["NikonTE2000"] == (False, "COM4 is not on this PC")
+    assert not rig.check.results["NikonTE2000"][0]
 
 
 def test_every_device_is_tried_when_the_ports_cannot_be_listed(qtbot, ports, monkeypatch):

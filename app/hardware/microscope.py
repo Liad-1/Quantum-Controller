@@ -1,13 +1,13 @@
 """
-Nikon TE2000 microscope (COM4), and the Uniblitz shutter's VCM-D1 driver
-(COM5), through Micro-Manager, shared by the GUI's
+Nikon TE2000 microscope, and the Uniblitz shutter's VCM-D1 driver, through
+Micro-Manager, shared by the GUI's
 Microscope page and the scripts in tests/MicroScope-Testing.
 
     scope = open_microscope()                  # loads LabMicroScope.cfg
     scope.failed                               # {label: error} for devices that did not load
     scope["Nosepiece"].write(label="Position-2")
     scope["Focus"].read()                      # {property: value, ...}
-    scope.close()                              # unloads all devices, frees COM4
+    scope.close()                              # unloads all devices, frees the COM ports
 
 Every instrument has read(), which returns all its properties as a dict.
 Writable instruments also have write(), which checks every argument first and
@@ -20,15 +20,23 @@ scope.failed instead of failing the whole connection, as Micro-Manager's own
 loadSystemConfiguration() does. It also does not wait for every device to be
 idle, so a device that stays busy (e.g. Perfect Focus searching) does not
 block the connection.
+
+The microscope's COM port is found by asking each RS-232 port for the version of a
+Nikon controller (find_microscope). The shutter's is SHUTTER_PORT: its driver never
+answers, and takes every byte as a command (the E of the question would switch its
+AUX output), so that port is never asked.
 """
 
 import math
 import os
+import re
 import threading
 
+import pymmcore
 from pymmcore_plus import CMMCorePlus, DeviceType, find_micromanager
 
-from app.config import FOCUS_Z_RANGE, MM_CONFIG, MM_PATH
+from app.config import FOCUS_Z_RANGE, MM_CONFIG, MM_PATH, SHUTTER_PORT
+from app.hardware.ports import list_ports
 from app.settings import WHERE
 
 DEFAULT_CONFIG = MM_CONFIG
@@ -40,6 +48,12 @@ LAMP_VOLTAGE_RANGE = (0.0, 12.0)
 # The Uniblitz VCM-D1 shutter driver's rear octal switch (0-7), or None to
 # send global commands, which every VCM-D1 on the port obeys.
 VCM_D1_ADDRESS = None
+
+# The question for the microscope's version, and how a Nikon controller answers: "a"
+# or, as the lab's does, "n" (not accepted) and the same command. It took 60 ms.
+VERSION_QUESTION, VERSION_ANSWER = "rVEN", re.compile(r"[ano]VEN")
+VERSION_TIMEOUT_MS = 500
+NO_MICROSCOPE = "No COM port answered as a Nikon TE2000. Is it switched on?"
 
 # Hold this while creating a Micro-Manager core and while loading or unloading
 # devices, in any core. The app has two (this one and the pE-4000's, coolled.py),
@@ -75,6 +89,57 @@ def unload_all(core) -> None:
         core.unloadAllDevices()
 
 
+def serial_core(port: str, baud: str, answer_timeout_ms: int, mm_path: str | None = None):
+    """A plain pymmcore core with only SerialManager's `port` open (8N1)."""
+    path = find_mm(mm_path or MM_PATH)
+    with DRIVER_LOCK:  # another core may be loading at the same time
+        os.environ["PATH"] = path + os.pathsep + os.environ.get("PATH", "")
+        core = pymmcore.CMMCore()
+        core.setDeviceAdapterSearchPaths([path])
+        core.loadDevice(port, "SerialManager", port)
+    try:
+        for prop, value in {"BaudRate": baud, "DataBits": "8", "Parity": "None",
+                            "StopBits": "1", "Handshaking": "Off",
+                            "AnswerTimeout": str(answer_timeout_ms)}.items():
+            core.setProperty(port, prop, value)
+        core.initializeDevice(port)
+    except Exception:
+        unload_all(core)
+        raise
+    return core
+
+
+def can_ask(port) -> bool:
+    """Whether ask_microscope() may be used on `port` (a ports.Port)."""
+    return port.anonymous and port.name != SHUTTER_PORT
+
+
+def ask_microscope(port: str) -> bool:
+    """Whether a Nikon controller answers on the COM port `port`. Changes nothing
+    on it. Raises if the port can't be opened, e.g. as another program uses it."""
+    core = serial_core(port, "9600", VERSION_TIMEOUT_MS)
+    try:
+        core.setSerialPortCommand(port, VERSION_QUESTION, "\r")
+        answer = core.getSerialPortAnswer(port, "\r")
+    except RuntimeError:  # nothing within the timeout
+        return False
+    finally:
+        unload_all(core)
+    return VERSION_ANSWER.match(answer.strip()) is not None
+
+
+def find_microscope() -> str:
+    """The COM port on which the microscope answers, "" if there is none."""
+    for port in list_ports():
+        if can_ask(port):
+            try:
+                if ask_microscope(port.name):
+                    return port.name
+            except Exception:  # in use, or not working: not this one
+                continue
+    return ""
+
+
 def _check_config(config: str) -> str:
     if not os.path.isfile(config):
         raise FileNotFoundError(f"Micro-Manager config not found: {config}")
@@ -90,7 +155,8 @@ def start_mm(config: str, mm_path: str) -> CMMCorePlus:
     return core
 
 
-def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
+def load_config(core: CMMCorePlus, config: str,
+                ports: dict[str, str] | None = None) -> dict[str, str]:
     """Load a Micro-Manager .cfg file device by device.
 
     A device that fails to load or initialize is unloaded, the lines that
@@ -99,6 +165,8 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
     Handles the commands Micro-Manager's Configurator writes for this kind of
     setup (Device, Property, Parent, Label, FocusDirection, Delay, ConfigGroup);
     other lines (pixel size, equipment, ...) are ignored.
+
+    ports: {label: COM port} to use instead of the file's; "" = there is none.
     """
     failed: dict[str, str] = {}
     devices: list[str] = []      # in config order
@@ -147,7 +215,11 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
             if cmd == "Device" and len(args) >= 3:
                 label = args[0]
                 devices.append(label)
-                attempt(label, load, label, args[1], args[2])
+                port = (ports or {}).get(label, args[2])
+                if port:
+                    attempt(label, load, label, args[1], port)
+                else:
+                    fail(label, NO_MICROSCOPE)
             elif cmd == "Property" and len(args) >= 2:
                 label, prop, value = args[0], args[1], ",".join(args[2:])
                 if label == "Core":
@@ -157,6 +229,8 @@ def load_config(core: CMMCorePlus, config: str) -> dict[str, str]:
                             initialized = True
                     else:  # e.g. Core,Shutter,<label>: may name a failed device
                         _try(core.setProperty, "Core", prop, value)
+                elif prop == "Port" and value in failed:
+                    fail(label, f"its port failed to load: {failed[value]}")
                 else:
                     attempt(label, core.setProperty, label, prop, value)
             elif cmd == "Parent" and len(args) >= 2:
@@ -254,10 +328,10 @@ class Instrument:
 # --- read-only
 
 class SerialPort(Instrument):
-    """COM4. Its settings can only be changed before the hub is initialized
+    """The microscope's COM port. Its settings can only be changed before the hub is initialized
     (in the .cfg file), so it is read-only here."""
 
-    label = "COM4"
+    label = "MicroscopePort"
 
 
 class TE2000Hub(Instrument):
@@ -334,8 +408,8 @@ class FilterBlock(StateDevice):
 
 
 class UniblitzShutter(Instrument):
-    """Uniblitz shutter on its own VCM-D1 driver, over RS-232 on COM5 (the
-    SerialManager port of that name in the config), not through the TE2000.
+    """Uniblitz shutter on its own VCM-D1 driver, over RS-232 on
+    SHUTTER_PORT, not through the TE2000.
     The driver's front switch must be on REMOTE.
 
     Protocol (VCM-D1 manual): 9600 8N1, one byte per command, no terminator:
@@ -345,7 +419,7 @@ class UniblitzShutter(Instrument):
     last command sent: "Unknown" until the first one.
     See tests/manual/Uniblitz-Shutter/vcm_d1_demo.py for every command."""
 
-    label = "COM5"
+    label = "ShutterPort"
     OPEN, CLOSE = 0, 1
 
     def __init__(self, core, address: int | None = VCM_D1_ADDRESS):
@@ -454,10 +528,12 @@ INSTRUMENTS = [SerialPort, TE2000Hub, Lamp, Nosepiece, OpticalPath, FilterBlock,
 
 class Microscope:
     """The loaded instruments, by label: scope["Lamp"].write(on=True).
-    failed: {label: error} for every instrument that did not load."""
+    failed: {label: error} for every instrument that did not load.
+    port: the microscope's COM port, "" if it was not found."""
 
-    def __init__(self, core, failed=None):
+    def __init__(self, core, failed=None, port=""):
         self.core = core
+        self.port = port
         self.failed = dict(failed or {})
         loaded = set(core.getLoadedDevices())
         self.instruments = {}
@@ -494,16 +570,21 @@ class Microscope:
 
 
 def open_microscope(config=MM_CONFIG, mm_path=MM_PATH,
-                    core: CMMCorePlus | None = None) -> Microscope:
+                    core: CMMCorePlus | None = None, port: str | None = None) -> Microscope:
     """Load the config device by device. Raises only if Micro-Manager or the
     config file is missing; devices that fail are listed in .failed.
 
     core: load into this core (it should have no devices loaded) instead of a
-    new one, e.g. the GUI's, which its widgets are already connected to."""
+    new one, e.g. the GUI's, which its widgets are already connected to.
+    port: the microscope's COM port; None = look for it, "" = it was not found
+    (then only the shutter is loaded)."""
+    if port is None:
+        port = find_microscope()
     if core is None:
         core = new_core(find_mm(mm_path))
     try:
-        return Microscope(core, load_config(core, config))
+        ports = {SerialPort.label: port, UniblitzShutter.label: SHUTTER_PORT}
+        return Microscope(core, load_config(core, config, ports), port)
     except Exception:
         unload_all(core)
         raise

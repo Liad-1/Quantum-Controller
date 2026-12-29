@@ -14,7 +14,8 @@ class FakeCore:
     """Records every call. `errors` maps a call, as (method, first argument), to
     the error it raises."""
 
-    TYPES = {"COM4": DeviceType.Serial, "COM5": DeviceType.Serial, "Hub": DeviceType.Hub,
+    TYPES = {"COM4": DeviceType.Serial, "COM5": DeviceType.Serial,
+             "MicroscopePort": DeviceType.Serial, "ShutterPort": DeviceType.Serial, "Hub": DeviceType.Hub,
              "TE2000": DeviceType.Hub}
 
     def __init__(self, errors=None):
@@ -162,7 +163,23 @@ def test_missing_config_is_refused(tmp_path):
 def test_the_bundled_config_loads_every_device():
     core = FakeCore()
     assert load_config(core, MM_CONFIG) == {}
-    assert core.initialized()[:3] == ["COM4", "COM5", "TE2000"]
+    assert core.initialized()[:3] == ["MicroscopePort", "ShutterPort", "TE2000"]
     assert sorted(core.initialized()) == sorted(core.loaded)
     assert {"Lamp", "Nosepiece", "Focus"} <= set(core.loaded)
-    assert ["TE2000", "Port", "COM4"] in core.args("setProperty")
+    assert ["TE2000", "Port", "MicroscopePort"] in core.args("setProperty")
+
+
+def test_the_ports_found_replace_those_of_the_config():
+    core = FakeCore()
+    assert load_config(core, MM_CONFIG, {"MicroscopePort": "COM9", "ShutterPort": "COM3"}) == {}
+    loaded = core.args("loadDevice")
+    assert ["MicroscopePort", "SerialManager", "COM9"] in loaded
+    assert ["ShutterPort", "SerialManager", "COM3"] in loaded
+
+
+def test_without_the_microscope_only_the_shutter_is_loaded():
+    core = FakeCore()
+    failed = load_config(core, MM_CONFIG, {"MicroscopePort": "", "ShutterPort": "COM5"})
+    assert core.initialized() == core.loaded == ["ShutterPort"]
+    assert "Is it switched on?" in failed["MicroscopePort"]
+    assert {"TE2000", "Lamp", "Focus"} <= set(failed)

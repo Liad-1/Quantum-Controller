@@ -1,6 +1,6 @@
 """
 ShutterPanel: UniblitzShutter.write(open=...), the Uniblitz shutter on its
-VCM-D1 driver (COM5). The driver never answers, so "Now" is the last command
+VCM-D1 driver (SHUTTER_PORT). The driver never answers, so "Now" is the last command
 sent, not a reading; the driver's front switch must be on REMOTE.
 Layout: app/gui/ui/shutter_panel.ui.
 """

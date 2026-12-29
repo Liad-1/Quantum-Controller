@@ -80,11 +80,13 @@ flowchart TD
     list["list the COM ports and USB devices<br/>(list_ports, in the background)"]
     more{"a port left?"}
     show["show the port for 200 ms"]
-    known{"supported device,<br/>not handled yet?<br/>(USB ID or fixed COM port)"}
+    known{"does its USB ID<br/>say what it is?"}
+    ask["RS-232 port: ask the instruments<br/>not found yet, in the background<br/>(not on the shutter's port)"]
+    supported{"supported device,<br/>not handled yet?"}
     skip["skipped"]
     next["next port"]
     connect["connect it: its page's startup()<br/>wait for the result:<br/>loaded or not loaded"]
-    rest{"for each supported device<br/>that no port showed:<br/>known only by its COM port,<br/>and the ports were listed?"}
+    rest{"for each supported device<br/>that no port showed:<br/>found only by asking,<br/>and there is no RS-232 port?"}
     absent["not found"]
     search["search with its own driver,<br/>all at the same time"]
     wait["wait until all have answered,<br/>at most 3 s"]
@@ -97,8 +99,10 @@ flowchart TD
     list -->|listed| more
     list -->|failed| rest
     more -->|yes| show --> known
-    known -->|no| skip --> next
-    known -->|yes| connect --> next
+    known -->|"no: RS-232"| ask --> supported
+    known -->|yes| supported
+    supported -->|no| skip --> next
+    supported -->|yes| connect --> next
     next --> more
     more -->|no| rest
     rest -->|yes| absent --> all
@@ -112,14 +116,24 @@ flowchart TD
   in the background.
 - The 3 s limit is only for the driver searches. A device found on a port is
   waited for without a limit.
-- Nothing is sent to a device that is not recognized.
+- No instrument is tied to a port name. A USB device reports its own vendor and
+  product number. An RS-232 port can't tell what is connected, so the app asks: it
+  sends the version question of a Nikon controller (`rVEN`, 9600 baud) and waits up
+  to 0.5 s for its answer (`ask_microscope` in `app/hardware/microscope.py`). It
+  stops asking once the microscope is found.
+- Only plain RS-232 ports and general USB-to-RS-232 adapters are asked
+  (`Port.anonymous` in `app/hardware/ports.py`), not other USB devices or Bluetooth.
+- The shutter's port is a setting, `SHUTTER_PORT`, and is never asked: its driver
+  can't answer and would act on the question. If no port answers, the shutter is
+  still loaded.
+- **Connect** on the NikonTE2000 page looks for the microscope in the same way.
 
 | Instrument | Recognized by |
 | --- | --- |
 | Waveform Generator (mioDAQ) | USB vendor 3923 |
 | Time Tagger | USB vendor 151F |
 | CoolLED pE-4000 | its USB vendor and product (`coolled.USB_VID_PID`) |
-| NikonTE2000 | COM4 or COM5 being present |
+| NikonTE2000 | its answer on an RS-232 port |
 
 Without `--debug`, the results also set the label of the selected scan
 (`SCAN_REQUIREMENTS` in `app/config.py`): **Online** if each role (optics, photon
@@ -270,7 +284,7 @@ flowchart TD
     stop["stop the port scan:<br/>connect nothing more"]
     img["Imaging: stop a running test<br/>and wait for it"]
     gen["Waveform Generator: stop,<br/>analog outputs to 0 V,<br/>driven digital lines LOW"]
-    scope["Microscope: wait for a running call,<br/>unload the devices (frees COM4, COM5)"]
+    scope["Microscope: wait for a running call,<br/>unload the devices (frees the COM ports)"]
     tagger["Time Tagger: wait for a running<br/>search or connection, free it"]
     light["pE-4000: LEDs and outputs off,<br/>unlock the pod, free the port"]
     loop["event loop returns"]
@@ -302,7 +316,8 @@ something, and a dashed arrow is its result.
 | List the ports | start-up | no: runs once |
 | Search for NI devices | start-up, **Refresh** | no: a second request waits for the same search |
 | Time Tagger: search or connect | start-up, **Refresh**, **Connect** | no: refused while one runs |
-| Microscope: connect, read or write | start-up, **Connect**, its controls except the turrets | no: refused while one runs |
+| Ask an RS-232 port | the port scan | no: one port at a time |
+| Microscope: find, connect, read or write | start-up, **Connect**, its controls except the turrets | no: refused while one runs |
 | pE-4000: connect, command or read | start-up, **Connect**, any control, every 2 s | no: commands queue up in order |
 | Imaging run | **Run** | no: the generator is busy |
 

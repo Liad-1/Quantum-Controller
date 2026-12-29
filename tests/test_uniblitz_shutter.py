@@ -1,4 +1,4 @@
-"""UniblitzShutter: the one-byte VCM-D1 commands it sends on COM5 (no hardware)."""
+"""UniblitzShutter: the one-byte VCM-D1 commands it sends (no hardware)."""
 
 import pytest
 
@@ -29,7 +29,7 @@ def test_open_and_close_bytes(address, open_byte, close_byte):
     shutter = UniblitzShutter(core, address=address)
     shutter.write(open=True)
     shutter.write(open=False)
-    assert core.sent == [("COM5", [open_byte]), ("COM5", [close_byte])]
+    assert core.sent == [("ShutterPort", [open_byte]), ("ShutterPort", [close_byte])]
 
 
 def test_read_reports_the_last_command():

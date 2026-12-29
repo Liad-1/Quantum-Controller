@@ -98,8 +98,8 @@ def test_startup_needs_the_hub(tab, qtbot, monkeypatch, failed, available):
     from app.hardware.microscope import TE2000Hub
     failed = {TE2000Hub.label if k == "HUB" else k: v for k, v in failed.items()}
 
-    def fake_open(on_done, _on_error):
-        tab.session.scope = SimpleNamespace(instruments={})
+    def fake_open(on_done, _on_error, port=None):
+        tab.session.scope = SimpleNamespace(instruments={}, port="COM4")
         tab.session.failed = failed
         on_done()
     monkeypatch.setattr(tab.session, "open", fake_open)
@@ -137,7 +137,7 @@ def test_shutter_buttons_write_to_the_vcm_d1(tab, monkeypatch, button, is_open):
                         lambda label, /, **kwargs: writes.append((label, kwargs)))
     getattr(panel.ui, button).setEnabled(True)  # greyed out while disconnected
     getattr(panel.ui, button).click()
-    assert writes == [("COM5", {"open": is_open})]
+    assert writes == [("ShutterPort", {"open": is_open})]
 
 
 @pytest.mark.parametrize("button, amount", [("jogPlus", 2.5), ("jogMinus", -2.5)])

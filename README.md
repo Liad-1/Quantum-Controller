@@ -47,9 +47,11 @@ whether that was skipped (not a device the app supports) or loaded. Once
 every supported device is loaded, the tabs take its place. If any is missing, the panel stays and
 names it, until you press **Open the app now** (also possible earlier, while loading goes on). The
 supported devices, and how each is recognized, are in `SUPPORTED` in
-`app/gui/auto_loader.py`. Unknown devices are only listed, nothing is sent to them.
-The microscope and its shutter can't be recognized by themselves: whatever is on
-COM4 or COM5 is taken to be them. A device that no port showed is also looked for
+`app/gui/auto_loader.py`. No instrument is tied to a port name:
+USB devices report what they are, and on each RS-232 port (also behind a general USB adapter) the app
+asks whether the microscope is there, until it answers. Nothing is sent to other USB devices. Only the
+shutter's port has to be set (`SHUTTER_PORT` in `app/config.py` or `settings.toml`, COM5), as its driver can't
+answer. A device that no port showed is also looked for
 through its own driver, for up to 3 s before the panel lists it as not loaded; the search then goes on in the background.
 
 A scan is shown as online if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one

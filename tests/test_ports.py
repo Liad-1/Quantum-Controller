@@ -6,6 +6,8 @@ import pytest
 
 import app.hardware.ports as ports_mod
 from app.gui.auto_loader import identify
+from app.config import SHUTTER_PORT
+from app.hardware.microscope import can_ask
 from app.hardware.ports import Port, list_ports
 
 
@@ -14,15 +16,27 @@ from app.hardware.ports import Port, list_ports
     ("USB port 1 (hub 1)", r"USB\VID_151F&PID_0120\1839", "Time Tagger"),
     ("COM7", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),
     ("COM4", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),  # not the microscope
-    ("COM4", r"ACPI\PNP0501\1", "NikonTE2000"),
-    ("COM5", r"FTDIBUS\VID_0403+PID_6001+A1\0000", "NikonTE2000"),
-    ("COM4", r"FTDIBUS\VID_3923+PID_0001+A1\0000", "NikonTE2000"),  # an NI serial adapter
-    ("COM1", r"ACPI\PNP0501\0", None),
+    ("COM4", r"ACPI\PNP0501\1", None),  # RS-232: has to be asked
+    ("COM4", r"FTDIBUS\VID_3923+PID_0001+A1\0000", None),  # an NI serial adapter
     ("USB port 2 (hub 1)", r"USB\VID_0483&PID_5740\1", None),  # same vendor as the pE-4000
     ("USB port 2 (hub 1)", r"USB\VID_05AC&PID_024F\5", None),
 ])
 def test_identify(name, hardware_id, device):
     assert identify(Port(name, "", hardware_id)) == device
+
+
+@pytest.mark.parametrize("name, hardware_id, ask", [
+    ("COM1", r"ACPI\PNP0501\0", True),
+    ("COM9", r"MF\PCI#VEN_13A8&DEV_0358\5&1#Child02", True),      # a card with 8 ports
+    ("COM9", r"FTDIBUS\VID_0403+PID_6001+A1\0000", True),         # a general adapter
+    ("COM9", "", True),
+    (SHUTTER_PORT, r"ACPI\PNP0501\0", False),                     # would act on it
+    ("COM14", r"USB\VID_1C94&PID_0376\1", False),                 # the TANGO stage
+    ("COM12", r"USB\VID_0483&PID_A080&MI_02\6&1", False),         # the pE-4000
+    ("COM20", r"BTHENUM\{00001101}\7&1", False),                  # Bluetooth
+    ("USB port 1 (hub 1)", r"USB\VID_0403&PID_6001\1", False)])
+def test_only_rs232_ports_are_asked(name, hardware_id, ask):
+    assert can_ask(Port(name, "", hardware_id)) == ask
 
 
 def test_list_leaves_out_hubs_parts_and_the_usb_side_of_com_ports(monkeypatch):

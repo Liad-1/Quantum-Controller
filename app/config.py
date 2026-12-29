@@ -39,13 +39,16 @@ GENERATOR_RATE   = 100_000       # samples per second of the waves played in
                                  # Instruments > Waveform Generator
 
 # ---------------------------------------------------------------------------
-# Microscope (Nikon TE2000 on COM4, through Micro-Manager) - Instruments > NikonTE2000
+# Microscope (Nikon TE2000, through Micro-Manager) - Instruments > NikonTE2000
 # ---------------------------------------------------------------------------
 # The drivers come with the app (see drivers/micromanager/README.md), so
 # Micro-Manager itself does not have to be installed.
 MM_PATH          = str(Path(__file__).resolve().parents[1] / 'drivers' / 'micromanager')
                                  # None = auto-detect an installed Micro-Manager
 MM_CONFIG        = str(Path(MM_PATH) / 'LabMicroScope.cfg')
+SHUTTER_PORT     = 'COM5'        # COM port of the Uniblitz shutter driver. It can't
+                                 # answer, so the app can't find it by itself. The
+                                 # microscope's port is found by asking each port.
 FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
                                  # None = only the adapter's own limits (if any)
 
