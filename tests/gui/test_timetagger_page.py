@@ -231,7 +231,7 @@ def test_real_driver_calls(monkeypatch):
     lib = MagicMock()
     tagger = lib.createTimeTagger.return_value
     tagger.getChannelList.return_value = [1, 2, -1, -2]
-    tagger.getDACRange.return_value = (-2.5, 2.5)
+    tagger.getTriggerLevelRange.return_value = (-2.5, 2.5)
     counter = lib.Counter.return_value
     counter.getIndex.return_value = np.array([0, 10e9, 20e9])
     counter.getData.return_value = np.array([[0, 5, 10], [10, 0, 5]])
@@ -241,6 +241,10 @@ def test_real_driver_calls(monkeypatch):
     assert device.channels == [1, 2]
     with pytest.raises(ValueError):
         device.set_trigger_level(1, 3)
+    tagger.setTriggerLevel.assert_not_called()
+    device.set_trigger_level(1, 1.25)
+    tagger.getTriggerLevelRange.assert_called_with(1)
+    tagger.setTriggerLevel.assert_called_once_with(1, 1.25)
     device.set_test_signal(2, True)
     device.start_counts([1, 2], binwidth_ms=10, window_s=0.03)
     lib.Counter.assert_called_once_with(tagger, channels=[1, 2], binwidth=10_000_000_000, n_values=3)

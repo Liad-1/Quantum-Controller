@@ -87,7 +87,7 @@ class TimeTaggerDevice:
         return self._tagger.getTriggerLevel(channel)
 
     def set_trigger_level(self, channel, volts):
-        _check_trigger(volts, *self._tagger.getDACRange())
+        _check_trigger(volts, *self._tagger.getTriggerLevelRange(channel))
         self._tagger.setTriggerLevel(channel, volts)
 
     def test_signal(self, channel):
