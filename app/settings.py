@@ -11,8 +11,8 @@ no config.py to edit, so it keeps its own files in
   log.txt       - errors, as there is no console to show them.
 
 The app itself saves some settings in settings.toml: the theme switch its choice,
-as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE and
-STEP_SIZE. Only those are used when run from source too.
+as THEME (app/theme.py), and the Imaging page the scan, as SCAN_SIZE,
+STEP_SIZE and EXPOSURE_MS. Only those are used when run from source too.
 """
 
 import contextlib
@@ -31,7 +31,9 @@ SETTINGS_FILE = DATA_DIR / "settings.toml"
 LOG_FILE = DATA_DIR / "log.txt"
 MAX_LOG_BYTES = 1_000_000  # then it becomes log.old.txt
 WHERE = str(SETTINGS_FILE) if INSTALLED else "app/config.py"  # for error messages
-SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE")  # set on the Imaging page
+SCAN_SETTINGS = ("SCAN_SIZE", "STEP_SIZE", "EXPOSURE_MS")  # set on the Imaging page
+# Shortest: the mioDAQ's inputs record 10 samples per step, at most 1 MS/s
+EXPOSURE_RANGE_MS = (0.01, 1000)
 THEMES = ("system", "light", "dark")
 
 
@@ -44,12 +46,12 @@ def _number(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _positive(v):
-    return _number(v) and v > 0
-
-
 def _not_negative(v):
     return _number(v) and v >= 0
+
+
+def _exposure(v):
+    return _number(v) and EXPOSURE_RANGE_MS[0] <= v <= EXPOSURE_RANGE_MS[1]
 
 
 def _pair(v):
@@ -92,13 +94,16 @@ SETTINGS = {
                      "'raster' (every line same direction) or 'serpentine' (alternating)", None),
     "SCAN_TYPE": (_one_of("matrix", "vector"), "'matrix' or 'vector'",
                   "'matrix' (2D) or 'vector' (one line)", None),
-    "CLOCK_RATE": (_positive, "a positive number", "Samples per second sent by the waveform generator in Imaging", None),
+    "EXPOSURE_MS": (_exposure, "a number from {:g} to {:g}".format(*EXPOSURE_RANGE_MS),
+                    "Exposure time per pixel (ms): how long each step of the scan is held", None),
     "LIVE_POINT_MS": (_not_negative, "0 or a positive number",
                       "Live view: time each point is shown (ms); 0 = real time", None),
-    "MYDAQ_DEVICE": (_text, "a name in quotes", "Name in NI MAX of the myDAQ or mioDAQ to select by default", None),
+    "MIODAQ_DEVICE": (_text, "a name in quotes", "Name in NI MAX of the mioDAQ to select by default", None),
     "MIODAQ_INPUTS": (_input_pair, "two different whole numbers from 0 to 7",
                       "mioDAQ analog inputs that record ao0 and ao1 (e.g. [6, 7] = ai6, ai7)",
                       None),
+    "STEP_PULSE_LINE": (_text, "a digital line in quotes",
+                        "mioDAQ digital output that pulses at every step of an Imaging scan", None),
     "MM_CONFIG": (_text, "a path in single quotes",
                   "Micro-Manager configuration file of the microscope", None),
     "MM_PATH": (_text, "a path in single quotes",

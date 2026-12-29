@@ -16,7 +16,7 @@ flowchart TD
         drivers["drivers/micromanager<br/>LabMicroScope.cfg +<br/>device adapter DLLs<br/>(TE2000 COM4, shutter COM5,<br/>pE-4000 USB serial)"]
         pymm["pymmcore / pymmcore-plus<br/>Micro-Manager"]
         swabian["Swabian.TimeTagger"]
-        nidaqmx["nidaqmx<br/>NI myDAQ / mioDAQ"]
+        nidaqmx["nidaqmx<br/>NI mioDAQ"]
     end
     gui["app/gui<br/>PySide6 main window, pages, panels"]
     userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt")]
@@ -41,7 +41,7 @@ flowchart TD
     core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
     core -. "MM_PATH / MM_CONFIG" .-> drivers
     hardware --> pymm
-    core -. "THEME, SCAN_SIZE, STEP_SIZE<br/>in settings.toml: set in the app" .-> userdata
+    core -. "THEME, SCAN_SIZE, STEP_SIZE,<br/>EXPOSURE_MS in settings.toml: set in the app" .-> userdata
     pymm --> drivers
     gui -- "mm_widgets" --> pymm
 
@@ -93,7 +93,7 @@ flowchart LR
             cl_page["page.py<br/>CoolLEDPage"]
         end
 
-        subgraph g_mydaq["mydaq/"]
+        subgraph g_miodaq["miodaq/"]
             md_page["page.py<br/>WaveformGeneratorPage"]
             md_sess["session.py<br/>DeviceSession"]
         end
@@ -112,7 +112,7 @@ flowchart LR
     main["main.py"]
 
     subgraph hw["app/hardware"]
-        h_mydaq["mydaq.py"]
+        h_miodaq["miodaq.py"]
         h_ports["ports.py<br/>COM / USB port list"]
         h_cl["coolled.py<br/>pE-4000"]
         h_scope["microscope.py"]
@@ -131,12 +131,12 @@ flowchart LR
     loader --> h_ports
     mainwin -.-> title
     loader -.-> h_cl
-    loader -.-> h_mydaq
+    loader -.-> h_miodaq
     loader -.-> h_scope
     loadscr --> title
 
     %% main window tabs
-    App -.-> h_mydaq
+    App -.-> h_miodaq
     App --> title
     App --> sc_tab
     App --> sigtab
@@ -165,13 +165,13 @@ flowchart LR
     subgraph hw["app/hardware"]
         h_loop["loopback.py"]
         h_axes["scan_axes.py<br/>X / Y channels"]
-        h_mydaq["mydaq.py"]
+        h_miodaq["miodaq.py"]
     end
     nidaqmx[("nidaqmx")]
 
     subgraph gui["app/gui"]
 
-        subgraph g_mydaq["mydaq/"]
+        subgraph g_miodaq["miodaq/"]
             md_dev["device_panel.py"]
             md_out["outputs.py"]
             md_sess["session.py<br/>DeviceSession"]
@@ -193,27 +193,27 @@ flowchart LR
         raster["raster.py<br/>get_scan"]
     end
 
-    %% waveform generator (myDAQ / mioDAQ)
-    md_sess --> h_mydaq
+    %% waveform generator (mioDAQ)
+    md_sess --> h_miodaq
     md_page --> md_dev
     md_out --> signals
     md_out --> channel
-    md_page -.-> h_mydaq
-    md_dev --> h_mydaq
+    md_page -.-> h_miodaq
+    md_dev --> h_miodaq
     md_page --> md_out
     md_out --> raster
 
     %% waveforms -> hardware
-    raster -.-> h_mydaq
+    raster -.-> h_miodaq
 
     %% hardware -> SDKs
-    h_mydaq --> nidaqmx
+    h_miodaq --> nidaqmx
 
     %% scan config / signal tab
     sigtab --> channel
     sigtab --> raster
     sigtab --> signals
-    sigtab -.-> h_mydaq
+    sigtab -.-> h_miodaq
     sigtab --> ao
     sigtab --> beam
     channel --> signals
@@ -225,9 +225,9 @@ flowchart LR
     im_scan --> raster
     im_page --> im_scan
     im_page --> im_dc
-    im_loop --> h_mydaq
+    im_loop --> h_miodaq
     im_dc --> h_axes
-    im_page -.-> h_mydaq
+    im_page -.-> h_miodaq
     im_page --> im_loop
     im_loop --> compare
     im_loop --> h_axes

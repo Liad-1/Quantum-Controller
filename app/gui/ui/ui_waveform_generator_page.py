@@ -15,9 +15,9 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QComboBox, QGridLayout, QGroupBox,
-    QHBoxLayout, QLabel, QPushButton, QSizePolicy,
-    QSpacerItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QGridLayout, QGroupBox, QHBoxLayout,
+    QLabel, QPushButton, QSizePolicy, QSpacerItem,
+    QVBoxLayout, QWidget)
 
 class Ui_WaveformGeneratorPage(object):
     def setupUi(self, WaveformGeneratorPage):
@@ -25,26 +25,6 @@ class Ui_WaveformGeneratorPage(object):
             WaveformGeneratorPage.setObjectName(u"WaveformGeneratorPage")
         self.pageLayout = QVBoxLayout(WaveformGeneratorPage)
         self.pageLayout.setObjectName(u"pageLayout")
-        self.generatorRow = QHBoxLayout()
-        self.generatorRow.setObjectName(u"generatorRow")
-        self.generatorLabel = QLabel(WaveformGeneratorPage)
-        self.generatorLabel.setObjectName(u"generatorLabel")
-
-        self.generatorRow.addWidget(self.generatorLabel)
-
-        self.generator = QComboBox(WaveformGeneratorPage)
-        self.generator.setObjectName(u"generator")
-        self.generator.setMinimumWidth(140)
-
-        self.generatorRow.addWidget(self.generator)
-
-        self.generatorSpacer = QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.generatorRow.addItem(self.generatorSpacer)
-
-
-        self.pageLayout.addLayout(self.generatorRow)
-
         self.deviceRow = QHBoxLayout()
         self.deviceRow.setObjectName(u"deviceRow")
         self.panelsLayout = QVBoxLayout()
@@ -134,10 +114,6 @@ class Ui_WaveformGeneratorPage(object):
     # setupUi
 
     def retranslateUi(self, WaveformGeneratorPage):
-        self.generatorLabel.setText(QCoreApplication.translate("WaveformGeneratorPage", u"Generator", None))
-#if QT_CONFIG(tooltip)
-        self.generator.setToolTip(QCoreApplication.translate("WaveformGeneratorPage", u"Greyed out: no device of that kind found (press Refresh)", None))
-#endif // QT_CONFIG(tooltip)
         self.analogBox.setTitle(QCoreApplication.translate("WaveformGeneratorPage", u"Analog outputs", None))
         self.startButton.setText(QCoreApplication.translate("WaveformGeneratorPage", u"Start output", None))
         self.outputStatus.setProperty(u"status", QCoreApplication.translate("WaveformGeneratorPage", u"muted", None))

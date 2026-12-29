@@ -11,4 +11,4 @@
 - [ ] Changed the PyInstaller version: the same in `tools/QuantumController.spec` and in `PYINSTALLER_VERSION` in `.github/workflows/build-exe.yml`.
 - [ ] Added a setting to `app/config.py` that users may change: also added it to `SETTINGS` in `app/settings.py`, so the installed app's `settings.toml` accepts it.
 - [ ] The app needs a new data file, DLL or package at run time: added it to `tools/QuantumController.spec`.
-- [ ] Lab PC ready for the gate: myDAQ wired for the analog tests (AO0 → AI0+, AO1 → AI1+, AGND → AI0− / AI1−, no DIO wiring), and Quantum Controller closed.
+- [ ] Lab PC ready for the gate: mioDAQ wired for the analog tests (AO0 → AI 6, AO1 → AI 7, AO GND → AI 14 and AI 15, no DIO wiring), and Quantum Controller closed.

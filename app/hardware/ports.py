@@ -85,7 +85,7 @@ def _value(device_key, name):
 def _description(device_id):
     """The name the device gives itself, else the one its driver gives it."""
     return (_reported_name(device_id) or _value(device_id, "FriendlyName")
-            # "@oem87.inf,%mydaq.ddesc1%;NI myDAQ"
+            # "@oem87.inf,%device.ddesc1%;NI mioDAQ"
             or _value(device_id, "DeviceDesc").rpartition(";")[2] or "Unknown device")
 
 

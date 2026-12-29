@@ -11,9 +11,9 @@ from app.gui.loading_screen import LoadingScreen
 from app.gui.startup import make_application
 from app.hardware.ports import Port
 
-EVERYTHING = ("myDAQ", "Time Tagger", "CoolLED pE-4000", "NikonTE2000")  # one kind of DAQ is enough
+EVERYTHING = ("mioDAQ", "Time Tagger", "CoolLED pE-4000", "NikonTE2000")
 MOUSE = Port("USB port 1 (hub 1)", "Mouse", r"USB\VID_30FA&PID_1040\1")
-MYDAQ = Port("USB port 2 (hub 1)", "NI myDAQ", r"USB\VID_3923&PID_755B\1")
+MIODAQ = Port("USB port 2 (hub 1)", "NI mioDAQ", r"USB\VID_3923&PID_7B42\1")
 COM4 = Port("COM4", "Communications Port", r"ACPI\PNP0501\1")
 COM5 = Port("COM5", "Communications Port", r"ACPI\PNP0501\2")
 
@@ -53,24 +53,24 @@ def ports(monkeypatch):
 
 
 def test_known_devices_are_loaded_and_others_skipped(qtbot, ports):
-    ports += [COM4, COM5, MOUSE, MYDAQ]
-    rig = Rig(qtbot, works=("myDAQ", "NikonTE2000"))
+    ports += [COM4, COM5, MOUSE, MIODAQ]
+    rig = Rig(qtbot, works=("mioDAQ", "NikonTE2000"))
     with qtbot.waitSignal(rig.loader.finished) as finished:
         rig.loader.start()
-    assert set(finished.args[0]) == {"myDAQ", "NikonTE2000"}
+    assert set(finished.args[0]) == {"mioDAQ", "NikonTE2000"}
     assert rig.started[:2] == ["NikonTE2000", "Waveform Generator"], "in the order of the ports"
     assert sorted(rig.started) == sorted(SUPPORTED), "each once"
     rows = rig.rows()
     assert rows[0] == ["COM4", "Communications Port", "Loaded. NikonTE2000 details"]
     assert rows[1][2] == "NikonTE2000: already handled at COM4"
     assert rows[2] == ["USB port 1 (hub 1)", "Mouse", "Skipped: not a supported device"]
-    assert rows[3][2] == "Loaded. myDAQ details"
+    assert rows[3][2] == "Loaded. mioDAQ details"
     assert rows[4:] == [["Not on a port", name, f"Not found. {name} details"]
                         for name in ("Time Tagger", "CoolLED pE-4000")]
 
 
 def test_the_app_opens_by_itself_when_everything_is_loaded(qtbot, ports):
-    ports += [COM4, MYDAQ]
+    ports += [COM4, MIODAQ]
     rig = Rig(qtbot, works=EVERYTHING)
     with qtbot.waitSignal(rig.loader.finished) as finished:
         rig.loader.start()
@@ -81,7 +81,7 @@ def test_the_app_opens_by_itself_when_everything_is_loaded(qtbot, ports):
 @pytest.mark.parametrize("missing", ["Waveform Generator", "Time Tagger", "CoolLED pE-4000",
                                      "NikonTE2000"])
 def test_the_app_does_not_open_by_itself_when_one_is_missing(qtbot, ports, missing):
-    ports += [COM4, MYDAQ]
+    ports += [COM4, MIODAQ]
     rig = Rig(qtbot, works=set(EVERYTHING) - set(SUPPORTED[missing].checks))
     with qtbot.waitSignal(rig.loader.finished):
         rig.loader.start()
@@ -93,7 +93,7 @@ def test_the_app_does_not_open_by_itself_when_one_is_missing(qtbot, ports, missi
 
 
 def test_a_known_device_that_fails_is_shown_and_the_scan_goes_on(qtbot, ports):
-    ports += [MYDAQ, MOUSE]
+    ports += [MIODAQ, MOUSE]
     rig = Rig(qtbot)
 
     def broken():
@@ -128,7 +128,7 @@ def test_every_device_is_tried_when_the_ports_cannot_be_listed(qtbot, ports, mon
 
 
 def test_the_app_can_be_opened_while_a_device_is_still_loading(qtbot, ports):
-    ports += [MYDAQ, MOUSE]
+    ports += [MIODAQ, MOUSE]
     rig = Rig(qtbot)
     slow = []
     rig.loader.starters["Waveform Generator"] = lambda: slow.append(True)
@@ -156,12 +156,12 @@ def test_the_app_waits_for_a_driver_that_answers_late(qtbot, ports, monkeypatch)
     assert rig.opened == [], "not everything is loaded yet"
     assert rig.screen.headline.text() == "Not loaded: Waveform Generator"
     rig.connect("Waveform Generator")  # it answers after all
-    assert rig.rows()[1][2] == "Loaded. myDAQ details"
+    assert rig.rows()[1][2] == "Loaded. mioDAQ details"
     qtbot.waitUntil(lambda: rig.opened == [True])
 
 
 def test_nothing_more_is_connected_once_the_app_closes(qtbot, ports):
-    ports += [MYDAQ, COM4]
+    ports += [MIODAQ, COM4]
     rig = Rig(qtbot)
     rig.loader.starters["Waveform Generator"] = lambda: None
     rig.loader.start()

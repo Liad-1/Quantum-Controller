@@ -1,6 +1,6 @@
 """
-The Waveform Generator page: choosing a myDAQ or mioDAQ, connecting, and
-driving the device's channels (on simulated devices and a faked NI driver).
+The Waveform Generator page: connecting the mioDAQ, and driving its channels
+(on the simulated device and a faked NI driver).
 """
 
 from types import SimpleNamespace
@@ -9,18 +9,16 @@ import pytest
 from nidaqmx.constants import ProductCategory
 from PySide6.QtCore import Qt
 
-from app.gui.mydaq import DeviceSession, WaveformGeneratorPage
+from app.config import STEP_PULSE_LINE
+from app.gui.miodaq import DeviceSession, WaveformGeneratorPage
 from app.gui.startup import make_application
-from app.hardware.mydaq import MIODAQ, MYDAQ, SIMULATED
+from app.hardware.miodaq import SIMULATED
 from app.waveforms.signals import SINE
 
 
-def ni_device(name, kind, simulated=False):
-    """A stand-in for an nidaqmx Device of `kind`."""
-    return SimpleNamespace(
-        name=name, is_simulated=simulated,
-        product_type="myDAQ" if kind == MYDAQ else "USB-6451",
-        product_category=ProductCategory.MIODAQ if kind == MIODAQ else ProductCategory.USBDAQ)
+def ni_device(name, category=ProductCategory.MIODAQ, simulated=False):
+    """A stand-in for an nidaqmx Device."""
+    return SimpleNamespace(name=name, is_simulated=simulated, product_category=category)
 
 
 @pytest.fixture
@@ -33,16 +31,9 @@ def page(qtbot):
     p.shutdown()
 
 
-def connect(page, kind=MYDAQ):
-    page.ui.generator.setCurrentText(kind)
-    page.device_panel.set_kind(kind)
+def connect(page):
     page.device_panel.ui.device.setCurrentText(SIMULATED)
     assert page.device_panel.connect_device()
-
-
-def enabled_kinds(page):
-    combo = page.ui.generator
-    return [combo.itemText(i) for i in range(combo.count()) if combo.model().item(i).isEnabled()]
 
 
 def test_connect_and_disconnect(page, qtbot):
@@ -51,25 +42,18 @@ def test_connect_and_disconnect(page, qtbot):
     qtbot.mouseClick(ui.connectButton, Qt.MouseButton.LeftButton)
     assert page.session.connected
     assert ui.connectButton.text() == "Disconnect"
-    assert not ui.device.isEnabled() and not page.ui.generator.isEnabled()
+    assert not ui.device.isEnabled()
 
     qtbot.mouseClick(ui.connectButton, Qt.MouseButton.LeftButton)
     assert not page.session.connected
     assert ui.status.text() == "Not connected"
-    assert page.ui.generator.isEnabled()
 
 
-def test_simulated_device_offers_both_kinds(page):
-    assert enabled_kinds(page) == [MYDAQ, MIODAQ]
-
-
-@pytest.mark.parametrize("kind, lines", [(MYDAQ, 8), (MIODAQ, 16)])
-def test_channels_of_the_device_are_listed(page, kind, lines):
+def test_channels_of_the_device_are_listed(page):
     assert not page.ui.analogBox.isEnabled() and not page.ui.digitalBox.isEnabled()
-    connect(page, kind)
-    assert page.session.device.kind == kind
+    connect(page)
     assert [p.title() for p in page.outputs.panels] == ["ao0", "ao1"]
-    assert list(page.outputs.levels) == [f"port0/line{i}" for i in range(lines)]
+    assert list(page.outputs.levels) == [f"port0/line{i}" for i in range(16)]
     assert page.ui.analogBox.isEnabled() and page.ui.digitalBox.isEnabled()
     page.device_panel.disconnect_device()
     assert page.outputs.panels == [] and page.outputs.levels == {}
@@ -87,6 +71,19 @@ def test_digital_line_is_set_at_once(page):
     assert page.session.device.do_states == {"port0/line3": False}
 
 
+def test_the_pulse_line_is_locked_while_imaging_uses_it(page):
+    connect(page)
+    device, boxes = page.session.device, page.outputs.levels
+    device.set_do(STEP_PULSE_LINE, True)
+    page.session.set_busy(True)
+    assert not boxes[STEP_PULSE_LINE].isEnabled()
+    assert all(box.isEnabled() for line, box in boxes.items() if line != STEP_PULSE_LINE)
+    device.set_do(STEP_PULSE_LINE, False)  # as a run leaves it
+    page.session.set_busy(False)
+    assert boxes[STEP_PULSE_LINE].isEnabled()
+    assert boxes[STEP_PULSE_LINE].currentText() == "LOW"
+
+
 def test_output_plays_and_locks_everything_but_stop(page, errors):
     connect(page)
     ao0, ao1 = page.outputs.panels
@@ -101,7 +98,6 @@ def test_output_plays_and_locks_everything_but_stop(page, errors):
     assert not waveform[:, 1].any(), "ao1 stays at Zero"
     assert page.ui.startButton.text() == "Stop output" and page.ui.startButton.isEnabled()
     assert not ao0.isEnabled() and not ao1.isEnabled()
-    assert not page.ui.generator.isEnabled()
     assert not page.device_panel.ui.connectButton.isEnabled()
     assert "Playing" in page.ui.outputStatus.text()
 
@@ -135,13 +131,13 @@ def test_shutdown_stops_the_output(page):
 def real_page(qtbot, monkeypatch):
     """(page, found): the page without simulated devices, on a PC whose NI
     devices are the list `found`."""
-    import app.gui.mydaq.session as session_mod
-    import app.hardware.mydaq as mydaq
+    import app.gui.miodaq.session as session_mod
+    import app.hardware.miodaq as miodaq
     make_application()
     found = []
-    monkeypatch.setattr(mydaq.System, "local", lambda: SimpleNamespace(devices=found))
+    monkeypatch.setattr(miodaq.System, "local", lambda: SimpleNamespace(devices=found))
 
-    def fail(name, kind):
+    def fail(name):
         raise RuntimeError("in use")
     monkeypatch.setattr(session_mod, "open_device", fail)
     p = WaveformGeneratorPage(DeviceSession())
@@ -156,53 +152,39 @@ def finish(qtbot, start):
     qtbot.waitUntil(lambda: bool(done), timeout=3_000)
 
 
-def test_kinds_without_a_device_are_greyed_out(real_page, qtbot):
+def test_only_miodaqs_are_listed(real_page, qtbot):
     page, found = real_page
-    assert enabled_kinds(page) == []
-    found.append(ni_device("Dev1", MIODAQ))
-    found.append(SimpleNamespace(name="Dev2", is_simulated=False, product_type="USB-6001",
-                                 product_category=ProductCategory.USBDAQ))  # neither
+    found += [ni_device("Dev2", ProductCategory.USBDAQ), ni_device("Dev1")]
     finish(qtbot, page.device_panel.refresh)
-    assert enabled_kinds(page) == [MIODAQ]
-    assert page.ui.generator.currentText() == MIODAQ, "the available kind is chosen"
     assert page.device_panel.device_names() == ["Dev1"]
-
-
-def test_auto_connect_finds_the_kind_that_is_there(real_page, qtbot):
-    page, found = real_page
-    assert page.ui.generator.currentText() == MYDAQ
-    found.append(ni_device("Dev1", MIODAQ))
-    finish(qtbot, page.device_panel.auto_connect)
-    assert page.ui.generator.currentText() == MIODAQ
-    assert "Could not open Dev1" in page.device_panel.ui.status.text()
 
 
 def test_no_simulated_device_in_normal_mode(real_page, qtbot):
     page, found = real_page
     panel = page.device_panel
-    found.append(ni_device("NI MAX simulated", MYDAQ, simulated=True))
+    found.append(ni_device("NI MAX simulated", simulated=True))
     finish(qtbot, panel.auto_connect)
     assert panel.device_names() == []
     assert not page.session.connected
-    assert "No myDAQ found" in panel.ui.status.text()
+    assert "No mioDAQ found" in panel.ui.status.text()
     assert not panel.ui.connectButton.isEnabled()
 
 
 def test_failed_device_does_not_fall_back_in_normal_mode(real_page, qtbot):
     page, found = real_page
     panel = page.device_panel
-    found.append(ni_device("myDAQ1", MYDAQ))
+    found.append(ni_device("mioDAQ1"))
     finish(qtbot, panel.auto_connect)
-    assert panel.device_names() == ["myDAQ1"]
+    assert panel.device_names() == ["mioDAQ1"]
     assert not page.session.connected
-    assert "Could not open myDAQ1" in panel.ui.status.text()
+    assert "Could not open mioDAQ1" in panel.ui.status.text()
     assert panel.ui.connectButton.isEnabled(), "can be retried"
 
 
 def test_the_page_does_not_wait_for_the_driver(qtbot, monkeypatch):
     """Building the page does not ask the NI driver for its devices: that can
     take minutes (e.g. while the NI Device Loader service is stopped)."""
-    import app.gui.mydaq.device_panel as device_panel
+    import app.gui.miodaq.device_panel as device_panel
 
     def never(simulated):
         raise AssertionError("searched while building the page")
@@ -219,7 +201,7 @@ def test_a_slow_search_keeps_the_window_responsive(real_page, qtbot, monkeypatch
     request while it runs waits for it instead of searching again."""
     import threading
 
-    import app.gui.mydaq.device_panel as device_panel
+    import app.gui.miodaq.device_panel as device_panel
     page, _found = real_page
     panel = page.device_panel
     release, calls = threading.Event(), []
@@ -227,7 +209,7 @@ def test_a_slow_search_keeps_the_window_responsive(real_page, qtbot, monkeypatch
     def slow(simulated):
         calls.append(simulated)
         release.wait(5)
-        return [("myDAQ1", MYDAQ)]
+        return ["mioDAQ1"]
     monkeypatch.setattr(device_panel, "find_devices", slow)
     done = []
     panel.refresh(lambda: done.append("refresh"))
@@ -237,8 +219,8 @@ def test_a_slow_search_keeps_the_window_responsive(real_page, qtbot, monkeypatch
     release.set()
     qtbot.waitUntil(lambda: len(done) == 2, timeout=3_000)
     assert done == ["refresh", "auto_connect"] and len(calls) == 1
-    assert panel.device_names() == ["myDAQ1"]
-    assert "Could not open myDAQ1" in panel.ui.status.text()
+    assert panel.device_names() == ["mioDAQ1"]
+    assert "Could not open mioDAQ1" in panel.ui.status.text()
     assert panel.ui.refreshButton.isEnabled()
 
 
@@ -259,7 +241,7 @@ def debug_page(qtbot):
 def test_debug_mode_offers_raster_and_serpentine(debug_page):
     from app.waveforms.signals import RASTER_X, SERPENTINE_X
     page, tab = debug_page
-    connect(page, MIODAQ)
+    connect(page)
     assert page.outputs.panels == [], "the signal configuration takes their place"
     assert len(page.outputs.levels) == 16, "the digital lines are still listed"
     tab.ui.manual.setChecked(True)
@@ -268,13 +250,13 @@ def test_debug_mode_offers_raster_and_serpentine(debug_page):
 
 
 def test_debug_mode_plays_the_configured_signal(debug_page, errors):
-    from app.config import CLOCK_RATE
+    from app.waveforms.raster import scan_rate
     page, tab = debug_page
     connect(page)
     page.outputs.start()
     assert not errors
     waveform, rate = page.session.device._playing
-    assert rate == CLOCK_RATE
+    assert rate == scan_rate()
     assert (waveform == tab.build_waveform()[0]).all(), "the scan Imaging sends"
     assert not tab.ui.scanBox.isEnabled() and tab.ui.testBox.isEnabled()
     page.outputs.stop()
@@ -283,8 +265,7 @@ def test_debug_mode_plays_the_configured_signal(debug_page, errors):
 
 @pytest.mark.parametrize("name, column", [("Raster scan X", 0), ("Serpentine scan Y", 1)])
 def test_a_channel_can_send_a_scan(page, errors, name, column):
-    from app.config import CLOCK_RATE
-    from app.waveforms.raster import get_scan
+    from app.waveforms.raster import get_scan, scan_rate
     from app.waveforms.signals import SCAN_SIGNALS
     connect(page)
     ao0, ao1 = page.outputs.panels
@@ -299,7 +280,7 @@ def test_a_channel_can_send_a_scan(page, errors, name, column):
     assert not errors
     waveform, rate = page.session.device._playing
     scan = get_scan(SCAN_SIGNALS[name][1])[0]
-    assert rate == CLOCK_RATE and len(waveform) == len(scan)
+    assert rate == scan_rate() and len(waveform) == len(scan)
     assert (waveform[:, 0] == scan[:, column]).all()
     assert abs(waveform[:, 1]).max() > 0, "the sine plays beside it, at the scan's rate"
 
@@ -325,7 +306,6 @@ def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot, driver_proble
     p = WaveformGeneratorPage(DeviceSession())
     qtbot.addWidget(p)
     p.show()
-    assert not p.ui.generator.isEnabled()
     assert not p.device_panel.isEnabled()
     assert not p.ui.analogBox.isEnabled()
     assert not p.ui.digitalBox.isEnabled()
@@ -336,7 +316,7 @@ def test_without_driver_the_page_is_greyed_out_and_says_why(qtbot, driver_proble
     reports = []
     p.checked.connect(lambda *args: reports.append(args))
     p.startup()
-    assert reports == [(MYDAQ, False, PROBLEM), (MIODAQ, False, PROBLEM)]
+    assert reports == [(False, PROBLEM)]
 
 
 def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot, driver_problem):
@@ -345,7 +325,7 @@ def test_without_driver_debug_mode_keeps_the_simulated_device(qtbot, driver_prob
     p = WaveformGeneratorPage(DeviceSession(), simulated=True)
     qtbot.addWidget(p)
     p.show()
-    assert p.device_panel.isEnabled() and p.ui.generator.isEnabled()
+    assert p.device_panel.isEnabled()
     assert "Only the simulated device" in p.problem_label.text()
     connect(p)
     assert p.ui.analogBox.isEnabled()

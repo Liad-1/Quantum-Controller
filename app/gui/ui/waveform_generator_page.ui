@@ -4,26 +4,6 @@
  <widget class="QWidget" name="WaveformGeneratorPage">
   <layout class="QVBoxLayout" name="pageLayout">
    <item>
-    <layout class="QHBoxLayout" name="generatorRow">
-     <item>
-      <widget class="QLabel" name="generatorLabel">
-       <property name="text"><string>Generator</string></property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QComboBox" name="generator">
-       <property name="minimumWidth"><number>140</number></property>
-       <property name="toolTip"><string>Greyed out: no device of that kind found (press Refresh)</string></property>
-      </widget>
-     </item>
-     <item>
-      <spacer name="generatorSpacer">
-       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
-      </spacer>
-     </item>
-    </layout>
-   </item>
-   <item>
     <layout class="QHBoxLayout" name="deviceRow">
      <item>
       <layout class="QVBoxLayout" name="panelsLayout"/>

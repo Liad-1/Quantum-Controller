@@ -1,5 +1,5 @@
 """
-The Imaging page on the simulated myDAQ: manual DC, loopback run.
+The Imaging page on the simulated mioDAQ: manual DC, loopback run.
 """
 
 import time
@@ -11,9 +11,9 @@ from PySide6.QtCore import Qt
 from app import config
 from app.gui.app import App
 from app.gui.imaging import ImagingPage
-from app.gui.mydaq import DeviceSession
+from app.gui.miodaq import DeviceSession
 from app.gui.startup import check_settings, make_application
-from app.hardware.mydaq import SIMULATED
+from app.hardware.miodaq import SIMULATED
 from app.settings import read_settings
 from app.waveforms.raster import get_scan
 
@@ -30,7 +30,7 @@ def small_signal():
 def page(qtbot):
     make_application()
     session = DeviceSession()
-    t = ImagingPage(session, get_signal=small_signal, clock_rate=RATE)
+    t = ImagingPage(session, get_signal=small_signal)
     qtbot.addWidget(t)
     t.show()
     yield t
@@ -53,13 +53,13 @@ def test_panels_disabled_until_connected(page):
 def test_status_names_the_device(page):
     assert "not connected" in page.ui.deviceStatus.text()
     connect_simulated(page)
-    assert page.ui.deviceStatus.text() == "myDAQ: simulated (no hardware)"
+    assert page.ui.deviceStatus.text() == "mioDAQ: simulated (no hardware)"
 
 
 def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_problem):
     make_application()
     driver_problem("The NI-DAQmx driver is not installed.")
-    t = ImagingPage(DeviceSession(), get_signal=small_signal, clock_rate=RATE)
+    t = ImagingPage(DeviceSession(), get_signal=small_signal)
     qtbot.addWidget(t)
     t.show()
     assert not t.dc_panel.ui.inputs.isEnabled()
@@ -72,7 +72,7 @@ def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_
 def test_without_driver_debug_mode_can_still_connect_the_simulated_device(qtbot, driver_problem):
     make_application()
     driver_problem("The NI-DAQmx driver is not installed.")
-    t = ImagingPage(DeviceSession(), get_signal=small_signal, clock_rate=RATE,
+    t = ImagingPage(DeviceSession(), get_signal=small_signal,
                     simulated=True)
     qtbot.addWidget(t)
     assert "not connected" in t.ui.deviceStatus.text()
@@ -150,6 +150,9 @@ def test_loopback_run_shows_results(page, qtbot, errors):
     assert lb.ui.runButton.text() == "Run"
     assert lb.ui.results.text(), "the results table is shown"
     assert lb._grid is not None, "back to the idle grid"
+    device = page.session.device
+    assert device.pulses.sum() == 40, "a pulse at each step of the ramp"
+    assert device.do_states == {config.STEP_PULSE_LINE: False}
 
 
 def long_signal():
@@ -220,7 +223,7 @@ def test_axis_without_a_channel_is_greyed_out(page, qtbot):
     assert dc.steps == [-2, 0] and dc.ui.errorLabel.text() == ""
 
     assert not lb.isEnabled() and not lb.ui.runButton.isEnabled(), "the scan needs X and Y"
-    assert lb.ui.results.text() == "The myDAQ has no analog output for Y."
+    assert lb.ui.results.text() == "The mioDAQ has no analog output for Y."
     with_outputs(page, ["ao0", "ao1"])
     assert lb.isEnabled() and lb.ui.runButton.isEnabled() and lb.ui.results.text() == ""
 
@@ -229,25 +232,21 @@ def test_no_channels_greys_out_the_panels(page):
     connect_simulated(page)
     with_outputs(page, [])
     assert not page.dc_panel.ui.inputs.isEnabled()
-    assert page.dc_panel.ui.outputStatus.text() == "The myDAQ has no analog output for X or Y."
+    assert page.dc_panel.ui.outputStatus.text() == "The mioDAQ has no analog output for X or Y."
     assert not page.loopback_panel.isEnabled()
-    assert page.loopback_panel.ui.results.text() == "The myDAQ has no analog output for X and Y."
+    assert page.loopback_panel.ui.results.text() == "The mioDAQ has no analog output for X and Y."
 
 
-@pytest.mark.parametrize("kind, ports, wires", [
-    ("myDAQ", "myDAQ: X: ao0 → ai0, Y: ao1 → ai1",
-     "Wiring: AO0 → AI0+, AO1 → AI1+, AGND → AI0− and AI1−"),
-    ("mioDAQ", "mioDAQ: X: ao0 → ai6, Y: ao1 → ai7",
-     "Wiring: AO0 → AI 6, AO1 → AI 7, AO GND → AI 14 and AI 15"),
-])
-def test_scan_shows_the_ports_of_the_generator(page, qtbot, kind, ports, wires):
+def test_scan_shows_the_ports_of_the_generator(page, qtbot):
     lb = page.loopback_panel
     assert "Connect a waveform generator" in lb.ui.channels.text()
-    page.session.open(SIMULATED, kind)
-    assert lb.ui.channels.text() == f"{ports}\n{wires}"
+    connect_simulated(page)
+    assert lb.ui.channels.text() == (
+        "mioDAQ: X: ao0 → ai6, Y: ao1 → ai7\n"
+        "Wiring: AO0 → AI 6, AO1 → AI 7, AO GND → AI 14 and AI 15\n"
+        f"Pulse at every step: {config.STEP_PULSE_LINE}")
     qtbot.waitUntil(lambda: lb.ui.inputStatus.text().startswith("Inputs now"), timeout=2_000)
-    inputs = "X (ai6)" if kind == "mioDAQ" else "X (ai0)"
-    assert inputs in lb.ui.inputStatus.text()
+    assert "X (ai6)" in lb.ui.inputStatus.text()
 
 
 def test_grid_follows_dc_output(page, qtbot):
@@ -273,7 +272,8 @@ def test_new_scan_is_used_everywhere_and_saved(qtbot, scan_file):
     type_scan(page.scan_panel, (4, 2), (0.5, 0.25))
     qtbot.keyClick(page.scan_panel.ui.stepY, Qt.Key.Key_Return)
 
-    assert read_settings(scan_file) == {"SCAN_SIZE": [4, 2], "STEP_SIZE": [0.5, 0.25]}
+    assert read_settings(scan_file) == {"SCAN_SIZE": [4, 2], "STEP_SIZE": [0.5, 0.25],
+                                         "EXPOSURE_MS": 2.5}
     assert (config.SCAN_SIZE, config.STEP_SIZE) == ([4, 2], [0.5, 0.25])
     assert page.scan_panel.ui.scanStatus.text().startswith("9 × 9 pixels")
     np.testing.assert_array_equal(window.signal_tab.build_waveform()[0], get_scan()[0])
@@ -334,6 +334,35 @@ def test_new_scan_keeps_the_outputs_and_waits_while_busy(page):
     page.session.set_busy(False)
     page.scan_panel.apply()
     assert page.session.device.last_output == volts and page.dc_panel.steps == [2, 0]
+
+
+def test_exposure_time_per_pixel_sets_the_rate_and_is_saved(page, qtbot, scan_file):
+    connect_simulated(page)
+    panel, sent = page.scan_panel, []
+    assert panel.ui.exposure.text() == "2.5"
+    type_scan(panel, (5, 5), (1, 1))
+    panel.ui.exposure.setText("0.5")
+    qtbot.keyClick(panel.ui.exposure, Qt.Key.Key_Return)
+    assert config.EXPOSURE_MS == 0.5 and read_settings(scan_file)["EXPOSURE_MS"] == 0.5
+    assert panel.ui.scanStatus.text() == "6 × 6 pixels, 0.024 s per scan"  # 6 lines of 6 + 2
+
+    device = page.session.device
+    play = device.play_and_record
+    device.play_and_record = lambda waveform, rate, *args: (
+        sent.append(rate), play(waveform, rate, *args))[1]
+    page.loopback_panel.ui.runButton.click()
+    qtbot.waitUntil(lambda: not page.session.busy, timeout=10_000)
+    assert sent == [2000], "each step is held for 0.5 ms"
+
+
+@pytest.mark.parametrize("text, message", [
+    ("abc", "must be a number"), ("", "must be a number"), ("0", "0.01 to 1000 ms"),
+    ("-1", "0.01 to 1000 ms"), ("nan", "0.01 to 1000 ms"), ("2000", "0.01 to 1000 ms")])
+def test_unusable_exposure_time_is_refused(page, scan_file, text, message):
+    page.scan_panel.ui.exposure.setText(text)
+    page.scan_panel.apply()
+    assert message in page.scan_panel.ui.scanStatus.text()
+    assert config.EXPOSURE_MS == 2.5 and not scan_file.exists()
 
 
 def test_scan_that_cannot_be_saved_is_still_used(page, monkeypatch):

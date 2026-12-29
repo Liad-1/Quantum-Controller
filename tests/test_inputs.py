@@ -1,36 +1,29 @@
 """
-The analog inputs that record ao0 and ao1: ai0, ai1 on a myDAQ, and the ones
-in MIODAQ_INPUTS on a mioDAQ.
+The analog inputs that record ao0 and ao1: the ones in MIODAQ_INPUTS.
 """
 
 import numpy as np
-import pytest
 
-import app.hardware.mydaq as mydaq
+import app.hardware.miodaq as miodaq
 from app.config import MIODAQ_INPUTS
 from app.hardware.loopback import run_loopback
-from app.hardware.mydaq import MIODAQ, MYDAQ, SimulatedDaq, ai_channels
+from app.hardware.miodaq import SimulatedDaq, ai_channels
 
 
 def test_default_inputs():
     assert MIODAQ_INPUTS == [6, 7]
-    assert ai_channels(MYDAQ) == ["ai0", "ai1"]
-    assert ai_channels(MIODAQ) == ["ai6", "ai7"]
+    assert ai_channels() == ["ai6", "ai7"]
 
 
-def test_mioDAQ_inputs_follow_the_setting(monkeypatch):
-    monkeypatch.setattr(mydaq, "MIODAQ_INPUTS", [2, 3])
-    assert ai_channels(MIODAQ) == ["ai2", "ai3"]
-    assert ai_channels(MYDAQ) == ["ai0", "ai1"], "a myDAQ has only those"
+def test_inputs_follow_the_setting(monkeypatch):
+    monkeypatch.setattr(miodaq, "MIODAQ_INPUTS", [2, 3])
+    assert ai_channels() == ["ai2", "ai3"]
 
 
-@pytest.mark.parametrize("kind, names", [(MYDAQ, ["ao0->ai0", "ao1->ai1"]),
-                                         (MIODAQ, ["ao0->ai6", "ao1->ai7"])])
-def test_loopback_results_name_the_inputs(kind, names):
-    daq = SimulatedDaq(kind)
+def test_loopback_results_name_the_inputs():
     ramp = np.linspace(-0.2, 0.2, 10)
-    result = run_loopback(daq, np.column_stack([ramp, -ramp]), 1000)
-    assert [c.name for c in result.channels] == names
+    result = run_loopback(SimulatedDaq(), np.column_stack([ramp, -ramp]), 1000)
+    assert [c.name for c in result.channels] == ["ao0->ai6", "ao1->ai7"]
 
 
 class FakeChannels:
@@ -52,8 +45,8 @@ class FakeTask:
 
 def test_real_mioDAQ_records_on_its_inputs(monkeypatch):
     """The input task of a real device (no hardware: its task is faked)."""
-    monkeypatch.setattr(mydaq.nidaqmx, "Task", FakeTask)
-    daq = mydaq.MyDaq.__new__(mydaq.MyDaq)  # without opening a device
-    daq.name, daq.ai_channels = "Dev1", ai_channels(MIODAQ)
+    monkeypatch.setattr(miodaq.nidaqmx, "Task", FakeTask)
+    daq = miodaq.MioDaq.__new__(miodaq.MioDaq)  # without opening a device
+    daq.name, daq.ai_channels = "Dev1", ai_channels()
     task = daq._ai_task(100, 1000, 10.0)
     assert task.ai_channels.added == ["Dev1/ai6,Dev1/ai7"]

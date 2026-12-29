@@ -4,7 +4,7 @@ loading panel is done.
 
 Tabs:
   * Scan config - choose a scan mode. Starts on a blank choice that shows the
-    app's name; Imaging sets the scan's size and step, X / Y by hand, and sends the scan signal
+    app's name; Imaging sets the scan's size, step and exposure time, X / Y by hand, and sends the scan signal
     while recording it back; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
     Time Tagger, Light Source) to connect and configure it. Light Source has
@@ -38,13 +38,13 @@ from functools import partial
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMainWindow, QWidget
 
-from app.config import CLOCK_RATE, SCAN_REQUIREMENTS
+from app.config import SCAN_REQUIREMENTS
 from app.gui.auto_loader import AutoLoader
 from app.gui.coolled import CoolLEDPage
 from app.gui.device_check import DeviceCheck, DevicesTab
 from app.gui.imaging import ImagingPage
 from app.gui.microscope import MicroscopeTab
-from app.gui.mydaq import DeviceSession, WaveformGeneratorPage
+from app.gui.miodaq import DeviceSession, WaveformGeneratorPage
 from app.gui.qtbase import set_status
 from app.gui.selector_tab import SelectorTab
 from app.gui.signal_tab import SignalTab
@@ -52,7 +52,7 @@ from app.gui.theme_switch import ThemeSwitch
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
-from app.hardware.mydaq import KINDS
+from app.hardware.miodaq import MIODAQ
 
 
 class App(QMainWindow):
@@ -76,7 +76,6 @@ class App(QMainWindow):
 
         self.imaging_page = ImagingPage(self.daq_session,
                                         get_signal=self.signal_tab.build_waveform,
-                                        clock_rate=CLOCK_RATE,
                                         simulated=debug)
         self.title_page = TitlePage()
         self.scan_tab = SelectorTab("Mode")
@@ -102,19 +101,19 @@ class App(QMainWindow):
         for name, page in light_sources.items():
             self.light_page.add_page(name, page)
         checked.update(light_sources)
-        # The generator is checked by kind (myDAQ, mioDAQ), the others by name.
-        self.device_check = DeviceCheck([*KINDS, *checked], self)
+        # The generator is checked as the mioDAQ, the others by their name.
+        self.device_check = DeviceCheck([MIODAQ, *checked], self)
         for name, page in {**instruments, "Light Source": self.light_page}.items():
             self.instruments_tab.add_page(name, page)
         for name, page in checked.items():
             page.checked.connect(partial(self.device_check.report, name))
-        self.generator_page.checked.connect(self.device_check.report)
+        self.generator_page.checked.connect(partial(self.device_check.report, MIODAQ))
         self.loader = AutoLoader(self.device_check, {
             "Waveform Generator": self.generator_page.startup,
             **{name: page.startup for name, page in checked.items()}}, self)
         ui.tabs.addTab(self.instruments_tab, "Instruments")
 
-        # A new scan size or step on the Imaging page changes the scan everywhere
+        # A new scan size, step or exposure time on the Imaging page changes the scan everywhere
         for load_scan in (self.signal_tab.load_scan, self.generator_page.outputs.load_scan):
             self.imaging_page.scan_panel.changed.connect(load_scan)
 
@@ -155,7 +154,7 @@ class App(QMainWindow):
 
 
 def _role_names(roles):
-    """'Optics (NikonTE2000), Waveform Generator (myDAQ or mioDAQ)'"""
+    """'Optics (NikonTE2000), Waveform Generator (mioDAQ)'"""
     return ", ".join(role if devices == [role] else f"{role} ({' or '.join(devices)})"
                      for role, devices in roles.items())
 

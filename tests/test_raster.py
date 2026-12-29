@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from app import config
-from app.hardware.mydaq import AO_LIMIT_V
+from app.hardware.miodaq import AO_LIMIT_V
 from app.waveforms.raster import (ScanConfigError, check_scan_fits, generate_raster_waveform,
                                   get_scan)
 

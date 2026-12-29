@@ -6,7 +6,7 @@ a Worker thread, draws the recording live (LiveComparison), and then shows
 the table of the final LoopbackResult.
 
 The live view plays the recording back rather than drawing whatever has
-arrived: the real myDAQ delivers data in bursts (the first ~0.8 s is held
+arrived: the real mioDAQ delivers data in bursts (the first ~0.8 s is held
 back to line up the recording), which would jump over whole scan lines.
 Playback starts once PREBUFFER_S has arrived and then either
 * shows one output sample every LIVE_POINT_MS (config.py, slow motion, so
@@ -26,8 +26,11 @@ has no channel for one of them, the panel is greyed out. With two outputs that
 leaves X on ao0 and Y on ao1, the order of the signal's columns.
 
 The panel shows the ports of the connected generator: the output of each axis,
-the input that records it back (ai0 / ai1 on a myDAQ, MIODAQ_INPUTS on a
-mioDAQ) with its wiring, and the voltages read there now.
+the input that records it back (MIODAQ_INPUTS) with its wiring, and the
+voltages read there now.
+
+At every step of the scan, so once per pixel, the generator also pulses the
+digital line STEP_PULSE_LINE (miodaq.step_pulses), e.g. for the Time Tagger.
 Layout: app/gui/ui/loopback_panel.ui.
 """
 
@@ -38,14 +41,14 @@ import time
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QGroupBox
 
-from app.config import LIVE_POINT_MS
+from app.config import LIVE_POINT_MS, STEP_PULSE_LINE
 from app.gui.qtbase import Worker, show_error
 from app.gui.ui.ui_loopback_panel import Ui_LoopbackPanel
 from app.hardware.loopback import format_table, run_loopback
-from app.hardware.mydaq import Stopped, wiring
+from app.hardware.miodaq import Stopped, wiring
 from app.hardware.scan_axes import AXES, axis_channels, from_inputs, input_channels
 from app.plotting.compare import GRID, GridPosition, LiveComparison
-from app.waveforms.raster import check_scan_fits, get_scan
+from app.waveforms.raster import check_scan_fits, get_scan, scan_rate
 from app.waveforms.signals import SCAN_SIGNALS
 
 OVERSAMPLE = 10  # AI samples recorded per AO sample
@@ -66,7 +69,7 @@ def _timer(parent, slot):
 
 
 class LoopbackPanel(QGroupBox):
-    def __init__(self, session, get_signal, clock_rate, figure, canvas, parent=None):
+    def __init__(self, session, get_signal, figure, canvas, parent=None):
         """
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name)
         figure, canvas : where the result is plotted
@@ -76,7 +79,6 @@ class LoopbackPanel(QGroupBox):
         ui.setupUi(self)
         self.session = session
         self.get_signal = get_signal
-        self.clock_rate = clock_rate
         self.figure, self.canvas = figure, canvas
         self._worker = None   # Worker while a test runs
         self._stop = threading.Event()  # set to end the running test early
@@ -114,7 +116,7 @@ class LoopbackPanel(QGroupBox):
             show_error("Invalid input", err, self)
             return
 
-        device, rate, chunks = self.session.device, self.clock_rate, queue.Queue()
+        device, rate, chunks = self.session.device, scan_rate(), queue.Queue()
         stop = threading.Event()
 
         self._chunks, self._stop = chunks, stop
@@ -129,7 +131,8 @@ class LoopbackPanel(QGroupBox):
         # _poll reads worker.outcome once the worker has ended (no callbacks),
         # so the last recording pieces are always drawn before the results
         self._worker = Worker(lambda: run_loopback(device, waveform, rate, OVERSAMPLE,
-                                                   on_chunk=chunks.put, stop=stop))
+                                                   on_chunk=chunks.put, stop=stop,
+                                                   pulse_line=STEP_PULSE_LINE))
         self._worker.start()
         self.ui.runButton.setText("Waiting for data…")
         self.ui.stopButton.setEnabled(True)
@@ -293,7 +296,7 @@ class LoopbackPanel(QGroupBox):
         device = self.session.device
         axes = axis_channels(device.ao_channels)
         missing = " and ".join(axis for axis in AXES if axes[axis] is None)
-        return f"The {device.kind} has no analog output for {missing}."
+        return f"The mioDAQ has no analog output for {missing}."
 
     def _show_channels(self):
         """The ports of the connected generator: X: ao0 → ai6, ..., and its wiring."""
@@ -305,8 +308,9 @@ class LoopbackPanel(QGroupBox):
         inputs = input_channels(axes, device.ai_channels)
         routes = ", ".join(f"{axis}: {axes[axis]} → {inputs[axis]}" for axis in AXES
                            if axes[axis] is not None)
-        self.ui.channels.setText(f"{device.kind}: {routes or 'no outputs'}\n"
-                                 f"Wiring: {wiring(device.kind)}")
+        self.ui.channels.setText(f"mioDAQ: {routes or 'no outputs'}\n"
+                                 f"Wiring: {wiring()}\n"
+                                 f"Pulse at every step: {STEP_PULSE_LINE}")
 
     def _update(self):
         self._show_channels()

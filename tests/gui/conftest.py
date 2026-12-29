@@ -2,7 +2,7 @@
 GUI tests (pytest-qt). They run without a screen (Qt's offscreen platform;
 test_first_window.py opens the first window on the real one for a moment)
 and never touch real hardware: nothing calls App.loader.start() on
-real ports, and only the simulated myDAQ is opened.
+real ports, and only the simulated mioDAQ is opened.
 """
 
 import os
@@ -51,10 +51,10 @@ def scan_file(tmp_path, monkeypatch):
 def driver_problem(monkeypatch):
     """The NI driver counts as working, whatever this PC has. A test calls
     driver_problem(text) to make it fail, before it creates the DeviceSession."""
-    import app.hardware.mydaq as mydaq
+    import app.hardware.miodaq as miodaq
 
     def set_problem(text):
-        monkeypatch.setattr(mydaq, "driver_problem", lambda: text)
+        monkeypatch.setattr(miodaq, "driver_problem", lambda: text)
     set_problem(None)
     return set_problem
 

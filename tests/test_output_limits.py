@@ -1,11 +1,11 @@
 """
-The check on every voltage sent to the myDAQ outputs (app.hardware.mydaq).
+The check on every voltage sent to the mioDAQ outputs (app.hardware.miodaq).
 """
 
 import numpy as np
 import pytest
 
-from app.hardware.mydaq import AO_LIMIT_V, SimulatedDaq
+from app.hardware.miodaq import AO_LIMIT_V, SimulatedDaq
 
 BAD = [float("nan"), float("inf"), -float("inf"), AO_LIMIT_V + 0.01, -AO_LIMIT_V - 0.01]
 

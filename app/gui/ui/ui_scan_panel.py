@@ -81,10 +81,26 @@ class Ui_ScanPanel(object):
 
         self.scanGrid.addWidget(self.stepYUnit, 1, 4, 1, 1)
 
+        self.exposureLabel = QLabel(ScanPanel)
+        self.exposureLabel.setObjectName(u"exposureLabel")
+
+        self.scanGrid.addWidget(self.exposureLabel, 2, 0, 1, 3)
+
+        self.exposure = QLineEdit(ScanPanel)
+        self.exposure.setObjectName(u"exposure")
+        self.exposure.setMaximumWidth(60)
+
+        self.scanGrid.addWidget(self.exposure, 2, 3, 1, 1)
+
+        self.exposureUnit = QLabel(ScanPanel)
+        self.exposureUnit.setObjectName(u"exposureUnit")
+
+        self.scanGrid.addWidget(self.exposureUnit, 2, 4, 1, 1)
+
         self.applyButton = QPushButton(ScanPanel)
         self.applyButton.setObjectName(u"applyButton")
 
-        self.scanGrid.addWidget(self.applyButton, 1, 5, 1, 1)
+        self.scanGrid.addWidget(self.applyButton, 2, 5, 1, 1)
 
         self.scanGrid.setColumnStretch(5, 1)
 
@@ -99,7 +115,8 @@ class Ui_ScanPanel(object):
         QWidget.setTabOrder(self.sizeX, self.sizeY)
         QWidget.setTabOrder(self.sizeY, self.stepX)
         QWidget.setTabOrder(self.stepX, self.stepY)
-        QWidget.setTabOrder(self.stepY, self.applyButton)
+        QWidget.setTabOrder(self.stepY, self.exposure)
+        QWidget.setTabOrder(self.exposure, self.applyButton)
 
         self.retranslateUi(ScanPanel)
 
@@ -114,6 +131,14 @@ class Ui_ScanPanel(object):
         self.stepLabel.setText(QCoreApplication.translate("ScanPanel", u"Step size   X", None))
         self.stepXUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m   Y", None))
         self.stepYUnit.setText(QCoreApplication.translate("ScanPanel", u"\u00b5m", None))
+        self.exposureLabel.setText(QCoreApplication.translate("ScanPanel", u"Time per pixel", None))
+#if QT_CONFIG(tooltip)
+        self.exposureLabel.setToolTip(QCoreApplication.translate("ScanPanel", u"How long each step of the scan is held, 0.01 to 1000 ms", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.exposure.setToolTip(QCoreApplication.translate("ScanPanel", u"How long each step of the scan is held, 0.01 to 1000 ms", None))
+#endif // QT_CONFIG(tooltip)
+        self.exposureUnit.setText(QCoreApplication.translate("ScanPanel", u"ms", None))
         self.applyButton.setText(QCoreApplication.translate("ScanPanel", u"Apply", None))
         self.scanStatus.setProperty(u"status", QCoreApplication.translate("ScanPanel", u"muted", None))
     # retranslateUi

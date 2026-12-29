@@ -1,8 +1,8 @@
 """
-Signal shapes that can be sent to the analog outputs (ao0, ao1) of the myDAQ or mioDAQ.
+Signal shapes that can be sent to the analog outputs (ao0, ao1) of the mioDAQ.
 
 Every signal has the same number of samples as the scan from
-waveforms/raster.py, played at CLOCK_RATE, so all channels share one time base.
+waveforms/raster.py, played at scan_rate(), so all channels share one time base.
 
 Scan signals come in two modes:
 

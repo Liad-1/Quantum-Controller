@@ -13,7 +13,7 @@ none is left it has no channel (None).
     x, y = from_inputs(axes, device.measure())  # read back on the device's inputs
     input_channels(axes, device.ai_channels)    # {"X": "ai6", "Y": "ai7"} (mioDAQ)
 
-The generator's analog functions take (ao0, ao1) in that order (mydaq.py);
+The generator's analog functions take (ao0, ao1) in that order (miodaq.py);
 a channel no axis uses is kept at 0 V.
 """
 
@@ -65,6 +65,6 @@ from_inputs = from_outputs
 
 def input_channels(axes, ai_channels):
     """{axis: the input that records its output, or None}. ai_channels: the
-    device's two inputs, recording ao0 and ao1 (mydaq.ai_channels)."""
+    device's two inputs, recording ao0 and ao1 (miodaq.ai_channels)."""
     return {axis: None if channel is None else ai_channels[DEVICE_ORDER.index(channel)]
             for axis, channel in axes.items()}

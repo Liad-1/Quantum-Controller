@@ -44,7 +44,7 @@ def build_document():
     title = doc.add_heading('Confocal Scanning Measurement Setup', 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph(
-        'Python-controlled confocal scanner using NI myDAQ, '
+        'Python-controlled confocal scanner using NI mioDAQ, '
         'OIM101 Fast Steering Mirror, Swabian Instruments Pulse Streamer, '
         'and Time Tagger / PicoHarp 300.'
     ).alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -71,11 +71,11 @@ def build_document():
          'Steers the laser beam in X and Y over the sample. '
          'Accepts ±10 V analog input; full angular range corresponds to '
          'up to 240 µm scan area depending on the objective magnification.'),
-        ('NI myDAQ',
+        ('NI mioDAQ',
          'Provides two analog output channels (ao0, ao1) with ±10 V range '
-         'and 16-bit resolution at up to 200 kS/s. '
+         'at up to 250 kS/s. '
          'ao0 drives the FSM X axis; ao1 drives the FSM Y axis. '
-         'No photon-counting hardware is used on the myDAQ — counting is '
+         'No photon-counting hardware is used on the mioDAQ — counting is '
          'handled entirely by the Time Tagger.'),
         ('Swabian Instruments Pulse Streamer 8/2',
          'Generates all fast digital pulse sequences with nanosecond '
@@ -106,8 +106,9 @@ def build_document():
     add_heading(doc, '3. Signal Wiring', level=1)
     doc.add_paragraph('The hardware is connected as follows:')
     add_code_block(doc,
-        "NI myDAQ  ao0  ──────────────────→  OIM101  X input\n"
-        "NI myDAQ  ao1  ──────────────────→  OIM101  Y input\n"
+        "NI mioDAQ  ao0  ──────────────────→  OIM101  X input\n"
+        "NI mioDAQ  ao1  ──────────────────→  OIM101  Y input\n"
+        "NI mioDAQ  port0/line0  ──────────→  pulse at every scan step\n"
         "\n"
         "Pulse Streamer  Ch0  ────────────→  Time Tagger  marker channel\n"
         "Pulse Streamer  Ch1  ────────────→  Laser AOM (gate)\n"
@@ -126,8 +127,8 @@ def build_document():
 
     steps = [
         'Generate raster voltage waveform (see Section 5).',
-        'Start myDAQ to output the waveform at the configured clock rate '
-        '(e.g. 400 Hz). The FSM follows the voltage and sweeps the beam.',
+        'Start mioDAQ to output the waveform at the configured clock rate '
+        '(400 Hz for 2.5 ms per pixel). The FSM follows the voltage and sweeps the beam.',
         'At each pixel, Python calls ps.startNow() to fire the Pulse Streamer '
         'sequence. The first pulse in the sequence is a short TTL marker pulse '
         'sent to the Time Tagger marker channel.',
@@ -149,14 +150,14 @@ def build_document():
     add_code_block(doc,
         "waveform, x_um, y_um, nx, ny = generate_raster_waveform(...)\n"
         "\n"
-        "mydaq_task.write(waveform)          # output scan voltages\n"
-        "mydaq_task.start()\n"
+        "miodaq_task.write(waveform)          # output scan voltages\n"
+        "miodaq_task.start()\n"
         "\n"
         "ps.stream(sequence)                 # load sequence once\n"
         "\n"
         "for ix in range(nx):\n"
         "    for iy in range(ny):\n"
-        "        mydaq.set_voltage(x_um[ix], y_um[iy])   # move FSM\n"
+        "        miodaq.set_voltage(x_um[ix], y_um[iy])   # move FSM\n"
         "        time.sleep(0.002)                        # settle\n"
         "        ps.startNow()                            # marker + pulses\n"
         "        counts = timetagger.get_counts()         # read photons\n"
@@ -169,7 +170,7 @@ def build_document():
     add_heading(doc, '5. Raster Waveform Generation', level=1)
     doc.add_paragraph(
         'The function generate_raster_waveform() (scan_waveform.py) produces '
-        'a voltage array that the myDAQ outputs on ao0 (X) and ao1 (Y) to '
+        'a voltage array that the mioDAQ outputs on ao0 (X) and ao1 (Y) to '
         'drive the FSM through the scan pattern. '
         'It is a direct translation of the generate_raster_vector() method '
         'from the Bassett Lab MATLAB codebase (FastSteeringMirror.m).'
@@ -242,7 +243,7 @@ def build_document():
         doc.add_paragraph(point, style='List Bullet')
 
     doc.add_paragraph(
-        'This approach requires no shared hardware clock between myDAQ and '
+        'This approach requires no shared hardware clock between mioDAQ and '
         'Time Tagger and is well suited to step-and-measure scanning where '
         'the beam is stationary during each measurement.'
     )
@@ -262,7 +263,7 @@ def build_document():
         ('scan_size',     '[5, 5] µm',       'Total scan area'),
         ('step_size',     '[0.1, 0.1] µm',  '100 nm pixel size'),
         ('scale',         '[14, 19] µm/V',  '60x air objective calibration'),
-        ('clock_rate',    '400 Hz',          'Samples per second output by myDAQ'),
+        ('exposure time', '2.5 ms',          'Exposure time per pixel: how long each step is held'),
         ('raster_direction', 'x',            'Fast axis direction'),
         ('Pulse Streamer IP', '169.254.8.2', 'From lab network config'),
     ]

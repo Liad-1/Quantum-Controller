@@ -18,11 +18,13 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
-  app's name. **Imaging** sets the size and step of the scan (remembered for
-  the next start), sets the myDAQ outputs by hand, and sends the scan
-  signal while recording it back. **G2** and **Lifetime** are
+  app's name. **Imaging** sets the size and step of the scan and the exposure time per pixel (remembered for
+  the next start), sets the mioDAQ outputs by hand, and sends the scan
+  signal while recording it back. At every step of the scan (once per pixel) the mioDAQ also
+  sends a short pulse on a digital output, `port0/line0` (`STEP_PULSE_LINE` in `app/config.py`), e.g. to mark
+  the pixels for the Time Tagger. **G2** and **Lifetime** are
   still empty pages.
-- **Instruments**: pick the Waveform Generator (a myDAQ or mioDAQ: its analog
+- **Instruments**: pick the Waveform Generator (a mioDAQ: its analog
   waves and digital lines), NikonTE2000 (microscope), Time Tagger or Light Source
   to connect and configure it. **Light Source** has its own select box of light
   sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
@@ -32,8 +34,8 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
 test plot), which also changes the signal Imaging sends. Without it, that signal
-is the scan in `app/config.py`, with the size and step set on the Imaging page. Those are saved in
-`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`) in the user data folder, and replace the ones in `config.py`
+is the scan in `app/config.py`, with the size, step and exposure time set on the Imaging page. Those are saved in
+`settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`) in the user data folder, and replace the ones in `config.py`
 also when run from source; delete these lines there to go back to `config.py`.
 
 At start-up the window opens at once with a loading panel, which goes through the PC's ports one by
@@ -51,11 +53,11 @@ A scan is shown as online if every role it needs (`SCAN_REQUIREMENTS` in `app/co
 available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
 lists what was found instead.
 
-`--debug` also offers a simulated myDAQ, Time Tagger and pE-4000; without `--debug` the app only
+`--debug` also offers a simulated mioDAQ, Time Tagger and pE-4000; without `--debug` the app only
 uses real hardware.
 
 At start-up the app checks that the PC has the NI-DAQmx driver
-(`driver_problem()` in `app/hardware/mydaq.py`). If it is missing, the app
+(`driver_problem()` in `app/hardware/miodaq.py`). If it is missing, the app
 still opens: the Waveform Generator page and Imaging's panels are greyed out,
 with a red message saying why. With `--debug` the simulated device still works.
 
@@ -82,7 +84,7 @@ For every new master commit, the lab PC builds the app with PyInstaller
 `C:\ProgramData\Quantum Controller`. It then points the **Quantum Controller**
 shortcut on the desktop at the new build. The workflow describes the one-time
 setup. An installed copy keeps `settings.toml` (the user's changes to
-`app/config.py`, the scan size and step, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
+`app/config.py`, the scan size, step and exposure time, and the theme) and `log.txt` (errors) in `%LOCALAPPDATA%\Quantum Controller`;
 see `app/settings.py`. A new setting in
 `config.py` that users may change must be added to `SETTINGS` there. The version is
 in `app/__init__.py`, and `requirements-app.txt` lists only what the app needs to run.

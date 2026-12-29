@@ -1,15 +1,13 @@
 """
-Fixtures for the NI myDAQ analog loopback tests.
+Fixtures for the NI mioDAQ analog loopback tests.
 
-WIRING (wires only):
-    AO0  -> AI0+
-    AO1  -> AI1+
-    AGND -> AI0-
-    AGND -> AI1-
+WIRING (wires only), for the default MIODAQ_INPUTS = [6, 7]:
+    AO0    -> AI 6
+    AO1    -> AI 7
+    AO GND -> AI 14 and AI 15
 
 !! Remove ALL DIO wiring first. These tests drive AO0/AO1 up to +/-9 V,
-!! which would damage the DIO pins if AO0 were still connected to them.
-!! Keep this folder separate from the DIO test folders.
+!! which would damage DIO pins connected to them, and pulse STEP_PULSE_LINE.
 """
 
 import os
@@ -25,11 +23,12 @@ except ImportError as exc:
 import numpy as np  # installed together with nidaqmx
 from nidaqmx.system import System
 
-from app.hardware.mydaq import MyDaq
+from app.hardware.miodaq import MioDaq, ai_channels, find_devices
 
-DEVICE = os.environ.get("MYDAQ_DEVICE", "myDAQ1")
+# The first mioDAQ found, unless the MIODAQ_DEVICE environment variable names one
+DEVICE = os.environ.get("MIODAQ_DEVICE") or next(iter(find_devices()), None)
 
-CHANNELS = ("AO0->AI0", "AO1->AI1")
+CHANNELS = tuple(f"AO{n}->{ai.upper()}" for n, ai in enumerate(ai_channels()))
 DC_LEVELS = np.linspace(-9.0, 9.0, 11)        # +/-10 V input range
 LOW_RANGE_LEVELS = np.linspace(-1.8, 1.8, 7)  # +/-2 V input range
 
@@ -44,10 +43,10 @@ def pytest_configure(config):
 
 
 # --------------------------------------------------------------------------- #
-# Hardware helpers (the driver itself is app.hardware.mydaq.MyDaq)
+# Hardware helpers (the driver itself is app.hardware.miodaq.MioDaq)
 # --------------------------------------------------------------------------- #
 class Loopback:
-    def __init__(self, daq: MyDaq):
+    def __init__(self, daq: MioDaq):
         self.daq = daq
 
     def apply(self, v0: float, v1: float, range_v: float = 10.0) -> np.ndarray:
@@ -62,7 +61,7 @@ class Loopback:
 def device():
     names = System.local().devices.device_names
     if DEVICE not in names:
-        pytest.skip(f"{DEVICE} not found (connected devices: {names})")
+        pytest.skip(f"{DEVICE or 'mioDAQ'} not found (connected devices: {names})")
     dev = System.local().devices[DEVICE]
     dev.reset_device()
     yield dev
@@ -71,8 +70,8 @@ def device():
 
 @pytest.fixture(scope="session")
 def daq(device):
-    """The myDAQ's ao0/ao1 + ai0/ai1 (app.hardware.mydaq); outputs end at 0 V."""
-    d = MyDaq(DEVICE, reset=False)  # `device` already reset it
+    """The mioDAQ's ao0/ao1 and the inputs that record them (app.hardware.miodaq); outputs end at 0 V."""
+    d = MioDaq(DEVICE, reset=False)  # `device` already reset it
     try:
         yield d
     finally:
@@ -92,7 +91,7 @@ def results(request):
     return request.config.stash[RESULTS_KEY]
 
 
-def _sweep(daq: MyDaq, levels, range_v: float) -> dict:
+def _sweep(daq: MioDaq, levels, range_v: float) -> dict:
     """Step AO0 through `levels` and AO1 through the negated levels at the same time
     (opposite signs make swapped wires / crosstalk show up as big errors)."""
     measured = []
@@ -131,7 +130,7 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         return format(value, spec) if value is not None else "--"
 
     tr = terminalreporter
-    tr.section("myDAQ analog loopback results")
+    tr.section("mioDAQ analog loopback results")
     tr.write_line(
         f"{'Channel':<10}{'Gain':>9}{'Offset (mV)':>13}{'Max err (mV)':>14}"
         f"{'Noise (mV)':>12}{'Sine amp (V)':>14}{'Sine freq (Hz)':>16}"

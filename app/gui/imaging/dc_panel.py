@@ -209,7 +209,7 @@ class DcPanel(QGroupBox):
         if s.busy:
             ui.outputStatus.setText("Outputs busy (playing a signal)…")
         elif s.connected and not any(used):
-            ui.outputStatus.setText(f"The {s.device.kind} has no analog output for X or Y.")
+            ui.outputStatus.setText("The mioDAQ has no analog output for X or Y.")
         elif s.connected:
             position = from_outputs(self.axes, s.device.last_output)
             ui.outputStatus.setText("Outputs now: " + ", ".join(

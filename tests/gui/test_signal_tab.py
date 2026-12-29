@@ -5,7 +5,7 @@ The signal configuration (shown with --debug in Instruments > Waveform Generator
 import pytest
 from PySide6.QtCore import Qt
 
-from app.config import CLOCK_RATE
+from app.waveforms.raster import scan_rate
 from app.gui.signal_tab import SignalTab
 from app.gui.startup import make_application
 from app.waveforms.signals import SCAN_X, SCAN_Y, USES_PARAMS
@@ -115,4 +115,4 @@ def test_empty_time_window_shows_the_whole_signal(tab, qtbot, errors):
     qtbot.keyClick(tab.ui.tWindow, Qt.Key.Key_Return)
     assert not errors
     waveform, _, _ = tab.build_waveform()
-    assert tab.figure.axes[0].get_xlim()[1] >= (len(waveform) - 1) / CLOCK_RATE
+    assert tab.figure.axes[0].get_xlim()[1] >= (len(waveform) - 1) / scan_rate()

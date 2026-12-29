@@ -96,7 +96,7 @@ def test_missing_driver_still_opens_the_app(qapp, qtbot, errors, monkeypatch, dr
     assert apps[0].loader.started
     label = apps[0].generator_page.problem_label
     assert "The NI-DAQmx driver is not installed." in label.text()
-    assert not apps[0].generator_page.ui.generator.isEnabled()
+    assert not apps[0].generator_page.device_panel.isEnabled()
 
 
 def test_a_stuck_driver_does_not_keep_the_program_running(qapp, monkeypatch):

@@ -6,7 +6,7 @@ Original MATLAB method: generate_raster_vector()
 
 Hardware setup:
     - OIM101 Fast Steering Mirror (Optics in Motion)  — beam steering
-    - NI myDAQ                                         — analog output ±10V
+    - NI mioDAQ                                        — analog output ±10V
     - Swabian Instruments Pulse Streamer               — timing / marker pulses
     - Time Tagger or PicoHarp 300                      — photon counting
 """
@@ -14,7 +14,7 @@ Hardware setup:
 import numpy as np
 
 from app import config
-from app.hardware.mydaq import AO_LIMIT_V
+from app.hardware.miodaq import AO_LIMIT_V
 from app.settings import INSTALLED, SETTINGS_FILE, WHERE
 
 
@@ -83,7 +83,7 @@ def generate_raster_waveform(
     -------
     queued_data : np.ndarray, shape (N, 2)
         Voltage waveform, columns = [ao0_X, ao1_Y].
-        Feed directly to myDAQ analog output channels.
+        Feed directly to mioDAQ analog output channels.
     x_coords : np.ndarray
         Physical x pixel positions in micrometers.
     y_coords : np.ndarray
@@ -102,8 +102,9 @@ def generate_raster_waveform(
 
     Wiring
     ------
-        myDAQ ao0  -->  OIM101 X input
-        myDAQ ao1  -->  OIM101 Y input
+        mioDAQ ao0  -->  OIM101 X input
+        mioDAQ ao1  -->  OIM101 Y input
+        mioDAQ port0/line0  -->  pulses once per pixel (config.STEP_PULSE_LINE)
         Pulse Streamer Ch0  -->  Time Tagger marker channel  (fires once per pixel)
         Pulse Streamer Ch1  -->  Laser AOM
         Pulse Streamer Ch2  -->  MW switch
@@ -186,6 +187,12 @@ def generate_raster_waveform(
     y_coords = np.arange(start_V[1], end_V[1] + dV[1] * 0.5, dV[1]) * scale[1]
 
     return queued_data, x_coords, y_coords, n_fast, n_slow
+
+
+def scan_rate():
+    """Output samples per second of the scan: each step of it is one sample, held
+    for the exposure time per pixel (config.EXPOSURE_MS)."""
+    return 1000 / config.EXPOSURE_MS
 
 
 def get_scan(pattern=None, scan_size=None, step_size=None):

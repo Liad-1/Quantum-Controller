@@ -17,14 +17,14 @@ import math
 import numpy as np
 from PySide6.QtWidgets import QButtonGroup, QRadioButton, QWidget
 
-from app.config import CLOCK_RATE, RASTER_DIRECTION, SCAN_PATTERN
+from app.config import RASTER_DIRECTION, SCAN_PATTERN
 from app.gui.channel_panel import ChannelPanel
 from app.gui.qtbase import set_status, show_error
 from app.gui.ui.ui_signal_tab import Ui_SignalTab
-from app.hardware.mydaq import AO_LIMIT_V
+from app.hardware.miodaq import AO_LIMIT_V
 from app.plotting.ao_outputs import plot_ao_outputs
 from app.plotting.beam_path import plot_beam_path
-from app.waveforms.raster import get_scan
+from app.waveforms.raster import get_scan, scan_rate
 from app.waveforms.signals import PATTERNS, SCAN_X, SCAN_Y, signal_options
 
 TESTS = {
@@ -81,10 +81,10 @@ class SignalTab(QWidget):
             self.scans[pattern], _, _, self.n_fast, self.n_slow = get_scan(pattern)
         n_samples = len(self.scans[PATTERNS[0]])
         self.ui.scanInfo.setText(f"Scan: {self.n_fast} x {self.n_slow} px, "
-                                 f"{n_samples} samples @ {CLOCK_RATE} Hz, "
+                                 f"{n_samples} samples @ {scan_rate():g} Hz, "
                                  f"fast axis {RASTER_DIRECTION.upper()}")
         if self.ui.tWindow.text() == self._default_window:  # not the user's own
-            self._default_window = f"{5 * (self.n_fast + 2) / CLOCK_RATE:.3f}"  # five scan lines
+            self._default_window = f"{5 * (self.n_fast + 2) / scan_rate():.3f}"  # five scan lines
             self.ui.tWindow.setText(self._default_window)
         self.run()
 
@@ -125,8 +125,8 @@ class SignalTab(QWidget):
         Raises ValueError on invalid parameters.
         """
         pattern = self.pattern()
-        ao0 = self.ao0.build(self.scans, CLOCK_RATE, pattern)
-        ao1 = self.ao1.build(self.scans, CLOCK_RATE, pattern)
+        ao0 = self.ao0.build(self.scans, scan_rate(), pattern)
+        ao1 = self.ao1.build(self.scans, scan_rate(), pattern)
         return np.column_stack([ao0, ao1]), self.ao0.signal(), self.ao1.signal()
 
     def time_window(self):
@@ -154,7 +154,7 @@ class SignalTab(QWidget):
         self.figure.clear()
         ax = self.figure.add_subplot()
         if self.test() == "time":
-            plot_ao_outputs(ax, waveform, CLOCK_RATE, t_window=t_window,
+            plot_ao_outputs(ax, waveform, scan_rate(), t_window=t_window,
                             ao0_label=f"ao0 - {ao0_name}", ao1_label=f"ao1 - {ao1_name}")
         else:
             plot_beam_path(ax, waveform, title=f"Beam path: ao0 = {ao0_name}, ao1 = {ao1_name}")
@@ -164,7 +164,7 @@ class SignalTab(QWidget):
         peak = np.abs(waveform).max()
         text = (f"ao0: {ao0.min():+.3f} to {ao0.max():+.3f} V\n"
                 f"ao1: {ao1.min():+.3f} to {ao1.max():+.3f} V\n"
-                f"Duration: {len(waveform) / CLOCK_RATE:.2f} s")
+                f"Duration: {len(waveform) / scan_rate():.2f} s")
         warn = peak > AO_LIMIT_V
         if warn:
             text += (f"\n\nWARNING: {peak:.2f} V exceeds the ±{AO_LIMIT_V:g} V output limit;"

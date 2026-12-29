@@ -116,7 +116,7 @@ flowchart TD
 
 | Instrument | Recognized by |
 | --- | --- |
-| Waveform Generator (myDAQ, mioDAQ) | USB vendor 3923 |
+| Waveform Generator (mioDAQ) | USB vendor 3923 |
 | Time Tagger | USB vendor 151F |
 | CoolLED pE-4000 | its USB vendor and product (`coolled.USB_VID_PID`) |
 | NikonTE2000 | COM4 or COM5 being present |
@@ -180,7 +180,7 @@ flowchart TD
     imaging["Imaging<br/>(needs the Waveform Generator)"]
     g2["G2<br/>empty page"]
     life["Lifetime<br/>empty page"]
-    size["Scan size and step<br/>saved in settings.toml"]
+    size["Scan size, step and<br/>exposure time per pixel<br/>saved in settings.toml"]
     dc["X / Y by hand<br/>fixed voltages"]
     run["Run: send the scan signal<br/>and record it back"]
     gen["Waveform Generator<br/>play waves until stopped,<br/>set digital lines"]
@@ -205,7 +205,11 @@ flowchart TD
 
 An Imaging run (`app/gui/imaging/loopback_panel.py`, `app/hardware/loopback.py`)
 records the voltages of the scan signal through the loopback wiring. It does not
-read the Time Tagger, so it makes no photon image yet.
+read the Time Tagger, so it makes no photon image yet. The generator also pulses
+a digital line, `STEP_PULSE_LINE` (`port0/line0`), at every step of the scan: once
+per pixel. Each step is held for the exposure time per pixel (`EXPOSURE_MS`), and
+the pulse is a short spike at its start (about 1 % of it: 25 µs at 2.5 ms). The device times the pulses itself, started by the analog output, and
+the line ends LOW.
 
 ```mermaid
 flowchart TD
@@ -214,7 +218,7 @@ flowchart TD
     none(["nothing happens"])
     signal{"signal valid, and the scan<br/>within the output limit?"}
     busy["mark the generator busy:<br/>other panels lock"]
-    play["background: play the signal once,<br/>record both inputs"]
+    play["background: play the signal once,<br/>record both inputs, pulse<br/>STEP_PULSE_LINE at every step"]
     live["live view, playing<br/>the recording back"]
     end_{"how did it end?"}
     zero0["outputs at 0 V"]
@@ -288,7 +292,7 @@ something, and a dashed arrow is its result.
 | Imaging run | **Run** | no: the generator is busy |
 
 Different rows can run in parallel. The GUI thread does these itself, so the
-window waits for them: connecting the myDAQ / mioDAQ (about 1 s), setting its
+window waits for them: connecting the mioDAQ (about 1 s), setting its
 voltages and digital lines, the 200 ms grid measurement, the microscope's turrets
 (nosepiece, optical path, filter block), and the Time Tagger's settings and count
 plot.
@@ -403,7 +407,8 @@ Who waits for whom:
   `app/hardware/microscope.py`); the other waits. Normal reads and commands do
   not wait for each other.
 - **Imaging and the Waveform Generator page** share one generator. While one
-  uses it, the other is greyed out, and the grid measurement pauses.
+  uses it, the other is greyed out, and the grid measurement pauses. The digital
+  lines stay usable during an Imaging run, except the one it pulses.
 - **The GUI thread** never waits for a background job, except on closing and on
   disconnecting the pE-4000 while a command runs. It can also wait for
   `DRIVER_LOCK`.

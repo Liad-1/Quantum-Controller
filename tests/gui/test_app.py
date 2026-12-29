@@ -8,7 +8,7 @@ import app.gui.app as app_mod
 from app.config import SCAN_REQUIREMENTS
 from app.gui.app import App
 from app.gui.startup import make_application, parse_args
-from app.hardware.mydaq import SIMULATED
+from app.hardware.miodaq import SIMULATED
 from app.waveforms.signals import SCAN_X, SCAN_Y
 
 
@@ -94,8 +94,8 @@ def test_imaging_sends_the_scan_without_debug(make_window):
     assert (ao0_name, ao1_name) == (SCAN_X, SCAN_Y)
 
 
-def test_imaging_uses_the_mydaq_connected_in_instruments(make_window):
-    window = make_window(debug=True)  # offers the simulated myDAQ
+def test_imaging_uses_the_miodaq_connected_in_instruments(make_window):
+    window = make_window(debug=True)  # offers the simulated mioDAQ
     window.generator_page.device_panel.ui.device.setCurrentText(SIMULATED)
     assert window.generator_page.device_panel.connect_device()
     assert window.imaging_page.loopback_panel.ui.runButton.isEnabled()
@@ -129,7 +129,7 @@ def test_scan_is_online_when_its_devices_are_available(make_window, two_roles):
     assert status.text() == "", "no scan selected"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert status.text() == "Checking Optics (NikonTE2000), Photon counter (Time Tagger)…"
-    window.generator_page.checked.emit("myDAQ", False, "")  # not on Imaging's list
+    window.generator_page.checked.emit(False, "")  # not on Imaging's list
     window.scope_page.checked.emit(True, "")
     assert status.text() == "Checking Photon counter (Time Tagger)…"
     window.tagger_page.checked.emit(True, "")
@@ -156,16 +156,15 @@ def test_device_the_app_does_not_have_is_not_available(make_window, monkeypatch)
 def test_debug_lists_the_devices(make_window):
     window = make_window(debug=True)
     tab = window.ui.tabs.widget(2)
-    window.generator_page.checked.emit("myDAQ", True, "Connected: myDAQ1")
+    window.generator_page.checked.emit(True, "Connected: mioDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
     window.coolled_page.checked.emit(False, "No pE-4000 found.")
-    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(5)]
-    assert rows == [["myDAQ", "Available", "Connected: myDAQ1"],
-                    ["mioDAQ", "Checking…", ""],
+    rows = [[tab.table.item(r, c).text() for c in range(3)] for r in range(4)]
+    assert rows == [["mioDAQ", "Available", "Connected: mioDAQ1"],
                     ["NikonTE2000", "Not available", "Could not connect"],
                     ["Time Tagger", "Checking…", ""],
                     ["CoolLED pE-4000", "Not available", "No pE-4000 found."]]
-    assert tab.summary.text() == "Available at start-up: myDAQ"
+    assert tab.summary.text() == "Available at start-up: mioDAQ"
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     assert window.scan_tab.ui.status.text() == ""
 
@@ -173,7 +172,7 @@ def test_debug_lists_the_devices(make_window):
 def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     """The real start-up path, with no device found (debug: only simulated ones)."""
     import app.gui.microscope.session as scope_session
-    import app.gui.mydaq.device_panel as device_panel
+    import app.gui.miodaq.device_panel as device_panel
     import app.gui.coolled.session as light_session
     import app.gui.timetagger.session as tagger_session
 
@@ -181,7 +180,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
         raise FileNotFoundError("Micro-Manager install not found")
     window = make_window(debug=True)
     monkeypatch.setattr(scope_session, "find_mm", no_mm)
-    monkeypatch.setattr(device_panel, "find_devices", lambda simulated: [(SIMULATED, None)])
+    monkeypatch.setattr(device_panel, "find_devices", lambda simulated: [SIMULATED])
     monkeypatch.setattr(tagger_session, "list_taggers", lambda: [])
     monkeypatch.setattr(light_session, "find_ports", lambda: [])
     for page in (window.generator_page, window.scope_page, window.tagger_page,
@@ -189,7 +188,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
         page.startup()
     check = window.device_check
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
-    assert window.daq_session.connected, "to the simulated myDAQ, which does not count"
+    assert window.daq_session.connected, "to the simulated mioDAQ, which does not count"
     assert check.available() == []
     assert "Micro-Manager install not found" in check.results["NikonTE2000"][1]
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
@@ -197,44 +196,42 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     assert not window.coolled_page.session.connected, "never to the simulated one"
 
 
-def test_only_the_generator_kind_connected_is_available(make_window, monkeypatch):
+def test_the_connected_generator_is_available(make_window, monkeypatch):
     window = make_window()
     page = window.generator_page
 
     class FakeMioDaq:
-        name, kind = "mioDAQ1", "mioDAQ"
+        name = "mioDAQ1"
     def auto_connect(on_finished):
         window.daq_session.device = FakeMioDaq()
         on_finished()
     monkeypatch.setattr(page.device_panel, "auto_connect", auto_connect)
     page.startup()
-    results = window.device_check.results
-    assert results["mioDAQ"][0] and not results["myDAQ"][0]
-    assert results["myDAQ"][1] == "Not connected: the app uses the mioDAQ"
+    assert window.device_check.results["mioDAQ"][0]
     window.daq_session.device = None  # nothing real to close
 
 
 def test_one_available_substitute_is_enough(make_window, monkeypatch):
     monkeypatch.setattr(app_mod, "SCAN_REQUIREMENTS",
-                        {"Imaging": {"Photon counter": ["Time Tagger", "myDAQ"]}})
+                        {"Imaging": {"Photon counter": ["Time Tagger", "mioDAQ"]}})
     window = make_window()
     window.scan_tab.ui.selector.setCurrentText("Imaging")
     status, check = window.scan_tab.ui.status, window.device_check
-    counters = ["Time Tagger", "myDAQ"]
+    counters = ["Time Tagger", "mioDAQ"]
 
     window.tagger_page.checked.emit(False, "")
-    assert status.text().startswith("Checking"), "the myDAQ may still fill the role"
-    window.generator_page.checked.emit("myDAQ", True, "")
+    assert status.text().startswith("Checking"), "the mioDAQ may still fill the role"
+    window.generator_page.checked.emit(True, "")
     assert status.text() == "Online"
-    assert check.choose(counters) == "myDAQ"
+    assert check.choose(counters) == "mioDAQ"
 
     window.tagger_page.checked.emit(True, "")
     assert check.choose(counters) == "Time Tagger", "the preferred one"
 
     window.tagger_page.checked.emit(False, "")
-    window.generator_page.checked.emit("myDAQ", False, "")
+    window.generator_page.checked.emit(False, "")
     assert status.text() == ("Offline - not available: "
-                             "Photon counter (Time Tagger or myDAQ)")
+                             "Photon counter (Time Tagger or mioDAQ)")
 
 
 def test_scan_requirements_name_real_scans_and_devices(make_window):

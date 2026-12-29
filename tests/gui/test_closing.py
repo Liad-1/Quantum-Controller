@@ -24,9 +24,9 @@ from PySide6.QtCore import QTimer
 import app.gui.auto_loader as auto_loader
 import app.gui.coolled.session as coolled
 import app.gui.loading_screen as loading_screen
-import app.gui.mydaq.device_panel as device_panel
+import app.gui.miodaq.device_panel as device_panel
 import app.gui.timetagger.session as timetagger
-import app.hardware.mydaq as mydaq
+import app.hardware.miodaq as miodaq
 from app.hardware.ports import Port
 
 def find_devices(simulated=False):
@@ -35,7 +35,7 @@ def find_devices(simulated=False):
         time.sleep(300)  # as the NI driver without its NI Device Loader service
     return []
 
-mydaq.driver_problem = lambda: None
+miodaq.driver_problem = lambda: None
 device_panel.find_devices = find_devices
 timetagger.list_taggers = lambda: []
 coolled.find_ports = lambda: []

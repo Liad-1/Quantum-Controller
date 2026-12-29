@@ -58,7 +58,24 @@
        <property name="text"><string>µm</string></property>
       </widget>
      </item>
-     <item row="1" column="5">
+     <item row="2" column="0" colspan="3">
+      <widget class="QLabel" name="exposureLabel">
+       <property name="text"><string>Time per pixel</string></property>
+       <property name="toolTip"><string>How long each step of the scan is held, 0.01 to 1000 ms</string></property>
+      </widget>
+     </item>
+     <item row="2" column="3">
+      <widget class="QLineEdit" name="exposure">
+       <property name="maximumWidth"><number>60</number></property>
+       <property name="toolTip"><string>How long each step of the scan is held, 0.01 to 1000 ms</string></property>
+      </widget>
+     </item>
+     <item row="2" column="4">
+      <widget class="QLabel" name="exposureUnit">
+       <property name="text"><string>ms</string></property>
+      </widget>
+     </item>
+     <item row="2" column="5">
       <widget class="QPushButton" name="applyButton">
        <property name="text"><string>Apply</string></property>
       </widget>
@@ -78,6 +95,7 @@
   <tabstop>sizeY</tabstop>
   <tabstop>stepX</tabstop>
   <tabstop>stepY</tabstop>
+  <tabstop>exposure</tabstop>
   <tabstop>applyButton</tabstop>
  </tabstops>
  <resources/>

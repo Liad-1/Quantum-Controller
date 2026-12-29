@@ -1,15 +1,12 @@
 """
 Loopback test: play a waveform on ao0/ao1, record it on the device's two
-inputs (ai_channels: ai0, ai1 on a myDAQ; ai6, ai7 on a mioDAQ by default),
-and compare.
+inputs (ai_channels: ai6, ai7 by default), and compare.
 
 Wiring (differential inputs): AO0 and AO1 to the + sides of those inputs,
-ground to their - sides.
-  myDAQ:  AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- and AI1-.
-  mioDAQ: AO0 -> AI 6, AO1 -> AI 7, AO GND -> AI 14 and AI 15
-          (the - side of aiN is ai(N+8)).
+ground to their - sides (the - side of aiN is ai(N+8)):
+  AO0 -> AI 6, AO1 -> AI 7, AO GND -> AI 14 and AI 15.
 
-    result = run_loopback(device, waveform, rate)   # device from mydaq.open_device
+    result = run_loopback(device, waveform, rate)   # device from miodaq.open_device
     result.channels[0].gain, result.channels[0].offset_mV, ...
 
 analyze() is the pure-numpy part, usable on any recording.
@@ -19,7 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-CHANNEL_NAMES = ("ao0->ai0", "ao1->ai1")  # unless the device records on other inputs
+CHANNEL_NAMES = ("ao0->ai6", "ao1->ai7")  # unless the device records on other inputs
 FLAT_V = 1e-3  # a sent channel with less range than this is "constant"
 
 # Clarity ratings by SNR (dB): (minimum, word). 20 dB = noise 10 % of the
@@ -114,13 +111,15 @@ def analyze(sent, received, rate, oversample, notes=(), names=CHANNEL_NAMES):
                           oversample=oversample, channels=channels, notes=list(notes))
 
 
-def run_loopback(device, waveform, rate, oversample=10, on_chunk=None, stop=None):
+def run_loopback(device, waveform, rate, oversample=10, on_chunk=None, stop=None,
+                 pulse_line=None):
     """
     Play `waveform` (N, 2) once on `device`, record it back, and analyze.
     on_chunk(chunk (m, 2)) receives the recording as it arrives (live display).
-    Setting `stop` (a threading.Event) ends it early: raises mydaq.Stopped.
+    Setting `stop` (a threading.Event) ends it early: raises miodaq.Stopped.
+    pulse_line: a digital line that pulses at every step of the waveform.
     """
-    received, notes = device.play_and_record(waveform, rate, oversample, on_chunk, stop)
+    received, notes = device.play_and_record(waveform, rate, oversample, on_chunk, stop, pulse_line)
     names = tuple(f"ao{ch}->{ai}" for ch, ai in enumerate(device.ai_channels))
     return analyze(waveform, received, rate, oversample, notes, names)
 

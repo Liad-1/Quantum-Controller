@@ -1,12 +1,12 @@
 """
 Finding where the output starts in a recording that began before it
-(_find_start and _Aligner in app.hardware.mydaq).
+(_find_start and _Aligner in app.hardware.miodaq).
 """
 
 import numpy as np
 import pytest
 
-from app.hardware.mydaq import ALIGN_WINDOW_S, _Aligner, _find_start
+from app.hardware.miodaq import ALIGN_WINDOW_S, _Aligner, _find_start
 
 AI_RATE = 1000
 LEAD, LENGTH = 500, 1000  # samples: most the output can be late, and its length

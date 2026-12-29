@@ -25,14 +25,14 @@ removed from this list.
 - **Where:** `_sync_grid` in [loopback_panel.py](app/gui/imaging/loopback_panel.py),
   [device_widgets_panel.py](app/gui/microscope/device_widgets_panel.py)
 - **Status:** from code (the turret and shutter case is documented there)
-- **Problem:** the myDAQ is read on the GUI thread every 200 ms, and a read that gets
+- **Problem:** the mioDAQ is read on the GUI thread every 200 ms, and a read that gets
   no data waits about 5 s before it fails. Turret and shutter moves also run on the GUI
   thread, and block it until they finish.
 - **Fix:** move these calls to a background `Worker`.
 
 ### 6. Disconnecting hides a failure to set the outputs to 0 V
 
-- **Where:** `_close_dc_task` in [mydaq.py](app/hardware/mydaq.py)
+- **Where:** `_close_dc_task` in [miodaq.py](app/hardware/miodaq.py)
 - **Status:** reproduced with a fake device
 - **Problem:** if writing 0 V fails on Disconnect or when the app closes, the error is
   dropped. The status says "Not connected", although the outputs may still be at the
@@ -49,7 +49,7 @@ removed from this list.
   connected and Start only gives the error again. The user has to know to disconnect
   and reconnect. The microscope has the same gap (from code).
 - **Fix:** disconnect a device that no longer responds, as `DeviceSession.check` does
-  for the myDAQ.
+  for the mioDAQ.
 
 ### 8. Most of the program logs nothing
 
@@ -68,7 +68,7 @@ removed from this list.
 
 ### 10. No automated test covers the real microscope
 
-CI runs hardware tests for the myDAQ only, so it does not check that the bundled
+CI runs hardware tests for the mioDAQ only, so it does not check that the bundled
 [Micro-Manager drivers](drivers/micromanager/README.md) work with the microscope.
 
 ## Smaller issues
@@ -105,9 +105,9 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
 ### 16. The app and the hardware tests can still disturb each other
 
 - **Where:** the "Check Quantum Controller is closed" step in
-  [tests.yml](.github/workflows/tests.yml), `MyDaq` in [mydaq.py](app/hardware/mydaq.py)
+  [tests.yml](.github/workflows/tests.yml), `MioDaq` in [miodaq.py](app/hardware/miodaq.py)
 - **Status:** from code
-- **Problem:** the app resets the myDAQ when it connects and keeps its outputs
+- **Problem:** the app resets the mioDAQ when it connects and keeps its outputs
   open while connected. The hardware tests reset it too. The gate refuses to run
   the tests while the built app is open, but it misses two cases: the app opened
   while the tests run, and the app run from source (`python.exe`). Either one
@@ -118,7 +118,7 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
   and says the lab PC is running hardware tests instead of connecting. The app
   keeps its own lock file open while it runs (from source too), and the gate
   checks for that file instead of a process name. Other programs that use the
-  myDAQ, such as NI MAX test panels, would still not be caught. Worth doing if
+  mioDAQ, such as NI MAX test panels, would still not be caught. Worth doing if
   failed gate runs from this start happening.
 
 ## Missing features
@@ -135,7 +135,7 @@ CI runs hardware tests for the myDAQ only, so it does not check that the bundled
 
 At start-up the loading screen shows which instruments were connected, but the only
 driver the app checks for is NI-DAQmx (`driver_problem()` in
-[mydaq.py](app/hardware/mydaq.py)); without it the waveform generator's controls are
+[miodaq.py](app/hardware/miodaq.py)); without it the waveform generator's controls are
 greyed out with a message saying why. These are also needed and are not in the repo.
 Without one of them a single instrument fails, but the app still opens.
 

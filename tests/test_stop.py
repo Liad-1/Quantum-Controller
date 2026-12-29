@@ -1,5 +1,5 @@
 """
-Stopping MyDaq.play_and_record early, with fake NI tasks (no hardware).
+Stopping MioDaq.play_and_record early, with fake NI tasks (no hardware).
 """
 
 import threading
@@ -7,7 +7,7 @@ import threading
 import numpy as np
 import pytest
 
-from app.hardware.mydaq import MyDaq, Stopped
+from app.hardware.miodaq import MioDaq, Stopped
 
 
 class FakeTask:
@@ -23,9 +23,9 @@ class FakeTask:
 
 @pytest.fixture
 def daq(monkeypatch):
-    """(device, log): a MyDaq whose tasks only write what they do to the log."""
+    """(device, log): a MioDaq whose tasks only write what they do to the log."""
     log = []
-    device = MyDaq.__new__(MyDaq)  # no NI driver needed
+    device = MioDaq.__new__(MioDaq)  # no NI driver needed
     monkeypatch.setattr(device, "_close_dc_task", lambda: log.append("dc close"), raising=False)
     monkeypatch.setattr(device, "_open_dc_task", lambda: log.append("dc open at 0 V"),
                         raising=False)

@@ -1,7 +1,7 @@
 """
 ConnectPanel: find a Time Tagger (in debug mode also a simulated
 one) and connect.
-Layout: app/gui/ui/device_panel.ui (the same as the myDAQ's).
+Layout: app/gui/ui/device_panel.ui (the same as the mioDAQ's).
 """
 
 from PySide6.QtWidgets import QGroupBox

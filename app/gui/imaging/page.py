@@ -1,6 +1,6 @@
 """
 Imaging page: lays out the scan, DC and loopback panels, with the plot on the
-right. The last two use the myDAQ or mioDAQ connected in Instruments > Waveform Generator;
+right. The last two use the mioDAQ connected in Instruments > Waveform Generator;
 without one they are greyed out, and without the NI driver
 (session.driver_problem) the device line says so in red.
 Layout: app/gui/ui/imaging_page.ui.
@@ -13,16 +13,15 @@ from app.gui.imaging.loopback_panel import LoopbackPanel
 from app.gui.imaging.scan_panel import ScanPanel
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_imaging_page import Ui_ImagingPage
-from app.hardware.mydaq import SIMULATED
+from app.hardware.miodaq import SIMULATED
 
 
 class ImagingPage(QWidget):
-    def __init__(self, session, get_signal, clock_rate, simulated=False, parent=None):
+    def __init__(self, session, get_signal, simulated=False, parent=None):
         """
         session : the DeviceSession shared with the Waveform Generator page.
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name),
             the signal to send (SignalTab.build_waveform).
-        clock_rate : AO sample rate of that signal.
         simulated : simulated devices are offered too (debug mode), so one can
             still be connected without the NI driver.
         """
@@ -33,9 +32,9 @@ class ImagingPage(QWidget):
         self.simulated = simulated
         plot = self.ui.plot
 
-        self.scan_panel = ScanPanel(session, clock_rate)
+        self.scan_panel = ScanPanel(session)
         self.dc_panel = DcPanel(session)
-        self.loopback_panel = LoopbackPanel(session, get_signal, clock_rate,
+        self.loopback_panel = LoopbackPanel(session, get_signal,
                                             plot.figure, plot.canvas)
         for panel in (self.scan_panel, self.dc_panel, self.loopback_panel):
             self.ui.panelsLayout.addWidget(panel)
@@ -62,8 +61,8 @@ class ImagingPage(QWidget):
             text = device.name
         if device is not None and device.outputting:
             text += " - busy playing waves, see Instruments"
-        kind = device.kind if device is not None else "Waveform generator"
-        set_status(self.ui.deviceStatus, f"{kind}: {text}", warn=bool(problem))
+        name = "mioDAQ" if device is not None else "Waveform generator"
+        set_status(self.ui.deviceStatus, f"{name}: {text}", warn=bool(problem))
 
     def shutdown(self):
         """Stop a running test."""

@@ -28,7 +28,7 @@ from app.gui.loading_screen import FAILED, LOADED, LOADING, SCANNING, SKIPPED
 from app.gui.qtbase import Relay, Worker
 from app.hardware import coolled
 from app.hardware.microscope import SerialPort, UniblitzShutter
-from app.hardware.mydaq import KINDS
+from app.hardware.miodaq import MIODAQ
 from app.hardware.ports import list_ports
 
 STEP_MS = 200  # each port stays on "Scanning" this long, so it can be read
@@ -52,8 +52,8 @@ class Supported:
 # {instrument: how to recognize it}. A port is given to the first one that fits,
 # so the ones known by COM port only come last.
 SUPPORTED = {
-    # 3923 = National Instruments (the myDAQ is 755B; the mioDAQs have several)
-    "Waveform Generator": Supported(tuple(KINDS), usb_ids=(("3923", None),)),
+    # 3923 = National Instruments (the mioDAQs have several products)
+    "Waveform Generator": Supported((MIODAQ,), usb_ids=(("3923", None),)),
     # 151F = Opal Kelly, who make the USB board inside the Time Tagger
     "Time Tagger": Supported(("Time Tagger",), usb_ids=(("151F", None),)),
     "CoolLED pE-4000": Supported(("CoolLED pE-4000",), usb_ids=(coolled.USB_VID_PID,)),
@@ -189,7 +189,7 @@ class AutoLoader(QObject):
             if None in results:
                 continue
             del self._waiting[name]
-            # The kind connected (myDAQ or mioDAQ), else why none is
+            # The one that is available, else why none is
             available, details = max(results, key=lambda result: result[0])
             if available:
                 state, text = LOADED, f"Loaded. {details}"

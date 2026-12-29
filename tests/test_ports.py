@@ -10,7 +10,7 @@ from app.hardware.ports import Port, list_ports
 
 
 @pytest.mark.parametrize("name, hardware_id, device", [
-    ("USB port 1 (hub 1)", r"USB\VID_3923&PID_755B\0123", "Waveform Generator"),
+    ("USB port 1 (hub 1)", r"USB\VID_3923&PID_7B42\0123", "Waveform Generator"),
     ("USB port 1 (hub 1)", r"USB\VID_151F&PID_0120\1839", "Time Tagger"),
     ("COM7", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),
     ("COM4", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),  # not the microscope
@@ -26,15 +26,15 @@ def test_identify(name, hardware_id, device):
 
 
 def test_list_leaves_out_hubs_parts_and_the_usb_side_of_com_ports(monkeypatch):
-    usb = [r"USB\ROOT_HUB30\1", r"USB\VID_1111&PID_2222\HUB", r"USB\VID_3923&PID_755B\A",
-           r"USB\VID_3923&PID_755B&MI_00\B", r"USB\VID_0403&PID_6001\C"]
+    usb = [r"USB\ROOT_HUB30\1", r"USB\VID_1111&PID_2222\HUB", r"USB\VID_3923&PID_7B42\A",
+           r"USB\VID_3923&PID_7B42&MI_00\B", r"USB\VID_0403&PID_6001\C"]
     com = [r"FTDIBUS\VID_0403+PID_6001+C\0000", r"ACPI\PNP0501\0", r"ACPI\PNP0400\1"]
     values = {(com[0] + r"\Device Parameters", "PortName"): "COM10",
               (com[1] + r"\Device Parameters", "PortName"): "COM4",
               (com[2] + r"\Device Parameters", "PortName"): "LPT1",
               (usb[1], "Service"): "USBHUB3",
               (usb[2], "LocationInformation"): "Port_#0002.Hub_#0001",
-              (usb[2], "DeviceDesc"): "@oem87.inf,%mydaq.ddesc1%;NI myDAQ"}
+              (usb[2], "DeviceDesc"): "@oem87.inf,%device.ddesc1%;NI mioDAQ"}
     monkeypatch.setattr(ports_mod.sys, "platform", "win32")
     monkeypatch.setattr(ports_mod, "_device_ids",
                         lambda _which, kind: com if kind == ports_mod.BY_CLASS else usb)
@@ -43,7 +43,7 @@ def test_list_leaves_out_hubs_parts_and_the_usb_side_of_com_ports(monkeypatch):
     monkeypatch.setattr(ports_mod, "_serialcomm", lambda: ["COM4", "COM3"])
     found = list_ports()
     assert [port.name for port in found] == ["COM3", "COM4", "COM10", "USB port 2 (hub 1)"]
-    assert found[-1].description == "NI myDAQ"
+    assert found[-1].description == "NI mioDAQ"
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")

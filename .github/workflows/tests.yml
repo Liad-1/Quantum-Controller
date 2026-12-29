@@ -5,7 +5,7 @@
 #   * a push to a `to-master/<anything>` branch (a "direct commit"):
 #         git push origin HEAD:to-master/my-change
 #
-# The lab PC (which has the NI myDAQ attached) then:
+# The lab PC (which has the NI mioDAQ attached) then:
 #   1. checks out the candidate commit,
 #   2. combines it with the CURRENT master: fast-forward if the candidate
 #      already contains master, otherwise a merge commit,
@@ -24,8 +24,8 @@
 # the deploy key is used only for the final push. The lab PC has a single runner, so gate runs
 # queue one after another and master cannot move between test and push.
 #
-# The myDAQ on lab-pc must stay wired for the ANALOG loopback tests:
-#     AO0 -> AI0+, AO1 -> AI1+, AGND -> AI0- / AI1-, NO DIO wiring
+# The mioDAQ on lab-pc must stay wired for the ANALOG loopback tests:
+#     AO0 -> AI 6, AO1 -> AI 7, AO GND -> AI 14 and AI 15, NO DIO wiring
 # (see tests/conftest.py and tests/hardware/analog/conftest.py).
 
 name: Test and Merge to Master
@@ -112,14 +112,14 @@ jobs:
         with:
           modules: pytest
 
-      # The app resets the myDAQ when it connects and keeps its outputs open
+      # The app resets the mioDAQ when it connects and keeps its outputs open
       # while connected, so an open copy and the hardware tests would break each
       # other. This finds the built app (the desktop shortcut), not one run from
       # source with python.
       - name: Check Quantum Controller is closed
         run: |
           if (Get-Process QuantumController -ErrorAction SilentlyContinue) {
-            throw "Quantum Controller is open on the lab PC, and it uses the myDAQ the hardware tests need. Close it, then re-run this job."
+            throw "Quantum Controller is open on the lab PC, and it uses the mioDAQ the hardware tests need. Close it, then re-run this job."
           }
 
       - name: Run tests (non-hardware + analog hardware)
