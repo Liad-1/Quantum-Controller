@@ -98,11 +98,13 @@ class ScopeSession(QObject):
         self.notify()
 
     def wait(self):
-        """Block until a running call has finished (used on shutdown)."""
-        if self._worker is not None:
-            self._worker.join()
-            self._worker = None
+        """Block until a running call has finished (used on shutdown); its
+        callback is dropped. Returns its Worker, or None."""
+        worker, self._worker = self._worker, None
+        if worker is not None:
+            worker.join()
             self.busy = False
+        return worker
 
     # --- microscope calls -----------------------------------------------------------
     def open(self, on_done, on_error, port=None):
@@ -149,6 +151,18 @@ class ScopeSession(QObject):
                 unload_all(self.core)
         finally:
             self.notify()
+
+    def shutdown(self):
+        """On closing the app: wait for a running call, then close the shutter, turn
+        the lamp off and unload all devices (also if one of the two failed)."""
+        worker, scope = self.wait(), self.scope
+        if scope is None and worker is not None and worker.outcome[0] == "ok":
+            scope = worker.outcome[1][0]  # open()'s: connected, but not delivered yet
+        try:
+            if scope is not None:
+                scope.make_safe()
+        finally:
+            self.close()
 
     def write(self, label, /, **kwargs):
         """instrument.write(**kwargs), then read the instrument back.

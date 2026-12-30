@@ -23,10 +23,6 @@ SCAN_PATTERN     = 'raster'      # 'raster' (every line same direction) or
 SCAN_TYPE        = 'matrix'      # 'matrix' (2D) or 'vector' (1D line)
 EXPOSURE_MS      = 2.5           # exposure time per pixel (ms), 0.01 to 1000: how long
                                  # each step of the scan is held
-LIVE_POINT_MS    = 0             # Imaging live view: show each output sample
-                                 # this long (slow motion, so every point is seen);
-                                 # decimals allowed; below ~17 ms (60 Hz screen) points
-                                 # pass faster than the screen shows; 0 = real time
 MIODAQ_DEVICE     = 'Dev1'        # device selected by default in Instruments >
                                  # Waveform Generator, if found
 MIODAQ_INPUTS    = [6, 7]        # mioDAQ analog inputs that record ao0 and ao1

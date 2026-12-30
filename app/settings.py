@@ -48,10 +48,6 @@ def _number(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _not_negative(v):
-    return _number(v) and v >= 0
-
-
 def _exposure(v):
     return _number(v) and EXPOSURE_RANGE_MS[0] <= v <= EXPOSURE_RANGE_MS[1]
 
@@ -110,8 +106,6 @@ SETTINGS = {
                   "'matrix' (2D) or 'vector' (one line)", None),
     "EXPOSURE_MS": (_exposure, "a number from {:g} to {:g}".format(*EXPOSURE_RANGE_MS),
                     "Exposure time per pixel (ms): how long each step of the scan is held", None),
-    "LIVE_POINT_MS": (_not_negative, "0 or a positive number",
-                      "Live view: time each point is shown (ms); 0 = real time", None),
     "MIODAQ_DEVICE": (_text, "a name in quotes", "Name in NI MAX of the mioDAQ to select by default", None),
     "MIODAQ_INPUTS": (_input_pair, "two different whole numbers from 0 to 7",
                       "mioDAQ analog inputs that record ao0 and ao1 (e.g. [6, 7] = ai6, ai7)",

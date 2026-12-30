@@ -175,7 +175,7 @@ Timers that repeat:
 | Timer | Every | Active while |
 | --- | --- | --- |
 | Imaging grid: measure X / Y | 200 ms | no Imaging run is shown (measures only if the generator is connected and free) |
-| Imaging live view | 16 ms, or `LIVE_POINT_MS` if set | an Imaging run is recorded or played back |
+| Imaging live view | 16 ms | an Imaging run is recorded or played back |
 | Photon counts | 100 ms, within the live view's timer | an Imaging run counts photons |
 | Time Tagger count plot | 100 ms | counting |
 | pE-4000 state | 2 s | connected, and no command is waiting |
@@ -286,7 +286,7 @@ flowchart TD
     stop["stop the port scan:<br/>connect nothing more"]
     img["Imaging: stop a running test<br/>and wait for it"]
     gen["Waveform Generator: stop,<br/>analog outputs to 0 V,<br/>driven digital lines LOW"]
-    scope["Microscope: wait for a running call,<br/>unload the devices (frees the COM ports)"]
+    scope["Microscope: wait for a running call,<br/>close the shutter, lamp off,<br/>unload the devices (frees the COM ports)"]
     tagger["Time Tagger: wait for a running<br/>search or connection, free it"]
     light["pE-4000: LEDs and outputs off,<br/>unlock the pod, free the port"]
     loop["event loop returns"]
@@ -424,7 +424,7 @@ sequenceDiagram
     I-->>G: ended, outputs at 0 V
     Note over G: closes the generator
     M-->>G: running call ended
-    Note over G: unloads the microscope
+    Note over G: closes the shutter, lamp off,<br/>unloads the microscope
     T-->>G: running search or connection ended
     Note over G: frees the Time Tagger
     L-->>G: running command ended

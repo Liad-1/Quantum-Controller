@@ -8,12 +8,9 @@ the table of the final LoopbackResult.
 The live view plays the recording back rather than drawing whatever has
 arrived: the real mioDAQ delivers data in bursts (the first ~0.8 s is held
 back to line up the recording), which would jump over whole scan lines.
-Playback starts once PREBUFFER_S has arrived and then either
-* shows one output sample every LIVE_POINT_MS (config.py, slow motion, so
-  every point is seen; the Run button skips to the end once recording is
-  done), or
-* with LIVE_POINT_MS = 0, runs at the recording's own speed (a frame
-  every GRID_LIVE_MS).
+Playback starts once PREBUFFER_S has arrived and then runs at the recording's
+own speed (a frame every GRID_LIVE_MS); the Run button skips to the end once
+recording is done.
 
 Run refuses a scan that needs more voltage than the outputs allow, with an error
 message, before anything is sent.
@@ -43,7 +40,7 @@ import time
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QGroupBox
 
-from app.config import LIVE_POINT_MS, STEP_PULSE_LINE
+from app.config import STEP_PULSE_LINE
 from app.gui.qtbase import Worker, show_error
 from app.gui.ui.ui_loopback_panel import Ui_LoopbackPanel
 from app.hardware.loopback import format_table, run_loopback
@@ -197,7 +194,7 @@ class LoopbackPanel(QGroupBox):
 
     def _draw_live(self, live, recording_done):
         """Take the recording pieces from the worker and play the live plot
-        forward: one output sample (slow motion) or the time since the last call."""
+        forward by the time since the last call."""
         while True:
             try:
                 live.add(self._chunks.get_nowait())
@@ -208,9 +205,7 @@ class LoopbackPanel(QGroupBox):
         if self._t_last is None:  # wait for enough data before starting
             if live.filled < self._prebuffer and not recording_done:
                 return
-            self._t_last = self._t_start = now  # playback starts here, at the first point
-        elif LIVE_POINT_MS > 0:
-            live.step(OVERSAMPLE)
+            self._t_last = now  # playback starts here, at the first point
         else:
             live.advance(now - self._t_last)
         self._t_last = now
@@ -221,13 +216,7 @@ class LoopbackPanel(QGroupBox):
             live.grid_view.set_image(self.photons.image)
         live.draw()
 
-        if LIVE_POINT_MS > 0:
-            # Per point: the setting, or the real pace if drawing is slower
-            shown_points = live.shown // OVERSAMPLE
-            pace = (now - self._t_start) / shown_points if shown_points else 0.0
-            left = (1 - live.progress) * len(live.sent) * max(LIVE_POINT_MS / 1000, pace)
-        else:
-            left = self._duration * (1 - live.progress)
+        left = self._duration * (1 - live.progress)
         text = f"Showing {live.progress:.0%} ({left:.0f} s left)"
         if recording_done:
             self.ui.stopButton.setEnabled(False)  # the signal has ended
@@ -249,12 +238,8 @@ class LoopbackPanel(QGroupBox):
         skip = self._skip or self._stop.is_set()
         playing = not failed and not skip and not live.caught_up
         if not recording_done or playing:  # still recording, or still playing back
-            if LIVE_POINT_MS > 0:
-                interval = LIVE_POINT_MS
-            else:
-                interval = GRID_LIVE_MS
             spent_ms = (time.monotonic() - t_poll) * 1000  # drawing counts too
-            self._poll_timer.start(max(1, round(interval - spent_ms)))  # whole ms
+            self._poll_timer.start(max(1, round(GRID_LIVE_MS - spent_ms)))  # whole ms
             return
         kind, value = self._worker.outcome
         self._worker = None

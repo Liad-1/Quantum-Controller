@@ -51,6 +51,6 @@ class MicroscopeTab(QWidget):
         self.connect_panel.connect(finished, port)
 
     def shutdown(self):
-        """Let a running call finish, then unload the devices (frees the COM ports)."""
-        self.session.wait()
-        self.connect_panel.disconnect()
+        """Let a running call finish, close the shutter, turn the lamp off, then
+        unload the devices (frees the COM ports)."""
+        self.session.shutdown()

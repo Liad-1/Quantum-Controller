@@ -302,6 +302,7 @@ flowchart LR
     %% built on the session's core after a connect)
     sc_props --> sc_mmw
     sc_wid --> sc_mmw
+    sc_shut --> sc_mmw
     sc_mmw --> pymm
 
     %% microscope

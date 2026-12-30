@@ -34,6 +34,7 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
   wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
   The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
+  Closing the app also closes the microscope's shutter and turns its lamp off; **Disconnect** leaves both as they are.
 
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
