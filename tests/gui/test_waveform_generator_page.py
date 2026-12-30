@@ -10,6 +10,7 @@ from nidaqmx.constants import ProductCategory
 from PySide6.QtCore import Qt
 
 from app.config import STEP_PULSE_LINE
+from app.gui.main_window import SIZE
 from app.gui.miodaq import DeviceSession, WaveformGeneratorPage
 from app.gui.startup import make_application
 from app.hardware.miodaq import SIMULATED
@@ -233,6 +234,7 @@ def debug_page(qtbot):
     p = WaveformGeneratorPage(DeviceSession(), simulated=True,
                               signal_tab=tab)
     qtbot.addWidget(p)
+    p.resize(SIZE)  # as in the app: the plot has room for its labels
     p.show()
     yield p, tab
     p.shutdown()

@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "tests/gui/test_waveform_generator_page.py": {
-    "mtime": 1798622036.0,
-    "seen": 1798625368.4905293,
-    "ast_hash": "b07677d3200025f22922f8c52324720d",
+    "mtime": 1798627010.0,
+    "seen": 1798627028.3105724,
+    "ast_hash": "be8d22849bccaf54fce243f68f6b5429",
     "semantic_hash": ""
   },
   "app/gui/theme_switch.py": {
