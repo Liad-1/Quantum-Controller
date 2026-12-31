@@ -10,29 +10,25 @@ Layout: app/gui/ui/imaging_page.ui.
 from PySide6.QtWidgets import QWidget
 
 from app.gui.imaging.dc_panel import DcPanel
-from app.gui.imaging.loopback_panel import LoopbackPanel
+from app.gui.imaging.loopback_panel import LoopbackPanel, scan_signal
 from app.gui.imaging.photon_panel import PhotonPanel
 from app.gui.imaging.scan_panel import ScanPanel
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_imaging_page import Ui_ImagingPage
-from app.hardware.miodaq import SIMULATED
 
 
 class ImagingPage(QWidget):
-    def __init__(self, session, tagger_session, get_signal, simulated=False, parent=None):
+    def __init__(self, session, tagger_session, get_signal=scan_signal, parent=None):
         """
         session : the DeviceSession shared with the Waveform Generator page.
         tagger_session : the TaggerSession shared with the Time Tagger page.
         get_signal : callable -> (waveform (N, 2), ao0_name, ao1_name),
-            the signal to send (SignalTab.build_waveform).
-        simulated : simulated devices are offered too (debug mode), so one can
-            still be connected without the NI driver.
+            the signal to send: by default the scan set in config.py or here.
         """
         super().__init__(parent)
         self.ui = Ui_ImagingPage()
         self.ui.setupUi(self)
         self.session = session
-        self.simulated = simulated
         plot = self.ui.plot
 
         self.scan_panel = ScanPanel(session)
@@ -50,18 +46,16 @@ class ImagingPage(QWidget):
         self._update()
 
     def _update(self):
-        """Name the device in use: it may be the simulated one."""
+        """Name the device in use, or say why there is none."""
         device = self.session.device
         problem = self.session.problem
-        driver_problem = None if self.simulated else self.session.driver_problem
+        driver_problem = self.session.driver_problem
         if device is None and driver_problem:
             text, problem = f"not available. {driver_problem}", True
         elif problem:
             text = "stopped working - see Instruments"
         elif device is None:
             text = "not connected - see Instruments"
-        elif device.name == SIMULATED:
-            text = "simulated (no hardware)"
         else:
             text = device.name
         if device is not None and device.outputting:

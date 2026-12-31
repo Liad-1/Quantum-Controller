@@ -17,15 +17,16 @@ def page(qtbot, monkeypatch):
     # No background reads in the middle of a test's commands (tests call read())
     monkeypatch.setattr(session_mod, "POLL_MS", 10_000_000)
     make_application()
-    p = CoolLEDPage(simulated=True)
+    monkeypatch.setattr(session_mod, "find_ports", lambda: [SIMULATED])
+    p = CoolLEDPage()
     qtbot.addWidget(p)
+    p.connect_panel.refresh()
     p.show()
     yield p
     p.shutdown()
 
 
 def connect(page, qtbot):
-    page.connect_panel.ui.device.setCurrentText(SIMULATED)
     page.connect_panel.connect()
     qtbot.waitUntil(lambda: page.session.connected and not page.session.busy, timeout=3_000)
     page.session.unit.core.sent.clear()
@@ -40,14 +41,24 @@ def settle(page, qtbot):
 def test_panels_are_greyed_out_until_connected(page, qtbot):
     a = page.channel_panels["A"].ui
     assert not a.onButton.isEnabled() and not page.all_panel.ui.allOnButton.isEnabled()
-    assert page.connect_panel.ui.connectButton.isEnabled(), "the simulated unit is offered"
+    assert page.connect_panel.ui.connectButton.isEnabled(), "a unit was found"
     connect(page, qtbot)
     assert a.onButton.isEnabled() and page.outputs_panel.ui.ttlE.isEnabled()
-    assert "Connected: pE-4000 (no hardware)" == page.connect_panel.ui.status.text()
+    assert "Connected: pE-4000" in page.connect_panel.ui.status.text()
     assert "firmware 2.0.13" in page.unit_panel.ui.info.text()
     assert page.channel_panels["B"].ui.now.text() == "Now: 460 nm, off, 50%, selected"
     page.connect_panel.disconnect()
     assert not page.session.connected and not a.onButton.isEnabled()
+
+
+def test_refresh_finds_a_unit_plugged_in_later(page, monkeypatch):
+    ui = page.connect_panel.ui
+    monkeypatch.setattr(session_mod, "find_ports", lambda: [])
+    ui.refreshButton.click()
+    assert ui.device.count() == 0 and not ui.connectButton.isEnabled()
+    monkeypatch.setattr(session_mod, "find_ports", lambda: ["COM13"])
+    ui.refreshButton.click()
+    assert ui.device.currentText() == "COM13" and ui.connectButton.isEnabled()
 
 
 def test_channel_buttons(page, qtbot, errors):

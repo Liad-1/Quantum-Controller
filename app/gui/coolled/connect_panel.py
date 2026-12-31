@@ -1,6 +1,5 @@
 """
-ConnectPanel: find the pE-4000's COM ports (in debug mode also offer a
-simulated unit) and connect.
+ConnectPanel: find the pE-4000's COM ports and connect.
 Layout: app/gui/ui/device_panel.ui (the same as the mioDAQ's).
 """
 
@@ -8,7 +7,6 @@ from PySide6.QtWidgets import QGroupBox
 
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_device_panel import Ui_DevicePanel
-from app.hardware.coolled import SIMULATED
 
 NOT_FOUND = ("No pE-4000 found. Check that it is switched on and plugged into a "
              "motherboard USB port, and that CoolLED's USB driver is installed; "
@@ -16,15 +14,12 @@ NOT_FOUND = ("No pE-4000 found. Check that it is switched on and plugged into a 
 
 
 class ConnectPanel(QGroupBox):
-    def __init__(self, session, simulated=False, parent=None):
-        """simulated: offer a simulated pE-4000 too (debug mode)."""
+    def __init__(self, session, parent=None):
         super().__init__(parent)
-        self._extra = [SIMULATED] if simulated else []
         self.ui = Ui_DevicePanel()
         self.ui.setupUi(self)
         self.setTitle("CoolLED pE-4000")
         self.session = session
-        self.ui.device.addItems(self._extra)
         self.ui.device.setToolTip("The pE-4000's COM port (it has two; either works).")
         self.ui.refreshButton.setToolTip("Look for plugged-in pE-4000s again.")
         self.ui.refreshButton.clicked.connect(lambda: self.refresh())
@@ -50,14 +45,14 @@ class ConnectPanel(QGroupBox):
             if ports:
                 self._set_status(f"Found on {', '.join(ports)}")
             else:
-                self._set_status(NOT_FOUND + ("\nSimulated unit available." if self._extra else ""),
-                                 warn=not self._extra)
+                self._set_status(NOT_FOUND, warn=True)
         combo = self.ui.device
         current = combo.currentText()
         combo.clear()
-        combo.addItems([*ports, *self._extra])
+        combo.addItems(ports)
         if current in ports:
             combo.setCurrentText(current)
+        self._update()  # Connect needs a port to be listed
         return bool(ports)
 
     def _toggle(self):
@@ -73,8 +68,7 @@ class ConnectPanel(QGroupBox):
         def done():
             unit = self.session.unit
             fw = unit.versions.get("XFW_VER", "?")
-            self._set_status(f"Connected: {unit.model} (no hardware)" if port == SIMULATED
-                             else f"Connected: {unit.model} on {port}, firmware {fw}", ok=True)
+            self._set_status(f"Connected: {unit.model} on {port}, firmware {fw}", ok=True)
             on_finished()
 
         def failed(err):

@@ -1,5 +1,5 @@
 """
-LoopbackPanel: send the configured signal, record it back, show the result.
+LoopbackPanel: send the scan signal, record it back, show the result.
 
 The test itself is app.hardware.loopback.run_loopback; this panel runs it in
 a Worker thread, draws the recording live (LiveComparison), and then shows
@@ -48,7 +48,7 @@ from app.hardware.miodaq import Stopped, wiring
 from app.hardware.scan_axes import AXES, axis_channels, from_inputs, input_channels
 from app.plotting.compare import GRID, GridPosition, LiveComparison
 from app.waveforms.raster import check_scan_fits, get_scan, scan_rate
-from app.waveforms.signals import SCAN_SIGNALS
+from app.waveforms.signals import SCAN_SIGNALS, SCAN_X, SCAN_Y
 
 OVERSAMPLE = 10  # AI samples recorded per AO sample
 POLL_MS = 100    # delay before the first look for recorded data
@@ -66,6 +66,12 @@ def _timer(parent, slot):
     timer.setTimerType(Qt.TimerType.PreciseTimer)
     timer.timeout.connect(slot)
     return timer
+
+
+def scan_signal():
+    """(waveform (N, 2), ao0_name, ao1_name) of the scan set in config.py or on
+    the Imaging page."""
+    return get_scan()[0], SCAN_X, SCAN_Y
 
 
 class LoopbackPanel(QGroupBox):

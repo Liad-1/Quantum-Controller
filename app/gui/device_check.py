@@ -7,7 +7,7 @@ here. The results are kept for the whole session; connecting or disconnecting
 an instrument later does not change them.
 
 DeviceCheck - the results.
-DevicesTab  - the list of them (shown with --debug).
+DevicesTab  - the list of them, in the main window's Devices tab.
 """
 
 from PySide6.QtCore import QObject, Qt, Signal

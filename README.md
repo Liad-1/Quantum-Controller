@@ -15,7 +15,7 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 
 ## GUI
 
-The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
+The GUI is Qt (PySide6). Run it with `python main.py`. It has three tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
   app's name. **Imaging** sets the size and step of the scan, the exposure time per pixel and whether the scan is serpentine (every other line backwards) (remembered for
@@ -35,11 +35,9 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
   The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
   Closing the app also closes the microscope's shutter and turns its lamp off; **Disconnect** leaves both as they are.
+- **Devices**: which instruments were found at start-up, and why the others were not.
 
-`python main.py --debug` sets the Waveform Generator's analog outputs with the
-signal configuration (scan pattern, raster and serpentine scans per channel, a
-test plot), which also changes the signal Imaging sends. Without it, that signal
-is the scan in `app/config.py`, with the size, step, exposure time and pattern set on the Imaging page. Those are saved in
+The signal Imaging sends is the scan in `app/config.py`, with the size, step, exposure time and pattern set on the Imaging page. Those are saved in
 `settings.toml` (`SCAN_SIZE`, `STEP_SIZE`, `EXPOSURE_MS`, `SCAN_PATTERN`, `PHOTON_CHANNEL`, `PULSE_CHANNEL`) in the user data folder, and replace the ones in `config.py`
 also when run from source; delete these lines there to go back to `config.py`.
 
@@ -57,16 +55,13 @@ answer. A device that no port showed is also looked for
 through its own driver, for up to 3 s before the panel lists it as not loaded; the search then goes on in the background.
 
 A scan is shown as online if every role it needs (`SCAN_REQUIREMENTS` in `app/config.py`) has at least one
-available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
-lists what was found instead.
-
-`--debug` also offers a simulated mioDAQ, Time Tagger and pE-4000; without `--debug` the app only
-uses real hardware.
+available device, and offline otherwise, until the app is restarted. The **Devices** tab
+lists what was found.
 
 At start-up the app checks that the PC has the NI-DAQmx driver
 (`driver_problem()` in `app/hardware/miodaq.py`). If it is missing, the app
 still opens: the Waveform Generator page and Imaging's panels are greyed out,
-with a red message saying why. With `--debug` the simulated device still works.
+with a red message saying why.
 
 The Time Tagger needs the Swabian Time Tagger software, for its USB driver, and
 the `Swabian-TimeTagger` package, which is in `requirements-app.txt`. The rest of the

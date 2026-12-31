@@ -3,8 +3,7 @@ Entry point for the Quantum Controller GUI. The run itself is in app/app.py.
 
 Run from anywhere:
 
-    python main.py           # Scan config and Instruments tabs
-    python main.py --debug   # + Signal Configuration, Devices, simulated instruments
+    python main.py
 """
 
 from app.app import Application

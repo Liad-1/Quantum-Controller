@@ -23,7 +23,6 @@ from app.gui.main_window import MainWindow  # noqa: E402
 from app.gui.startup import (  # noqa: E402
     check_settings,
     make_application,
-    parse_args,
     set_class_icon,
 )
 
@@ -33,8 +32,7 @@ EXIT_WAIT_MS = 2000
 class Application:
     def __init__(self):
         """Exits with an error message if the settings can't be used."""
-        args, qt_args = parse_args()
-        self.qt_app = make_application(sys.argv[:1] + qt_args)
+        self.qt_app = make_application()
         self.window = MainWindow()
         set_class_icon(self.window)
         self.window.show_now()
@@ -43,7 +41,7 @@ class Application:
         from app.gui.app import App
 
         check_settings()
-        self.app = App(debug=args.debug)
+        self.app = App()
 
     def show(self):
         """Scan the ports and connect the devices it knows, then show the app in

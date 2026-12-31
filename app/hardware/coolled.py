@@ -295,7 +295,7 @@ def _level(level):
 
 class SimulatedSerial:
     """Stands in for the core and the unit: answers the commands PE4000 sends
-    as the lab's pE-4000 does (used with --debug and by the tests)."""
+    as the lab's pE-4000 does (used by the tests)."""
 
     def __init__(self):
         self.sent = []

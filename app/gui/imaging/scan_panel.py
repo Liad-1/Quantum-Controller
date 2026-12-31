@@ -45,7 +45,7 @@ class ScanPanel(QGroupBox):
         ui.serpentine.clicked.connect(self._set_serpentine)
         session.subscribe(self._update)
         self._show(get_scan())
-        self.show_pattern()
+        ui.serpentine.setChecked(config.SCAN_PATTERN == SERPENTINE)
         self._update()
 
     def _read(self):
@@ -101,10 +101,6 @@ class ScanPanel(QGroupBox):
         except (OSError, ValueError) as err:
             set_status(self.ui.scanStatus,
                        f"In use, but not saved for the next start: {err}", warn=True)
-
-    def show_pattern(self):
-        """Show the pattern in use (the signal configuration can change it too)."""
-        self.ui.serpentine.setChecked(config.SCAN_PATTERN == SERPENTINE)
 
     def _show(self, scan):
         """Show the scan in use."""

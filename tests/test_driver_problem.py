@@ -38,7 +38,6 @@ def test_package_missing(monkeypatch):
     monkeypatch.setattr(miodaq, "_import_error", ImportError("No module named 'nidaqmx'"))
     assert "nidaqmx Python package is missing" in miodaq.driver_problem()
     assert miodaq.find_devices() == []
-    assert miodaq.find_devices(simulated=True) == [miodaq.SIMULATED]
 
 
 def test_no_driver_on_macos(monkeypatch):

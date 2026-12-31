@@ -51,7 +51,7 @@ voltage than the outputs allow does not stop the start: Run refuses it (2.4).
 ```mermaid
 flowchart TD
     start(["main.py: Application()"])
-    args["read the options (--debug)<br/>make the QApplication"]
+    args["make the QApplication"]
     window["open the main window<br/>with the loading panel"]
     imports["import app/gui/app.py<br/>(takes seconds)"]
     settings{"settings valid?"}
@@ -135,7 +135,7 @@ flowchart TD
 | CoolLED pE-4000 | its USB vendor and product (`coolled.USB_VID_PID`) |
 | NikonTE2000 | its answer on an RS-232 port |
 
-Without `--debug`, the results also set the label of the selected scan
+The **Devices** tab lists the results. They also set the label of the selected scan
 (`SCAN_REQUIREMENTS` in `app/config.py`): **Online** if each role (optics, photon
 counter, waveform generator) has an available device, **Checking** while one is
 still being looked for, else **Offline**. It is only a label: it does not lock
@@ -277,8 +277,7 @@ If the outputs cannot be set back to 0 V, the run ends as an error that says so
 ### 2.5 Exit
 
 The run ends when the main window is closed, also while the loading panel is
-still shown. Before that it can only end at the check of the settings (2.1) or
-the command line options (`--help`, or a bad one).
+still shown. Before that it can only end at the check of the settings (2.1).
 
 ```mermaid
 flowchart TD

@@ -17,14 +17,13 @@ from app.gui.ui.ui_timetagger_page import Ui_TimeTaggerPage
 class TimeTaggerPage(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, simulated=False, parent=None):
-        """simulated: offer a simulated Time Tagger too (debug mode)."""
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = ui = Ui_TimeTaggerPage()
         ui.setupUi(self)
         self.session = TaggerSession(self)
 
-        self.connect_panel = ConnectPanel(self.session, simulated=simulated)
+        self.connect_panel = ConnectPanel(self.session)
         self.settings_panel = SettingsPanel(self.session)
         self.counts_panel = CountsPanel(self.session, self.settings_panel.channels,
                                         ui.plot.figure, ui.plot.canvas)
@@ -34,7 +33,6 @@ class TimeTaggerPage(QWidget):
 
     def startup(self):
         """Look for the device and connect to it; then emit `checked`."""
-        # Never connects to the simulated tagger, so connected = a real one
         self.connect_panel.auto_connect(lambda: self.checked.emit(
             self.session.connected, self.connect_panel.ui.status.text()))
 

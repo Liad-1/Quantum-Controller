@@ -1,5 +1,5 @@
 """
-Swabian Time Tagger, with a simulated one for use without hardware.
+Swabian Time Tagger, with a simulated one for the tests.
 
     tagger = open_tagger(list_taggers()[0])
     tagger.set_trigger_level(1, 0.5)

@@ -21,14 +21,13 @@ from app.hardware.coolled import LEDS
 class CoolLEDPage(QWidget):
     checked = Signal(bool, str)  # start-up connection ended: available, details
 
-    def __init__(self, simulated=False, parent=None):
-        """simulated: offer a simulated pE-4000 too (debug mode)."""
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = ui = Ui_CoolLEDPage()
         ui.setupUi(self)
         self.session = LightSession(self)
 
-        self.connect_panel = ConnectPanel(self.session, simulated=simulated)
+        self.connect_panel = ConnectPanel(self.session)
         self.unit_panel = UnitPanel(self.session)
         self.all_panel = AllPanel(self.session)
         self.outputs_panel = OutputsPanel(self.session)
@@ -40,7 +39,6 @@ class CoolLEDPage(QWidget):
 
     def startup(self):
         """Look for the device and connect to it; then emit `checked`."""
-        # Never connects to the simulated unit, so connected = a real one
         self.connect_panel.auto_connect(lambda: self.checked.emit(
             self.session.connected, self.connect_panel.ui.status.text()))
 

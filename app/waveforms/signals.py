@@ -4,13 +4,9 @@ Signal shapes that can be sent to the analog outputs (ao0, ao1) of the mioDAQ.
 Every signal has the same number of samples as the scan from
 waveforms/raster.py, played at scan_rate(), so all channels share one time base.
 
-Scan signals come in two modes:
-
-* Normal  - ao0 = "Scan X", ao1 = "Scan Y", both following the global scan
-            pattern (raster or serpentine). The GUI locks the channels.
-* Manual  - each channel picks any signal (signal_options()). The fast axis
-            gets separate raster and serpentine options; the slow axis is
-            identical in both patterns, so it gets a single "Scan <axis>".
+Imaging sends ao0 = "Scan X", ao1 = "Scan Y", both following the global scan
+pattern (raster or serpentine). On the Waveform Generator page each channel
+picks its own signal: a raster or serpentine scan, or one of WAVES.
 """
 
 from fractions import Fraction
@@ -65,34 +61,6 @@ USES_PARAMS = {
     DC:       {"offset"},
     ZERO:     set(),
 }
-
-
-def signal_options(fast_axis="x"):
-    """
-    Signals offered in a channel's dropdown in manual mode: raster and
-    serpentine versions of the fast axis, a single option for the slow axis,
-    then the waveforms.
-    """
-    if fast_axis == "y":
-        return [SCAN_X, RASTER_Y, SERPENTINE_Y] + WAVES
-    return [RASTER_X, SERPENTINE_X, SCAN_Y] + WAVES
-
-
-def closest_option(name, options, pattern):
-    """
-    Map a selected signal onto `options` when entering manual mode.
-
-    Keeps `name` if it is still offered. A scan signal becomes a scan signal
-    on the same axis, preferring the one that matches `pattern`.
-    """
-    if name in options or name not in SCAN_SIGNALS:
-        return name
-    axis = SCAN_SIGNALS[name][0]
-    same_axis = [o for o in options if o in SCAN_SIGNALS and SCAN_SIGNALS[o][0] == axis]
-    for option in same_axis:
-        if SCAN_SIGNALS[option][1] == pattern:
-            return option
-    return same_axis[0]
 
 
 def make_signal(name, scans, clock_rate, pattern=RASTER,
