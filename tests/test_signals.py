@@ -7,8 +7,8 @@ import pytest
 
 from app.waveforms.signals import (COSINE, DC, RASTER, RASTER_X, RASTER_Y, SAWTOOTH, SCAN_X,
                                    SCAN_Y, SERPENTINE, SERPENTINE_X, SERPENTINE_Y, SINE, SQUARE,
-                                   TRIANGLE, WAVES, ZERO, closest_option, loop_samples,
-                                   make_signal, make_wave, signal_options)
+                                   TRIANGLE, WAVES, ZERO, loop_samples, make_signal,
+                                   make_wave)
 
 SCANS = {RASTER: np.array([[1, 2], [3, 4], [5, 6]]),
          SERPENTINE: np.array([[10, 20], [30, 40], [50, 60]])}
@@ -56,20 +56,6 @@ def test_changing_a_scan_signal_leaves_the_scan_alone():
 def test_waves_are_as_long_as_the_scan(name):
     signal = make_signal(name, SCANS, 400, amplitude=1, frequency=50, offset=0.2)
     np.testing.assert_array_equal(signal, make_wave(name, 3, 400, 1, 50, 0.2))
-
-
-def test_only_the_fast_axis_offers_both_patterns():
-    assert signal_options("x") == [RASTER_X, SERPENTINE_X, SCAN_Y, *WAVES]
-    assert signal_options("y") == [SCAN_X, RASTER_Y, SERPENTINE_Y, *WAVES]
-
-
-@pytest.mark.parametrize("name, fast_axis, pattern, expected", [
-    (SINE, "x", RASTER, SINE), (SCAN_Y, "x", RASTER, SCAN_Y),  # still offered
-    (SCAN_X, "x", RASTER, RASTER_X), (SCAN_X, "x", SERPENTINE, SERPENTINE_X),
-    (SCAN_Y, "y", SERPENTINE, SERPENTINE_Y),
-    (SERPENTINE_Y, "x", SERPENTINE, SCAN_Y)])  # the slow axis has only one
-def test_closest_option_stays_on_the_same_axis(name, fast_axis, pattern, expected):
-    assert closest_option(name, signal_options(fast_axis), pattern) == expected
 
 
 @pytest.mark.parametrize("frequencies, samples", [

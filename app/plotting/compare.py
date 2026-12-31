@@ -32,7 +32,7 @@ VIEWS = [GRID, TIME, TRANSFER]
 
 
 def channel_color(ch):
-    """The line color of channel 0 or 1 (as in ao_outputs.py)."""
+    """The line color of channel 0 or 1."""
     return (theme.BLUE, theme.CORAL)[ch]
 
 

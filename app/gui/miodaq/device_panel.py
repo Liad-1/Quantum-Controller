@@ -1,11 +1,10 @@
 """
-DevicePanel: pick a mioDAQ (in debug mode also a simulated one), and connect /
-disconnect.
+DevicePanel: pick a mioDAQ, and connect / disconnect.
 
 Looking for devices runs on a background Worker: the NI driver can take
 minutes to answer (e.g. while its NI Device Loader service is stopped), and
-the window must not wait for it. Until the first search ends only the
-simulated device (debug mode) is listed.
+the window must not wait for it. Until the first search ends no
+device is listed.
 Layout: app/gui/ui/device_panel.ui.
 """
 
@@ -15,15 +14,13 @@ from PySide6.QtWidgets import QApplication, QGroupBox
 from app.config import MIODAQ_DEVICE
 from app.gui.qtbase import Relay, Worker, set_status
 from app.gui.ui.ui_device_panel import Ui_DevicePanel
-from app.hardware.miodaq import SIMULATED, find_devices
+from app.hardware.miodaq import find_devices
 
 
 class DevicePanel(QGroupBox):
-    def __init__(self, session, simulated=False, parent=None):
-        """simulated: offer simulated devices too (debug mode)."""
+    def __init__(self, session, parent=None):
         super().__init__(parent)
-        self.simulated = simulated
-        self._found = [SIMULATED] if simulated else []  # names from the last search
+        self._found = []  # names from the last search
         self._waiting = None  # callbacks for the running search, None when idle
         self._relay = Relay(self)
         self.ui = Ui_DevicePanel()
@@ -53,9 +50,8 @@ class DevicePanel(QGroupBox):
         self._waiting = [on_finished]
         self._set_status("Looking for mioDAQs…")
         self._update()
-        simulated = self.simulated
-        Worker(lambda: find_devices(simulated=simulated),
-               on_done=self._searched, on_error=lambda _err: self._searched([]),
+        Worker(find_devices, on_done=self._searched,
+               on_error=lambda _err: self._searched([]),
                relay=self._relay).start()
 
     def _searched(self, found):
@@ -86,15 +82,13 @@ class DevicePanel(QGroupBox):
             if not names:
                 self._set_status("No mioDAQ found. Check the USB cable and "
                                  "then press Refresh.", warn=True)
-            elif names == [SIMULATED]:
-                self._set_status("No mioDAQ found. Simulated device available.")
             else:
                 self._set_status("Not connected")
         self._update()
 
     def auto_connect(self, on_finished=lambda: None):
         """Look for devices, then connect to the first one that opens.
-        Otherwise, in debug mode, to the simulated one. Then on_finished()."""
+        Then on_finished()."""
         def connect():
             self._connect_found()
             on_finished()
@@ -104,26 +98,14 @@ class DevicePanel(QGroupBox):
     def _connect_found(self):
         failed = []
         for name in self.device_names():
-            if name == SIMULATED:
-                continue
             self.ui.device.setCurrentText(name)
             if self.connect_device():
                 self._set_status(f"Connected: {name} (found automatically)")
                 return
             failed.append(name)
-        problem = (f"Could not open {', '.join(failed)} (in use by NI MAX / "
-                   "LabVIEW, or unplugged?)")
-        if not self.simulated:
-            if failed:  # else refresh() has said that there is none
-                self._set_status(f"{problem}. Press Connect to retry.", warn=True)
-            return
-        self.ui.device.setCurrentText(SIMULATED)
-        self.connect_device()
-        if failed:
-            self._set_status(f"{problem} - using the simulated device. "
-                             "Press Disconnect, then Connect to retry.", warn=True)
-        else:
-            self._set_status("No mioDAQ found - connected to the simulated device.")
+        if failed:  # else refresh() has said that there is none
+            self._set_status(f"Could not open {', '.join(failed)} (in use by NI MAX / "
+                             "LabVIEW, or unplugged?). Press Connect to retry.", warn=True)
 
     def _toggle(self):
         if self.session.connected:
@@ -144,8 +126,7 @@ class DevicePanel(QGroupBox):
                              "LabVIEW or other scripts using the mioDAQ.", warn=True)
             return False
         else:
-            note = " (no hardware)" if name == SIMULATED else ""
-            self._set_status(f"Connected: {name}{note}")
+            self._set_status(f"Connected: {name}")
             return True
         finally:
             QApplication.restoreOverrideCursor()

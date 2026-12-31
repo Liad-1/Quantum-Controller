@@ -30,7 +30,7 @@ import app.hardware.flipper as flipper
 import app.hardware.miodaq as miodaq
 from app.hardware.ports import Port
 
-def find_devices(simulated=False):
+def find_devices():
     print("searching", flush=True)
     if stuck:
         time.sleep(300)  # as the NI driver without its NI Device Loader service

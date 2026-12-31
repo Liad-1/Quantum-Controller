@@ -56,7 +56,7 @@ flowchart TD
 ## 2. Module dependencies
 
 Solid arrow: real use (classes, functions). Dotted arrow: only constants,
-exceptions or types (`SIMULATED`, `AO_LIMIT_V`, `Stopped`, `TE2000Hub`, ...).
+exceptions or types (`MIODAQ`, `AO_LIMIT_V`, `Stopped`, `TE2000Hub`, ...).
 
 Left out to keep it readable, because nearly every module imports them:
 `app/config.py`, `app/settings.py`, `app/theme.py`, `app/gui/qtbase.py`
@@ -78,13 +78,12 @@ flowchart LR
     end
 
     subgraph gui["app/gui"]
-        startup["startup.py<br/>options, Qt application,<br/>settings check"]
+        startup["startup.py<br/>Qt application,<br/>settings check"]
         loader["auto_loader.py<br/>AutoLoader"]
         App["app.py<br/>App window"]
         selector["selector_tab.py"]
         devcheck["device_check.py<br/>DevicesTab"]
         title["title_page.py"]
-        sigtab["signal_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -149,7 +148,6 @@ flowchart LR
     App -.-> h_miodaq
     App --> title
     App --> sc_tab
-    App --> sigtab
     App --> themesw
     App --> devcheck
     App --> selector
@@ -169,8 +167,6 @@ flowchart LR
 
     subgraph pl["app/plotting"]
         compare["compare.py"]
-        beam["beam_path.py"]
-        ao["ao_outputs.py"]
     end
 
     subgraph hw["app/hardware"]
@@ -188,7 +184,6 @@ flowchart LR
             md_sess["session.py<br/>DeviceSession"]
             md_page["page.py<br/>WaveformGeneratorPage"]
         end
-        sigtab["signal_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -211,7 +206,6 @@ flowchart LR
     md_page --> md_dev
     md_out --> signals
     md_out --> channel
-    md_page -.-> h_miodaq
     md_dev --> h_miodaq
     md_page --> md_out
     md_out --> raster
@@ -222,14 +216,8 @@ flowchart LR
     %% hardware -> SDKs
     h_miodaq --> nidaqmx
 
-    %% scan config / signal tab
-    sigtab --> channel
-    sigtab --> raster
-    sigtab --> signals
-    sigtab -.-> h_miodaq
-    sigtab --> ao
-    sigtab --> beam
-    channel --> signals
+    %% channel panel
+    channel -.-> signals
 
     %% imaging
     im_loop --> raster
@@ -241,7 +229,6 @@ flowchart LR
     im_page --> im_dc
     im_loop --> h_miodaq
     im_dc --> h_axes
-    im_page -.-> h_miodaq
     im_page --> im_loop
     im_page --> im_photon
     im_photon --> raster
@@ -313,7 +300,6 @@ flowchart LR
     tt_sess --> h_tt
     tt_page --> tt_set
     tt_page --> tt_conn
-    tt_conn -.-> h_tt
     tt_page --> tt_sess
 
     %% microscope GUI -> its copied widgets (bypass app/hardware,
@@ -358,12 +344,10 @@ flowchart LR
     cl_chan -.-> h_cl
     cl_sess --> h_cl
     h_cl --> h_scope
-    cl_conn -.-> h_cl
 
     %% flipper mirrors (their button has the shutter's icons)
     fl_page --> fl_mirror
     fl_page --> fl_sess
-    fl_page -.-> h_fl
     fl_mirror --> sc_mmw
     fl_sess --> h_fl
 

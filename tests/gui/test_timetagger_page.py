@@ -15,14 +15,15 @@ import app.hardware.timetagger as tagger_mod
 from app import config
 from app.gui.startup import make_application
 from app.gui.timetagger import TimeTaggerPage
-from app.hardware.timetagger import SimulatedTagger, TimeTaggerDevice
+from app.hardware.timetagger import SIMULATED, SimulatedTagger, TimeTaggerDevice
 
 
 @pytest.fixture
 def page(qtbot):
     make_application()
-    p = TimeTaggerPage(simulated=True)
+    p = TimeTaggerPage()
     qtbot.addWidget(p)
+    p.connect_panel._set_serials([SIMULATED])  # as if the search had found it
     p.show()
     yield p
     p.shutdown()
@@ -39,7 +40,7 @@ def test_connect_and_disconnect(page, qtbot):
     connect(page, qtbot)
     assert page.settings_panel.isEnabled()
     assert page.settings_panel.ui.channel.count() == 8
-    assert "no hardware" in page.connect_panel.ui.status.text()
+    assert "Connected: Simulated Time Tagger" in page.connect_panel.ui.status.text()
     page.connect_panel.disconnect()
     assert not page.session.connected
     assert not page.settings_panel.isEnabled()
@@ -189,10 +190,10 @@ def test_missing_library_is_explained(page, qtbot, monkeypatch, installed, messa
     qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
     assert message in page.connect_panel.ui.status.text()
     assert not page.session.connected
-    assert page.connect_panel.ui.connectButton.isEnabled()
+    assert page.connect_panel.ui.refreshButton.isEnabled(), "can be retried"
 
 
-def test_no_simulated_tagger_in_normal_mode(qtbot, monkeypatch):
+def test_no_tagger_found(qtbot, monkeypatch):
     make_application()
     page = TimeTaggerPage()
     qtbot.addWidget(page)
@@ -202,7 +203,7 @@ def test_no_simulated_tagger_in_normal_mode(qtbot, monkeypatch):
     page.connect_panel.refresh()
     qtbot.waitUntil(lambda: not page.session.busy, timeout=2_000)
     assert ui.device.count() == 0 and not ui.connectButton.isEnabled()
-    assert "imulated" not in ui.status.text()
+    assert "No Time Tagger found" in ui.status.text()
     assert ui.refreshButton.isEnabled()
 
 

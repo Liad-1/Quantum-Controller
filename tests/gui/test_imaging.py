@@ -56,7 +56,7 @@ def test_panels_disabled_until_connected(page):
 def test_status_names_the_device(page):
     assert "not connected" in page.ui.deviceStatus.text()
     connect_simulated(page)
-    assert page.ui.deviceStatus.text() == "mioDAQ: simulated (no hardware)"
+    assert page.ui.deviceStatus.text() == "mioDAQ: Simulated"
 
 
 def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_problem):
@@ -70,15 +70,6 @@ def test_without_driver_the_panels_are_greyed_out_and_it_says_why(qtbot, driver_
     status = t.ui.deviceStatus
     assert status.isEnabled() and status.property("status") == "warn"
     assert "NI-DAQmx driver is not installed" in status.text()
-
-
-def test_without_driver_debug_mode_can_still_connect_the_simulated_device(qtbot, driver_problem):
-    make_application()
-    driver_problem("The NI-DAQmx driver is not installed.")
-    t = ImagingPage(DeviceSession(), TaggerSession(), get_signal=small_signal,
-                    simulated=True)
-    qtbot.addWidget(t)
-    assert "not connected" in t.ui.deviceStatus.text()
 
 
 def test_dc_step_go_to_and_zero(page, qtbot):
@@ -279,7 +270,7 @@ def test_new_scan_is_used_everywhere_and_saved(qtbot, scan_file):
                                          "EXPOSURE_MS": 2.5}
     assert (config.SCAN_SIZE, config.STEP_SIZE) == ([4, 2], [0.5, 0.25])
     assert page.scan_panel.ui.scanStatus.text().startswith("9 × 9 pixels")
-    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0], get_scan()[0])
+    np.testing.assert_array_equal(page.loopback_panel.get_signal()[0], get_scan()[0])
     np.testing.assert_allclose(page.dc_panel.bounds_um, [(-2, 2), (-1, 1)])
     assert page.dc_panel.step_um == [0.5, 0.25]
     assert [len(c) for c in page.loopback_panel._grid_um] == [9, 9]
@@ -301,14 +292,13 @@ def test_unusable_scan_is_refused(page, scan_file, size, step, message):
     assert (config.SCAN_SIZE, config.STEP_SIZE) == before and not scan_file.exists()
 
 
-@pytest.mark.parametrize("debug", [False, True])
 def test_app_opens_with_a_scan_that_does_not_fit_and_run_refuses_it(
-        qtbot, monkeypatch, errors, debug):
+        qtbot, monkeypatch, errors):
     make_application()
     monkeypatch.setattr(config, "SCAN_SIZE", [500, 5])  # X up to 250 um = 17.9 V
     monkeypatch.setattr(config, "STEP_SIZE", [5, 1])
     check_settings()  # does not exit
-    window = App(debug=debug)
+    window = App()
     qtbot.addWidget(window)
     page = window.imaging_page
     connect_simulated(page)
@@ -388,28 +378,13 @@ def test_serpentine_is_used_everywhere_and_saved(qtbot, scan_file):
     box.click()
     assert config.SCAN_PATTERN == "serpentine"
     assert read_settings(scan_file) == {"SCAN_PATTERN": "serpentine"}
-    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0],
+    np.testing.assert_array_equal(page.loopback_panel.get_signal()[0],
                                   get_scan("serpentine")[0])
     assert page.scan_panel.ui.sizeX.text() == "4" and config.SCAN_SIZE == [5, 5]
     box.click()
     assert read_settings(scan_file) == {"SCAN_PATTERN": "raster"}
-    np.testing.assert_array_equal(window.signal_tab.build_waveform()[0], get_scan("raster")[0])
+    np.testing.assert_array_equal(page.loopback_panel.get_signal()[0], get_scan("raster")[0])
     page.shutdown()
-
-
-def test_pattern_of_the_signal_configuration_is_shown_and_kept(qtbot):
-    make_application()
-    window = App(debug=True)
-    qtbot.addWidget(window)
-    panel, tab = window.imaging_page.scan_panel, window.signal_tab
-    assert not tab.ui.scanBox.isEnabled()  # until a generator is connected
-    connect_simulated(window.imaging_page)
-    next(b for b in tab.pattern_group.buttons() if b.property("value") == "serpentine").click()
-    assert panel.ui.serpentine.isChecked()
-    type_scan(panel, (4, 4), (1, 1))
-    panel.apply()
-    assert tab.pattern() == "serpentine" and panel.ui.serpentine.isChecked()
-    window.close()
 
 
 def test_serpentine_run_puts_the_counts_in_the_right_pixels(photon_page, qtbot):

@@ -1,6 +1,5 @@
 """
-ConnectPanel: find a Time Tagger (in debug mode also a simulated
-one) and connect.
+ConnectPanel: find a Time Tagger and connect.
 Layout: app/gui/ui/device_panel.ui (the same as the mioDAQ's).
 """
 
@@ -8,18 +7,14 @@ from PySide6.QtWidgets import QGroupBox
 
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_device_panel import Ui_DevicePanel
-from app.hardware.timetagger import SIMULATED
 
 
 class ConnectPanel(QGroupBox):
-    def __init__(self, session, simulated=False, parent=None):
-        """simulated: offer a simulated Time Tagger too (debug mode)."""
+    def __init__(self, session, parent=None):
         super().__init__(parent)
-        self._extra = [SIMULATED] if simulated else []
         self.ui = Ui_DevicePanel()
         self.ui.setupUi(self)
         self.session = session
-        self.ui.device.addItems(self._extra)
         self.ui.refreshButton.clicked.connect(lambda: self.refresh())
         self.ui.connectButton.clicked.connect(self._toggle)
         session.subscribe(self._update)
@@ -35,9 +30,7 @@ class ConnectPanel(QGroupBox):
         def done(serials):
             self._set_serials(serials)
             if not serials:
-                self._set_status("No Time Tagger found. Simulated device available."
-                                 if self._extra else
-                                 "No Time Tagger found. Check the USB cable, then press Refresh.")
+                self._set_status("No Time Tagger found. Check the USB cable, then press Refresh.")
             elif then_connect:
                 self.connect(on_finished)
                 return
@@ -47,8 +40,7 @@ class ConnectPanel(QGroupBox):
 
         def failed(err):
             self._set_serials([])
-            self._set_status(f"{err}\nSimulated device available." if self._extra else str(err),
-                             warn=True)
+            self._set_status(str(err), warn=True)
             on_finished()
 
         self.session.scan(done, failed)
@@ -57,7 +49,7 @@ class ConnectPanel(QGroupBox):
         combo = self.ui.device
         current = combo.currentText()
         combo.clear()
-        combo.addItems([*serials, *self._extra])
+        combo.addItems(serials)
         if current in serials:  # else the first one found
             combo.setCurrentText(current)
 
@@ -74,8 +66,7 @@ class ConnectPanel(QGroupBox):
 
         def done():
             device = self.session.device
-            self._set_status(f"Connected: {device.model} (no hardware)" if serial == SIMULATED
-                             else f"Connected: {device.model}, serial {device.serial}")
+            self._set_status(f"Connected: {device.model}, serial {device.serial}")
             on_finished()
 
         def failed(err):

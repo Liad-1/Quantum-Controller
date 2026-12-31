@@ -11,7 +11,6 @@ from app.gui.flippers.mirror_panel import MirrorPanel
 from app.gui.flippers.session import FlipperSession
 from app.gui.qtbase import set_status
 from app.gui.ui.ui_flipper_page import Ui_FlipperPage
-from app.hardware.flipper import SIMULATED
 
 NOT_FOUND = ("No flipper mirror found. Check that it is plugged in and has power, "
              "then scan again.")
@@ -20,13 +19,12 @@ NOT_FOUND = ("No flipper mirror found. Check that it is plugged in and has power
 class FlipperPage(QWidget):
     checked = Signal(bool, str)  # start-up scan ended: available, details
 
-    def __init__(self, simulated=False, parent=None):
-        """simulated: add simulated mirrors to the ones found (debug mode)."""
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = ui = Ui_FlipperPage()
         ui.setupUi(self)
         self.panels = {}  # serial -> MirrorPanel
-        self.session = FlipperSession(simulated, self)
+        self.session = FlipperSession(self)
         ui.scanButton.clicked.connect(lambda: self.session.scan())
         self.session.changed.connect(self._update)
         self._update()
@@ -41,9 +39,8 @@ class FlipperPage(QWidget):
         self.session.shutdown()
 
     def _connected(self):
-        """The serial numbers of the real mirrors in use."""
-        return [m.serial for m in self.session.mirrors
-                if m.connected and m.serial not in SIMULATED]
+        """The serial numbers of the mirrors in use."""
+        return [m.serial for m in self.session.mirrors if m.connected]
 
     def _update(self):
         session, ui = self.session, self.ui

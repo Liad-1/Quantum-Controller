@@ -1,5 +1,5 @@
 """
-The main window: tabs, select boxes, --debug and shutdown.
+The main window: tabs, select boxes, the Devices tab and shutdown.
 """
 
 import pytest
@@ -7,16 +7,16 @@ import pytest
 import app.gui.app as app_mod
 from app.config import SCAN_REQUIREMENTS
 from app.gui.app import App
-from app.gui.startup import make_application, parse_args
+from app.gui.startup import make_application
 from app.hardware.miodaq import SIMULATED
 from app.waveforms.signals import SCAN_X, SCAN_Y
 
 
 @pytest.fixture
 def make_window(qtbot):
-    def make(**kwargs):
+    def make():
         make_application()
-        w = App(**kwargs)
+        w = App()
         qtbot.addWidget(w)
         w.show()
         return w
@@ -31,10 +31,8 @@ def _choices(tab):
     return [tab.ui.selector.itemText(i) for i in range(tab.ui.selector.count())]
 
 
-def test_two_tabs_by_default(make_window):
-    window = make_window()
-    assert _tabs(window) == ["Scan config", "Instruments"]
-    assert not window.signal_tab.isVisible()
+def test_tabs(make_window):
+    assert _tabs(make_window()) == ["Scan config", "Instruments", "Devices"]
 
 
 def test_scan_config_starts_blank_with_the_title(make_window):
@@ -52,28 +50,11 @@ def test_window_has_the_logo(make_window):
     assert {16, 32, 256} <= sizes, "the logo loads, with its small versions"
 
 
-def test_debug_puts_the_signal_configuration_in_the_generator(make_window):
-    window = make_window(debug=True)
-    assert _tabs(window) == ["Scan config", "Instruments", "Devices"]
-    window.ui.tabs.setCurrentWidget(window.instruments_tab)
-    window.instruments_tab.ui.selector.setCurrentText("Waveform Generator")
-    assert window.signal_tab.isVisible()
-    assert window.generator_page.ui.analogBox.isAncestorOf(window.signal_tab)
-
-
-@pytest.mark.parametrize("debug", [False, True])
-def test_simulated_instruments_only_with_debug(make_window, debug):
-    window = make_window(debug=debug)
+def test_no_simulated_instruments_are_offered(make_window):
+    window = make_window()
     for panel in (window.generator_page.device_panel, window.tagger_page.connect_panel,
                   window.coolled_page.connect_panel):
-        names = [panel.ui.device.itemText(i) for i in range(panel.ui.device.count())]
-        assert any("Simulated" in name for name in names) == debug
-
-
-def test_debug_option():
-    assert not parse_args([])[0].debug
-    args, qt_args = parse_args(["--debug", "-style", "fusion"])
-    assert args.debug and qt_args == ["-style", "fusion"]
+        assert panel.ui.device.count() == 0
 
 
 def test_select_box_switches_instrument(make_window):
@@ -89,15 +70,15 @@ def test_select_box_switches_instrument(make_window):
         assert [p.isVisible() for p in pages.values()] == [p is page for p in pages.values()]
 
 
-def test_imaging_sends_the_scan_without_debug(make_window):
+def test_imaging_sends_the_scan(make_window):
     window = make_window()
     _, ao0_name, ao1_name = window.imaging_page.loopback_panel.get_signal()
     assert (ao0_name, ao1_name) == (SCAN_X, SCAN_Y)
 
 
 def test_imaging_uses_the_miodaq_connected_in_instruments(make_window):
-    window = make_window(debug=True)  # offers the simulated mioDAQ
-    window.generator_page.device_panel.ui.device.setCurrentText(SIMULATED)
+    window = make_window()
+    window.generator_page.device_panel._searched([SIMULATED])  # as if found
     assert window.generator_page.device_panel.connect_device()
     assert window.imaging_page.loopback_panel.ui.runButton.isEnabled()
 
@@ -154,9 +135,9 @@ def test_device_the_app_does_not_have_is_not_available(make_window, monkeypatch)
     assert window.scan_tab.ui.status.text() == "Offline - not available: Photon source (Other)"
 
 
-def test_debug_lists_the_devices(make_window):
-    window = make_window(debug=True)
-    tab = window.ui.tabs.widget(2)
+def test_devices_tab_lists_the_devices(make_window):
+    window = make_window()
+    tab = window.devices_tab
     window.generator_page.checked.emit(True, "Connected: mioDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
     window.coolled_page.checked.emit(False, "No pE-4000 found.")
@@ -166,12 +147,10 @@ def test_debug_lists_the_devices(make_window):
                     ["Time Tagger", "Checking…", ""],
                     ["CoolLED pE-4000", "Not available", "No pE-4000 found."]]
     assert tab.summary.text() == "Available at start-up: mioDAQ"
-    window.scan_tab.ui.selector.setCurrentText("Imaging")
-    assert window.scan_tab.ui.status.text() == ""
 
 
 def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
-    """The real start-up path, with no device found (debug: only simulated ones)."""
+    """The real start-up path, with no device found."""
     import app.gui.microscope.session as scope_session
     import app.gui.miodaq.device_panel as device_panel
     import app.gui.coolled.session as light_session
@@ -179,9 +158,9 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
 
     def no_mm(_path):
         raise FileNotFoundError("Micro-Manager install not found")
-    window = make_window(debug=True)
+    window = make_window()
     monkeypatch.setattr(scope_session, "find_mm", no_mm)
-    monkeypatch.setattr(device_panel, "find_devices", lambda simulated: [SIMULATED])
+    monkeypatch.setattr(device_panel, "find_devices", lambda: [])
     monkeypatch.setattr(tagger_session, "list_taggers", lambda: [])
     monkeypatch.setattr(light_session, "find_ports", lambda: [])
     for page in (window.generator_page, window.scope_page, window.tagger_page,
@@ -189,12 +168,11 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
         page.startup()
     check = window.device_check
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
-    assert window.daq_session.connected, "to the simulated mioDAQ, which does not count"
     assert check.available() == []
+    assert "No mioDAQ found" in check.results["mioDAQ"][1]
     assert "Micro-Manager install not found" in check.results["NikonTE2000"][1]
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
     assert "No pE-4000 found" in check.results["CoolLED pE-4000"][1]
-    assert not window.coolled_page.session.connected, "never to the simulated one"
     assert "No flipper mirror found" in check.results["Flipper Mirrors"][1]
 
 

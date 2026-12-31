@@ -25,8 +25,9 @@ inputs that record them, MIODAQ_INPUTS in config.py (ai6, ai7 by default).
 Arrays are always (samples, 2): column 0 = ao0 / ai_channels[0], column 1 =
 ao1 / ai_channels[1].
 
-Without the NI driver, or without the nidaqmx package, only the simulated
-device is offered; driver_problem() says why real ones can't be used.
+SIMULATED opens a device without hardware, for the tests; the app never offers it.
+Without the NI driver, or without the nidaqmx package, only that one works;
+driver_problem() says why real ones can't be used.
 """
 
 import contextlib
@@ -248,15 +249,13 @@ def driver_problem():
     return None
 
 
-def find_devices(simulated=False):
-    """Names of the connected mioDAQs. With simulated=True also the ones
-    simulated in NI MAX, and SIMULATED (always last)."""
+def find_devices():
+    """Names of the connected mioDAQs, without the ones simulated in NI MAX."""
     try:
-        found = [d.name for d in System.local().devices
-                 if _is_miodaq(d) and (simulated or not d.is_simulated)]
+        return [d.name for d in System.local().devices
+                if _is_miodaq(d) and not d.is_simulated]
     except Exception:  # the NI driver is missing
-        found = []
-    return found + [SIMULATED] if simulated else found
+        return []
 
 
 def ai_channels():

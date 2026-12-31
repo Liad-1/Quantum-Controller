@@ -6,9 +6,6 @@ Outputs: the channels of the connected waveform generator, on its page.
   A channel can also send a raster or serpentine scan (X or Y, as set in
   config.py or on the Imaging page); then all of them play at the scan's scan_rate(), the scan's
   length repeated, as Imaging sends it.
-  In debug mode the signal configuration (SignalTab: scan pattern, manual
-  channels with raster / serpentine scans, test plot) takes the channels'
-  place, and its signal, the one Imaging sends, is played at scan_rate().
   While they play the session is busy, so Imaging and the device selection
   are locked, and so are the channels' settings.
 * Digital lines - LOW / HIGH per line, applied at once. A line is driven only
@@ -35,19 +32,12 @@ SIGNALS = [RASTER_X, SERPENTINE_X, RASTER_Y, SERPENTINE_Y, *WAVES]
 
 
 class Outputs:
-    def __init__(self, session, ui, parent, signal_tab=None):
-        """
-        ui: the page's Ui_WaveformGeneratorPage; parent: for error boxes.
-        signal_tab: a SignalTab to configure ao0 / ao1 with (debug mode),
-            instead of a ChannelPanel per analog output.
-        """
+    def __init__(self, session, ui, parent):
+        """ui: the page's Ui_WaveformGeneratorPage; parent: for error boxes."""
         self.session = session
         self.ui = ui
         self.parent = parent
-        self.signal_tab = signal_tab
-        if signal_tab is not None:
-            ui.analogChannels.addWidget(signal_tab)
-        self.panels = []  # ChannelPanel per analog output (none with signal_tab)
+        self.panels = []  # ChannelPanel per analog output
         self.levels = {}  # line: its LOW / HIGH box
         self._scans = None  # {pattern: scan (N, 2)}, made when first needed
         self._device = None  # the device whose channels are shown
@@ -71,7 +61,7 @@ class Outputs:
         self.levels = {}
         if device is None:
             return
-        for channel in device.ao_channels if self.signal_tab is None else []:
+        for channel in device.ao_channels:
             panel = ChannelPanel(channel, ZERO, SIGNALS)
             self.ui.analogChannels.addWidget(panel)
             self.panels.append(panel)
@@ -101,8 +91,6 @@ class Outputs:
         ui.digitalBox.setEnabled(s.connected)
         for panel in self.panels:
             panel.set_enabled(not s.busy)
-        if self.signal_tab is not None:
-            self.signal_tab.set_locked(s.busy)
         imaging = s.busy and not playing  # Imaging is using the device
         ui.startButton.setEnabled(s.connected and not imaging)
         ui.startButton.setText("Stop output" if playing else "Start output")
@@ -124,11 +112,8 @@ class Outputs:
 
     def build(self):
         """(waveform (N, channels), rate, names, seamless) of the channels'
-        waves; seamless None: not known (the signal configuration's waveform).
+        waves; seamless None: not known (a scan).
         Raises ValueError on invalid parameters."""
-        if self.signal_tab is not None:
-            waveform, ao0, ao1 = self.signal_tab.build_waveform()
-            return waveform, scan_rate(), [f"ao0 {ao0}", f"ao1 {ao1}"], None
         waves = [(panel.signal(), panel.params()) for panel in self.panels]
         scan = any(name in SCAN_SIGNALS for name, _ in waves)
         rate = scan_rate() if scan else GENERATOR_RATE

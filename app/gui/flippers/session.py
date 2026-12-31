@@ -22,13 +22,12 @@ MOVING_MS = 100
 class FlipperSession(QObject):
     changed = Signal()  # the mirrors, their state, or `scanning` changed
 
-    def __init__(self, simulated=False, parent=None):
-        """simulated: add simulated mirrors to the ones found (debug mode)."""
+    def __init__(self, parent=None):
         super().__init__(parent)
         self.mirrors = []   # MirrorState of each, by serial number
         self.scanned = False  # a scan has ended
         self.error = ""     # why the last scan failed
-        self._hardware = FlipperMirrors(simulated)  # used by the jobs only
+        self._hardware = FlipperMirrors()  # used by the jobs only
         self._scan_ended = []  # callbacks of the scan that is running or waiting
         self._queue = deque()  # (job, on_done, on_error) waiting to run
         self._worker = None

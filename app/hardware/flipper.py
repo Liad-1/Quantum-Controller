@@ -29,7 +29,6 @@ from app.hardware.ports import list_ports
 
 USB_VID_PID = ("0403", "FAF0")  # shared by all of Thorlabs' motion controllers;
 SERIAL_PREFIX = "37"            # the serial number says which kind it is
-SIMULATED = ("Simulated 1", "Simulated 2")
 
 MOVE_TIMEOUT_S = 5.0  # the slowest transit time that can be set is 2.8 s
 AT_0, AT_1 = 0x01, 0x02  # status bits: at the low / high end
@@ -88,9 +87,7 @@ def without_numba():
 
 
 def open_mff(serial):
-    """pylablib's driver for one flipper, or a simulated one."""
-    if serial in SIMULATED:
-        return SimulatedMFF()
+    """pylablib's driver for one flipper."""
     # pylablib imports PyQt5 if it can, even for its device drivers. Two versions
     # of Qt don't belong in one program, so that import is made to fail.
     sys.modules.setdefault("PyQt5", None)  # type: ignore[arg-type]
@@ -147,16 +144,14 @@ class FlipperMirrors:
     """All the mirrors plugged into this PC. Every method talks to them, so call
     them from one thread at a time. The lists are of MirrorState, one per mirror."""
 
-    def __init__(self, simulated=False):
-        """simulated: add two simulated mirrors to the ones found."""
-        self._extra = SIMULATED if simulated else ()
+    def __init__(self):
         self._open = {}    # serial -> Flipper
         self._failed = {}  # serial -> MirrorState: plugged in but not usable
 
     def scan(self):
         """Look for mirrors: connect the new ones, try the failed ones again and
         forget those unplugged. The connected ones stay connected."""
-        serials = [*find_flippers(), *self._extra]
+        serials = find_flippers()
         for serial in set(self._open) - set(serials):
             self._drop(serial)
         self._failed = {}
@@ -208,7 +203,8 @@ class FlipperMirrors:
 
 
 class SimulatedMFF:
-    """Stands in for pylablib's MFF: no hardware, takes 0.5 s to flip."""
+    """Stands in for pylablib's MFF: no hardware, takes 0.5 s to flip
+    (used by the tests)."""
 
     TRANSIT_S = 0.5
 

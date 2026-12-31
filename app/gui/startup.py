@@ -1,10 +1,8 @@
 """
-The first steps of starting the GUI: the command line options, the Qt
-application and the check of the settings. Kept out of app.py, which takes
-seconds to import, so the loading screen can open before that.
+The first steps of starting the GUI: the Qt application and the check
+of the settings. Kept out of app.py, which takes seconds to import, so the loading screen can open before that.
 """
 
-import argparse
 import ctypes
 import sys
 from ctypes import wintypes
@@ -18,16 +16,6 @@ from app.gui.style import STYLE, apply_style
 
 LOGO = Path(__file__).parent / "assets" / "logo.ico"
 APP_ID = "QuantumController.GUI"  # what Windows groups taskbar buttons by
-
-
-def parse_args(argv=None):
-    """(options, the arguments left for Qt)"""
-    parser = argparse.ArgumentParser(description="Quantum Controller GUI")
-    parser.add_argument("--debug", action="store_true",
-                        help="also show the signal configuration (in Instruments > "
-                             "Waveform Generator) and the Devices tab, and offer "
-                             "simulated instruments")
-    return parser.parse_known_args(argv)
 
 
 def make_application(argv=None):

@@ -3,7 +3,6 @@ The theme switch at the top right: it switches the whole app at once,
 plots included, and remembers the choice.
 """
 
-import numpy as np
 import pytest
 from matplotlib.colors import to_hex
 from PySide6.QtCore import Qt
@@ -12,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from app import theme
 from app.gui.app import App
 from app.gui.qtbase import PlotWidget
-from app.plotting.ao_outputs import plot_ao_outputs
+from app.plotting.compare import channel_color
 from app.settings import read_settings
 
 
@@ -35,7 +34,8 @@ def test_switching_recolors_the_window_and_plots(window, qtbot, choice):
     plot = PlotWidget()  # never shown: hidden plots must follow too
     qtbot.addWidget(plot)
     ax = plot.figure.add_subplot()
-    plot_ao_outputs(ax, np.zeros((10, 2)), clock_rate=10)
+    ax.plot([0, 1], color=channel_color(0))
+    ax.set_xlabel("Time (s)")
 
     window.theme_switch.choose(choice)
 

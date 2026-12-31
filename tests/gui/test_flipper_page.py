@@ -111,17 +111,6 @@ def test_startup_reports_once_each(page, qtbot, plugged, found):
     assert len(reports) == 1 and reports[0][0] == found
 
 
-def test_simulated_mirrors_do_not_count_as_available(qtbot, monkeypatch):
-    monkeypatch.setattr(flipper_mod, "find_flippers", lambda: [])
-    make_application()
-    page = FlipperPage(simulated=True)
-    qtbot.addWidget(page)
-    with qtbot.waitSignal(page.checked, timeout=3_000) as checked:
-        page.startup()
-    assert not checked.args[0] and list(page.panels) == ["Simulated 1", "Simulated 2"]
-    page.shutdown()
-
-
 def test_shutdown_frees_mirrors_a_scan_is_still_opening(page, plugged):
     closed = []
     for serial, device in plugged.items():
