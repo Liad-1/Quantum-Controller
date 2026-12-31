@@ -30,7 +30,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from app.config import SHUTTER_PORT
 from app.gui.loading_screen import FAILED, LOADED, LOADING, SCANNING, SKIPPED
 from app.gui.qtbase import Relay, Worker
-from app.hardware import coolled
+from app.hardware import coolled, flipper
 from app.hardware.microscope import NO_MICROSCOPE, ask_microscope, can_ask
 from app.hardware.miodaq import MIODAQ
 from app.hardware.ports import list_ports
@@ -46,10 +46,12 @@ class Supported:
     # On RS-232: ask(COM port) -> whether it answers there. Its starter is then given
     # the port ("" = not found, None = the ports could not be listed).
     ask: Callable | None = None
+    # For a USB ID that other devices share: is_it(port) -> whether it is this one
+    is_it: Callable | None = None
 
     def on(self, port):
         if port.usb_id in self.usb_ids:
-            return True
+            return self.is_it is None or bool(self.is_it(port))
         # Not a COM port: that is a USB-to-serial adapter of the same vendor
         return (port.usb_id is not None and not port.name.startswith("COM")
                 and (port.usb_id[0], None) in self.usb_ids)
@@ -62,6 +64,9 @@ SUPPORTED = {
     # 151F = Opal Kelly, who make the USB board inside the Time Tagger
     "Time Tagger": Supported(("Time Tagger",), usb_ids=(("151F", None),)),
     "CoolLED pE-4000": Supported(("CoolLED pE-4000",), usb_ids=(coolled.USB_VID_PID,)),
+    # All the mirrors are one instrument: its page finds the others itself
+    "Flipper Mirrors": Supported(("Flipper Mirrors",), usb_ids=(flipper.USB_VID_PID,),
+                                 is_it=flipper.serial_on),
     "NikonTE2000": Supported(("NikonTE2000",), ask=ask_microscope),
 }
 

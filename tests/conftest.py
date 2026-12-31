@@ -30,8 +30,11 @@ NO_TESTS_COLLECTED = 5
 
 @pytest.fixture(autouse=True)
 def no_real_ports_are_asked(monkeypatch):
-    """Looking for the microscope sends bytes to serial ports: in tests it finds none."""
+    """Looking for the microscope sends bytes to serial ports: in tests it finds none.
+    Nor are this PC's flipper mirrors found."""
+    import app.hardware.flipper as flipper
     import app.hardware.microscope as microscope
+    monkeypatch.setattr(flipper, "list_ports", lambda: [])
     monkeypatch.setattr(microscope, "list_ports", lambda: [])
 
 

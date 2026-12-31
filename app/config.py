@@ -61,8 +61,8 @@ FOCUS_Z_RANGE    = None          # (min, max) um safety limit on Focus moves;
 #     "Photon counter":     ["Time Tagger", "mioDAQ"],
 # A scan is online if every role could be filled when the app started.
 # Scans are named as in the Scan config select box, devices as in Instruments:
-# "NikonTE2000", "Time Tagger", "CoolLED pE-4000" (under Light Source), and
-# "mioDAQ" for the Waveform Generator.
+# "NikonTE2000", "Time Tagger", "CoolLED pE-4000" (under Light Source),
+# "Flipper Mirrors" (at least one), and "mioDAQ" for the Waveform Generator.
 # ---------------------------------------------------------------------------
 SCAN_REQUIREMENTS = {
     "Imaging": {

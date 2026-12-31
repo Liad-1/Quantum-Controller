@@ -7,7 +7,7 @@ Tabs:
     app's name; Imaging sets the scan's size, step, exposure time and pattern, X / Y by hand, and sends the scan signal
     while recording it back and counting the photons of each pixel; G2 and Lifetime are still empty.
   * Instruments - choose an instrument (Waveform Generator, NikonTE2000,
-    Time Tagger, Light Source) to connect and configure it. Light Source has
+    Time Tagger, Light Source, Flipper Mirrors) to connect and configure it. Light Source has
     its own select box of light sources: for now only the CoolLED pE-4000. With
     --debug, the Waveform Generator's analog outputs are set with the signal
     configuration (signal_tab.py), which also chooses the signal Imaging sends.
@@ -42,6 +42,7 @@ from app.config import SCAN_REQUIREMENTS
 from app.gui.auto_loader import AutoLoader
 from app.gui.coolled import CoolLEDPage
 from app.gui.device_check import DeviceCheck, DevicesTab
+from app.gui.flippers import FlipperPage
 from app.gui.imaging import ImagingPage
 from app.gui.microscope import MicroscopeTab
 from app.gui.miodaq import DeviceSession, WaveformGeneratorPage
@@ -100,10 +101,13 @@ class App(QMainWindow):
         self.light_page = SelectorTab("Light source")
         for name, page in light_sources.items():
             self.light_page.add_page(name, page)
+        self.flipper_page = FlipperPage(simulated=debug)
         checked.update(light_sources)
+        checked["Flipper Mirrors"] = self.flipper_page
         # The generator is checked as the mioDAQ, the others by their name.
         self.device_check = DeviceCheck([MIODAQ, *checked], self)
-        for name, page in {**instruments, "Light Source": self.light_page}.items():
+        for name, page in {**instruments, "Light Source": self.light_page,
+                           "Flipper Mirrors": self.flipper_page}.items():
             self.instruments_tab.add_page(name, page)
         for name, page in checked.items():
             page.checked.connect(partial(self.device_check.report, name))
@@ -149,7 +153,7 @@ class App(QMainWindow):
         # app closes: a failure in one must not skip the others. Imaging goes
         # first, so a running test ends before its generator is closed.
         for page in (self.imaging_page, self.generator_page, self.scope_page,
-                     self.tagger_page, self.coolled_page):
+                     self.tagger_page, self.coolled_page, self.flipper_page):
             try:
                 page.shutdown()
             except Exception:

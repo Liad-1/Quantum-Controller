@@ -79,10 +79,11 @@ def test_debug_option():
 def test_select_box_switches_instrument(make_window):
     window = make_window()
     assert _choices(window.instruments_tab) == ["Waveform Generator", "NikonTE2000",
-                                                "Time Tagger", "Light Source"]
+                                                "Time Tagger", "Light Source", "Flipper Mirrors"]
     window.ui.tabs.setCurrentWidget(window.instruments_tab)
     pages = {"Waveform Generator": window.generator_page, "NikonTE2000": window.scope_page,
-             "Time Tagger": window.tagger_page, "Light Source": window.light_page}
+             "Time Tagger": window.tagger_page, "Light Source": window.light_page,
+             "Flipper Mirrors": window.flipper_page}
     for name, page in pages.items():
         window.instruments_tab.ui.selector.setCurrentText(name)
         assert [p.isVisible() for p in pages.values()] == [p is page for p in pages.values()]
@@ -184,7 +185,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     monkeypatch.setattr(tagger_session, "list_taggers", lambda: [])
     monkeypatch.setattr(light_session, "find_ports", lambda: [])
     for page in (window.generator_page, window.scope_page, window.tagger_page,
-                 window.coolled_page):
+                 window.coolled_page, window.flipper_page):
         page.startup()
     check = window.device_check
     qtbot.waitUntil(lambda: not check.checking(check.results), timeout=3_000)
@@ -194,6 +195,7 @@ def test_startup_check_reports_every_device(make_window, qtbot, monkeypatch):
     assert "No Time Tagger found" in check.results["Time Tagger"][1]
     assert "No pE-4000 found" in check.results["CoolLED pE-4000"][1]
     assert not window.coolled_page.session.connected, "never to the simulated one"
+    assert "No flipper mirror found" in check.results["Flipper Mirrors"][1]
 
 
 def test_the_connected_generator_is_available(make_window, monkeypatch):

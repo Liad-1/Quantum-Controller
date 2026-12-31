@@ -133,6 +133,7 @@ flowchart TD
 | Waveform Generator (mioDAQ) | USB vendor 3923 |
 | Time Tagger | USB vendor 151F |
 | CoolLED pE-4000 | its USB vendor and product (`coolled.USB_VID_PID`) |
+| Flipper Mirrors | their USB vendor and product, and a serial number that starts with 37 (`flipper.serial_on`). All of them are connected at the first one's port |
 | NikonTE2000 | its answer on an RS-232 port |
 
 Without `--debug`, the results also set the label of the selected scan
@@ -179,6 +180,7 @@ Timers that repeat:
 | Photon counts | 100 ms, within the live view's timer | an Imaging run counts photons |
 | Time Tagger count plot | 100 ms | counting |
 | pE-4000 state | 2 s | connected, and no command is waiting |
+| Flipper mirrors' positions | 1 s, or 100 ms while one moves | at least one is connected, and no command is waiting |
 
 ### 2.4 Measurement branches
 
@@ -202,6 +204,7 @@ flowchart TD
     tagger["Time Tagger<br/>live count rate of<br/>one or two channels"]
     scope["NikonTE2000<br/>control only"]
     light["Light Source: pE-4000<br/>control only"]
+    flip["Flipper Mirrors<br/>scan for them,<br/>flip each one"]
 
     tabs -->|"Scan config"| mode
     tabs -->|Instruments| instrument
@@ -216,6 +219,7 @@ flowchart TD
     instrument --> tagger
     instrument --> scope
     instrument --> light
+    instrument --> flip
 ```
 
 An Imaging run (`app/gui/imaging/loopback_panel.py`, `app/hardware/loopback.py`)
@@ -289,12 +293,13 @@ flowchart TD
     scope["Microscope: wait for a running call,<br/>unload the devices (frees the COM ports)"]
     tagger["Time Tagger: wait for a running<br/>search or connection, free it"]
     light["pE-4000: LEDs and outputs off,<br/>unlock the pod, free the port"]
+    flip["Flipper mirrors: wait for a running<br/>scan or command, free them<br/>(they stay where they are)"]
     loop["event loop returns"]
     jobs{"background jobs<br/>done within 2 s?"}
     normal(["normal exit"])
     forced(["end the process at once"])
 
-    close --> stop --> img --> gen --> scope --> tagger --> light --> loop --> jobs
+    close --> stop --> img --> gen --> scope --> tagger --> light --> flip --> loop --> jobs
     jobs -->|yes| normal
     jobs -->|no| forced
 ```
@@ -321,6 +326,7 @@ something, and a dashed arrow is its result.
 | Ask an RS-232 port | the port scan | no: one port at a time |
 | Microscope: find, connect, read or write | start-up, **Connect**, its controls except the turrets | no: refused while one runs |
 | pE-4000: connect, command or read | start-up, **Connect**, any control, every 2 s | no: commands queue up in order |
+| Flipper mirrors: scan, start a flip or read all | start-up, **Scan for mirrors**, a mirror's button, every 1 s (100 ms while one moves) | no: commands queue up in order |
 | Imaging run | **Run** | no: the generator is busy |
 
 Different rows can run in parallel. The GUI thread does these itself, so the
@@ -340,6 +346,7 @@ sequenceDiagram
     participant L as pE-4000
     participant N as NI search
     participant T as Time Tagger
+    participant F as Flipper mirrors
 
     G->>P: list the ports
     P-->>G: ports
@@ -355,6 +362,8 @@ sequenceDiagram
     T-->>G: serial numbers
     G->>T: connect
     T-->>G: loaded
+    G->>F: scan and connect all
+    F-->>G: loaded
     Note over G: 2 s later: show the tabs
 ```
 
@@ -418,6 +427,7 @@ sequenceDiagram
     participant M as Microscope
     participant T as Time Tagger
     participant L as pE-4000
+    participant F as Flipper mirrors
     participant S as Port list, NI search
 
     G->>I: stop
@@ -429,6 +439,8 @@ sequenceDiagram
     Note over G: frees the Time Tagger
     L-->>G: running command ended
     Note over G: LEDs off, frees the port
+    F-->>G: running scan or command ended
+    Note over G: frees the mirrors
     Note over G,S: waits at most 2 s for these,<br/>then ends the program without them
 ```
 

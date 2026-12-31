@@ -13,7 +13,7 @@ from app.gui.loading_screen import LoadingScreen
 from app.gui.startup import make_application
 from app.hardware.ports import Port
 
-EVERYTHING = ("mioDAQ", "Time Tagger", "CoolLED pE-4000", "NikonTE2000")
+EVERYTHING = ("mioDAQ", "Time Tagger", "CoolLED pE-4000", "Flipper Mirrors", "NikonTE2000")
 MOUSE = Port("USB port 1 (hub 1)", "Mouse", r"USB\VID_30FA&PID_1040\1")
 MIODAQ = Port("USB port 2 (hub 1)", "NI mioDAQ", r"USB\VID_3923&PID_7B42\1")
 COM4 = Port("COM4", "Communications Port", r"ACPI\PNP0501\1")
@@ -74,7 +74,7 @@ def test_known_devices_are_loaded_and_others_skipped(qtbot, ports):
     assert rows[2] == ["USB port 1 (hub 1)", "Mouse", "Skipped: not a supported device"]
     assert rows[3][2] == "Loaded. mioDAQ details"
     assert rows[4:] == [["Not on a port", name, f"Not found. {name} details"]
-                        for name in ("Time Tagger", "CoolLED pE-4000")]
+                        for name in ("Time Tagger", "CoolLED pE-4000", "Flipper Mirrors")]
 
 
 def test_the_app_opens_by_itself_when_everything_is_loaded(qtbot, ports):
@@ -87,7 +87,7 @@ def test_the_app_opens_by_itself_when_everything_is_loaded(qtbot, ports):
 
 
 @pytest.mark.parametrize("missing", ["Waveform Generator", "Time Tagger", "CoolLED pE-4000",
-                                     "NikonTE2000"])
+                                     "Flipper Mirrors", "NikonTE2000"])
 def test_the_app_does_not_open_by_itself_when_one_is_missing(qtbot, ports, missing):
     ports += [COM4, MIODAQ]
     rig = Rig(qtbot, works=set(EVERYTHING) - set(SUPPORTED[missing].checks))

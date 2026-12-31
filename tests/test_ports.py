@@ -16,6 +16,8 @@ from app.hardware.ports import Port, list_ports
     ("USB port 1 (hub 1)", r"USB\VID_151F&PID_0120\1839", "Time Tagger"),
     ("COM7", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),
     ("COM4", r"USB\VID_0483&PID_A080&MI_00\6&1", "CoolLED pE-4000"),  # not the microscope
+    ("USB port 9 (hub 2)", r"USB\VID_0403&PID_FAF0\37000001", "Flipper Mirrors"),
+    ("USB port 9 (hub 2)", r"USB\VID_0403&PID_FAF0\27000001", None),  # another Thorlabs controller
     ("COM4", r"ACPI\PNP0501\1", None),  # RS-232: has to be asked
     ("COM4", r"FTDIBUS\VID_3923+PID_0001+A1\0000", None),  # an NI serial adapter
     ("USB port 2 (hub 1)", r"USB\VID_0483&PID_5740\1", None),  # same vendor as the pE-4000

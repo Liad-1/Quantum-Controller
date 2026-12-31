@@ -26,6 +26,7 @@ import app.gui.coolled.session as coolled
 import app.gui.loading_screen as loading_screen
 import app.gui.miodaq.device_panel as device_panel
 import app.gui.timetagger.session as timetagger
+import app.hardware.flipper as flipper
 import app.hardware.miodaq as miodaq
 from app.hardware.ports import Port
 
@@ -39,6 +40,7 @@ miodaq.driver_problem = lambda: None
 device_panel.find_devices = find_devices
 timetagger.list_taggers = lambda: []
 coolled.find_ports = lambda: []
+flipper.find_flippers = lambda: []
 auto_loader.list_ports = lambda: [Port("USB port 1 (hub 1)", "Mouse", "")]
 auto_loader.STEP_MS = 0
 auto_loader.SEARCH_MS = 60_000 if while_loading else 100
@@ -46,7 +48,7 @@ loading_screen.SHOW_RESULT_MS = 0
 
 class Window(run_mod.MainWindow):
     def load(self, app):
-        for name in ("imaging", "generator", "scope", "tagger", "coolled"):
+        for name in ("imaging", "generator", "scope", "tagger", "coolled", "flipper"):
             page = getattr(app, name + "_page")
             page.shutdown = lambda name=name, real=page.shutdown: (
                 real(), print("shut down", name, flush=True))
@@ -83,4 +85,5 @@ def test_pressing_x_ends_the_program(tmp_path, stuck, while_loading):
     assert "QThreadStorage" not in result.stderr
     assert result.stdout.split("\n")[:-1] == [
         "searching", "loading" if while_loading else "open",
-        *(f"shut down {name}" for name in ("imaging", "generator", "scope", "tagger", "coolled"))]
+        *(f"shut down {name}" for name in ("imaging", "generator", "scope", "tagger", "coolled",
+                                             "flipper"))]

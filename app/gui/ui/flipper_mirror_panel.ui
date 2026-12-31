@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>FlipperMirrorPanel</class>
+ <widget class="QGroupBox" name="FlipperMirrorPanel">
+  <property name="title"><string>Flipper mirror</string></property>
+  <layout class="QHBoxLayout" name="row" stretch="0,1">
+   <item>
+    <widget class="QPushButton" name="flipButton">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Fixed" vsizetype="Fixed"/>
+     </property>
+     <property name="minimumSize"><size><width>180</width><height>0</height></size></property>
+     <property name="iconSize"><size><width>25</width><height>25</height></size></property>
+     <property name="toolTip"><string>The mirror's position: gray hexagon at 0, green at 1. Click to flip it to the other one.</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="now">
+     <property name="status" stdset="0"><string>muted</string></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

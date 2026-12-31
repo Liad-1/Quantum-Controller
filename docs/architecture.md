@@ -17,6 +17,7 @@ flowchart TD
         pymm["pymmcore / pymmcore-plus<br/>Micro-Manager"]
         swabian["Swabian.TimeTagger"]
         nidaqmx["nidaqmx<br/>NI mioDAQ"]
+        pylablib["pylablib<br/>Thorlabs flipper mirrors<br/>(USB driver from Kinesis)"]
     end
     gui["app/gui<br/>PySide6 main window, pages, panels"]
     userdata[("user data folder (LOCALAPPDATA)<br/>settings.toml · log.txt")]
@@ -38,6 +39,7 @@ flowchart TD
 
     hardware --> nidaqmx
     hardware --> swabian
+    hardware --> pylablib
     core -. "settings.toml, log.txt:<br/>installed copy only" .-> userdata
     core -. "MM_PATH / MM_CONFIG" .-> drivers
     hardware --> pymm
@@ -93,6 +95,10 @@ flowchart LR
             cl_page["page.py<br/>CoolLEDPage"]
         end
 
+        subgraph g_fl["flippers/"]
+            fl_page["page.py<br/>FlipperPage"]
+        end
+
         subgraph g_miodaq["miodaq/"]
             md_page["page.py<br/>WaveformGeneratorPage"]
             md_sess["session.py<br/>DeviceSession"]
@@ -115,6 +121,7 @@ flowchart LR
         h_miodaq["miodaq.py"]
         h_ports["ports.py<br/>COM / USB port list"]
         h_cl["coolled.py<br/>pE-4000"]
+        h_fl["flipper.py<br/>flipper mirrors"]
         h_scope["microscope.py"]
     end
 
@@ -131,9 +138,11 @@ flowchart LR
     loader --> h_ports
     mainwin -.-> title
     loader -.-> h_cl
+    loader --> h_fl
     loader -.-> h_miodaq
     loader --> h_scope
     h_scope --> h_ports
+    h_fl --> h_ports
     loadscr --> title
 
     %% main window tabs
@@ -149,6 +158,7 @@ flowchart LR
     App --> im_page
     App --> tt_page
     App --> cl_page
+    App --> fl_page
     App --> md_sess
 ```
 
@@ -242,7 +252,7 @@ flowchart LR
     im_loop --> h_loop
 ```
 
-### 2.3 Time Tagger, microscope and light source
+### 2.3 Time Tagger, microscope, light source and flipper mirrors
 
 ```mermaid
 flowchart LR
@@ -273,6 +283,12 @@ flowchart LR
             cl_base["base.py<br/>LightPanel"]
         end
 
+        subgraph g_fl["flippers/"]
+            fl_page["page.py<br/>FlipperPage"]
+            fl_mirror["mirror_panel.py"]
+            fl_sess["session.py<br/>FlipperSession"]
+        end
+
         subgraph g_tt["timetagger/"]
             tt_set["settings_panel.py"]
             tt_sess["session.py<br/>TaggerSession"]
@@ -286,9 +302,11 @@ flowchart LR
         h_scope["microscope.py"]
         h_cl["coolled.py<br/>pE-4000"]
         h_tt["timetagger.py"]
+        h_fl["flipper.py<br/>flipper mirrors"]
     end
     pymm[("pymmcore / pymmcore-plus")]
     swabian[("Swabian.TimeTagger")]
+    pylablib[("pylablib")]
 
     %% time tagger
     tt_page --> tt_counts
@@ -341,7 +359,15 @@ flowchart LR
     h_cl --> h_scope
     cl_conn -.-> h_cl
 
+    %% flipper mirrors (their button has the shutter's icons)
+    fl_page --> fl_mirror
+    fl_page --> fl_sess
+    fl_page -.-> h_fl
+    fl_mirror --> sc_mmw
+    fl_sess --> h_fl
+
     %% hardware -> SDKs
     h_scope --> pymm
     h_tt --> swabian
+    h_fl --> pylablib
 ```

@@ -63,6 +63,10 @@ a = Analysis(  # noqa: F821
     excludes=[
         'tensorstore',  # about 60 MB, pulled in by pymmcore-plus but never loaded by the app
         'tkinter',      # matplotlib draws with Qt
+        # pylablib's own GUI tools, not used: PyInstaller refuses two versions of Qt
+        'PyQt5', 'PySide2', 'pyqtgraph',
+        # over 100 MB; app/hardware/flipper.py loads pylablib without them
+        'numba', 'llvmlite',
     ],
     noarchive=False,
 )

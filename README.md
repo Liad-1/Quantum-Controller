@@ -29,11 +29,15 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   (`app/config.py`), above the interference on its wire. **G2** and **Lifetime** are
   still empty pages.
 - **Instruments**: pick the Waveform Generator (a mioDAQ: its analog
-  waves and digital lines), NikonTE2000 (microscope), Time Tagger or Light Source
-  to connect and configure it. **Light Source** has its own select box of light
+  waves and digital lines), NikonTE2000 (microscope), Time Tagger, Light Source
+  or Flipper Mirrors to connect and configure it. **Light Source** has its own select box of light
   sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
   wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
   The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
+  **Flipper Mirrors** lists every Thorlabs flipper mirror (MFF series) plugged in, each with a button that
+  shows its position (gray hexagon: 0, green: 1) and flips it. **Scan for mirrors** looks again after one is
+  plugged in or removed. They need Thorlabs' USB driver, which is installed with Kinesis; close Kinesis before
+  using them here. Connecting and closing the app never move a mirror.
 
 `python main.py --debug` sets the Waveform Generator's analog outputs with the
 signal configuration (scan pattern, raster and serpentine scans per channel, a
@@ -59,7 +63,7 @@ A scan is shown as online if every role it needs (`SCAN_REQUIREMENTS` in `app/co
 available device, and offline otherwise, until the app is restarted. With `--debug`, the **Devices** tab
 lists what was found instead.
 
-`--debug` also offers a simulated mioDAQ, Time Tagger and pE-4000; without `--debug` the app only
+`--debug` also offers a simulated mioDAQ, Time Tagger, pE-4000 and two flipper mirrors; without `--debug` the app only
 uses real hardware.
 
 At start-up the app checks that the PC has the NI-DAQmx driver

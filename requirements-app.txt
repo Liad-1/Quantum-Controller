@@ -4,6 +4,7 @@
 # Swabian-TimeTagger is proprietary. The installer is for our own use only; ask
 # Swabian Instruments before giving it to anyone else.
 matplotlib==3.11.2
+pylablib==1.4.5
 nidaqmx==1.7.0
 numpy==2.5.5
 pymmcore==12.5.1.75.0
