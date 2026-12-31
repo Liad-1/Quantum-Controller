@@ -34,6 +34,7 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
   wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
   The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
+  Closing the app also closes the microscope's shutter and turns its lamp off; **Disconnect** leaves both as they are.
   **Flipper Mirrors** lists every Thorlabs flipper mirror (MFF series) plugged in, each with a button that
   shows its position (gray hexagon: 0, green: 1) and flips it. **Scan for mirrors** looks again after one is
   plugged in or removed. They need Thorlabs' USB driver, which is installed with Kinesis; close Kinesis before

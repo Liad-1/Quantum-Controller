@@ -127,17 +127,78 @@ def test_lamp_greyed_out_when_it_failed_to_load(tab, failed, enabled):
         tab.session.scope, tab.session.failed = None, {}
 
 
-@pytest.mark.parametrize("button, is_open",[("openButton", True), ("closeButton", False)])
-def test_shutter_buttons_write_to_the_vcm_d1(tab, monkeypatch, button, is_open):
-    from app.gui.microscope.shutter_panel import ShutterPanel
+@pytest.mark.parametrize("state, opens", [("Unknown", False), ("Open", False), ("Closed", True)])
+def test_shutter_button_shows_the_state_and_switches_it(tab, monkeypatch, state, opens):
+    from types import SimpleNamespace
+
+    from app.gui.microscope.mm_widgets._icons import icon
+    from app.gui.microscope.shutter_panel import ICONS, ShutterPanel
     panel, writes = tab.findChild(ShutterPanel), []
-    assert panel.ui.now.text() == "Not connected."
-    assert not getattr(panel.ui, button).isEnabled()
+    button = panel.ui.shutterButton
+    assert panel.ui.now.text() == "Not connected." and not button.isEnabled()
     monkeypatch.setattr(tab.session, "write",
                         lambda label, /, **kwargs: writes.append((label, kwargs)))
-    getattr(panel.ui, button).setEnabled(True)  # greyed out while disconnected
-    getattr(panel.ui, button).click()
-    assert writes == [("ShutterPort", {"open": is_open})]
+    tab.session.scope = SimpleNamespace(instruments={})
+    tab.session.values = {"ShutterPort": {"Shutter": state}}
+    try:
+        tab.session.notify()
+        assert button.isEnabled() and button.text() == state
+        assert button.icon().cacheKey() == icon(ICONS[state]).cacheKey()
+        button.click()
+    finally:
+        tab.session.scope, tab.session.values = None, {}
+    assert writes == [("ShutterPort", {"open": opens})]
+
+
+class FakeScope:
+    def __init__(self, calls, error=None):
+        self.calls, self.error, self.failed = calls, error, {}
+
+    def make_safe(self):
+        self.calls.append("safe")
+        if self.error:
+            raise self.error
+
+
+@pytest.fixture
+def loaded_core(monkeypatch):
+    """The session's core, with devices loaded; the calls made."""
+    from types import SimpleNamespace
+
+    import app.gui.microscope.session as session_mod
+    calls = []
+    monkeypatch.setattr(session_mod, "unload_all", lambda core: calls.append("unload"))
+    return SimpleNamespace(getLoadedDevices=lambda: ["Core", "ShutterPort"]), calls
+
+
+def test_closing_makes_the_microscope_safe_before_unloading(tab, loaded_core):
+    tab.session.core, calls = loaded_core
+    tab.session.scope = FakeScope(calls)
+    tab.shutdown()
+    assert calls == ["safe", "unload"] and not tab.session.connected
+
+
+def test_closing_unloads_even_if_making_safe_fails(tab, loaded_core):
+    tab.session.core, calls = loaded_core
+    tab.session.scope = FakeScope(calls, RuntimeError("no answer"))
+    with pytest.raises(RuntimeError, match="no answer"):
+        tab.shutdown()
+    assert calls == ["safe", "unload"]
+
+
+def test_closing_while_connecting_makes_it_safe_too(tab, loaded_core):
+    tab.session.core, calls = loaded_core
+    scope = FakeScope(calls)
+    tab.session.run(lambda: (scope, {}, {}))
+    tab.shutdown()
+    assert calls == ["safe", "unload"]
+
+
+def test_disconnecting_leaves_the_shutter_and_lamp_alone(tab, loaded_core):
+    tab.session.core, calls = loaded_core
+    tab.session.scope = FakeScope(calls)
+    tab.connect_panel.disconnect()
+    assert calls == ["unload"]
 
 
 @pytest.mark.parametrize("button, amount", [("jogPlus", 2.5), ("jogMinus", -2.5)])

@@ -31,6 +31,7 @@ import math
 import os
 import re
 import threading
+import time
 
 import pymmcore
 from pymmcore_plus import CMMCorePlus, DeviceType, find_micromanager
@@ -48,6 +49,9 @@ LAMP_VOLTAGE_RANGE = (0.0, 12.0)
 # The Uniblitz VCM-D1 shutter driver's rear octal switch (0-7), or None to
 # send global commands, which every VCM-D1 on the port obeys.
 VCM_D1_ADDRESS = None
+# Wait after the last shutter command before its port is closed, so the byte still
+# gets out (it takes 1 ms at 9600 baud; the driver never confirms it)
+SHUTTER_SEND_S = 0.05
 
 # The question for the microscope's version, and how a Nikon controller answers: "a"
 # or, as the lab's does, "n" (not accepted) and the same command. It took 60 ms.
@@ -563,6 +567,24 @@ class Microscope:
             except Exception as err:
                 values[label] = {"Error": str(err)}
         return values
+
+    def make_safe(self):
+        """Close the shutter and turn the lamp off, if they loaded. A failure in one
+        does not skip the other; raises RuntimeError with what failed."""
+        problems = []
+        for cls, change in ((UniblitzShutter, {"open": False}), (Lamp, {"on": False})):
+            instrument = self.instruments.get(cls.label)
+            if instrument is None:
+                continue
+            try:
+                instrument.write(**change)
+                if cls is UniblitzShutter:
+                    time.sleep(SHUTTER_SEND_S)
+            except Exception as err:
+                problems.append(f"{cls.label}: {err}")
+        if problems:
+            raise RuntimeError("The microscope may not be safe, check the shutter and the "
+                               "lamp. " + "; ".join(problems))
 
     def close(self):
         """Unload every device, which releases the COM port."""

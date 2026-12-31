@@ -323,12 +323,6 @@ class LiveComparison:
                             self._shown_f + seconds * self.rate * self.k)
         self.shown = int(self._shown_f)
 
-    def step(self, samples):
-        """Move the display forward by `samples` AI samples (slow motion),
-        but not past what has arrived."""
-        self.shown = min(self.filled, self.shown + samples)
-        self._shown_f = float(self.shown)
-
     def draw(self):
         n, k = self.shown, self.k
         if self.grid_view is not None:
