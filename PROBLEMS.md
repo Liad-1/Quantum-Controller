@@ -1,3 +1,11 @@
+# TODO
+
+Add an option to keep the app running in the background on this pc. The background session will keep all instruments connected so we dont have to wait each time for all of them to connect. should be shared between versions.
+
+Make an option to see only the writeable attributes of the microscope on its tab on the right, and make it the default.
+
+Fix the voltage checkbox in the lamp because it ignores the values in it.
+
 # Known problems
 
 From a review of the whole project on 2026-12-30 (commit `3d5c63c`, plus the uncommitted
