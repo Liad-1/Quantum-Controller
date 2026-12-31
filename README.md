@@ -15,7 +15,7 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 
 ## GUI
 
-The GUI is Qt (PySide6). Run it with `python main.py`. It has three tabs:
+The GUI is Qt (PySide6). Run it with `python main.py`. It has four tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
   app's name. **Imaging** sets the size and step of the scan, the exposure time per pixel and whether the scan is serpentine (every other line backwards) (remembered for
@@ -39,6 +39,9 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has three tabs:
   shows its position (gray hexagon: 0, green: 1) and flips it. **Scan for mirrors** looks again after one is
   plugged in or removed. They need Thorlabs' USB driver, which is installed with Kinesis; close Kinesis before
   using them here. Connecting and closing the app never move a mirror.
+- **Wave Preview**: pick a scan signal (**Raster scan X**, **Scan Y** or **Serpentine scan X**) to see its
+  voltage over the first five lines, with the scan settings in use. Y is the same in both patterns. It sends
+  nothing and needs no instrument.
 - **Devices**: which instruments were found at start-up, and why the others were not.
 
 The signal Imaging sends is the scan in `app/config.py`, with the size, step, exposure time and pattern set on the Imaging page. Those are saved in

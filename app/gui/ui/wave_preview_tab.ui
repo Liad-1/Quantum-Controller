@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>WavePreviewTab</class>
+ <widget class="QWidget" name="WavePreviewTab">
+  <layout class="QHBoxLayout" name="wavePreviewLayout" stretch="0,1">
+   <item>
+    <widget class="QWidget" name="controls">
+     <property name="maximumWidth"><number>260</number></property>
+     <layout class="QVBoxLayout" name="controlsLayout">
+      <item>
+       <widget class="QListWidget" name="waves"/>
+      </item>
+      <item>
+       <widget class="QLabel" name="status">
+        <property name="status" stdset="0"><string>muted</string></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="PlotWidget" name="plot"/>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>PlotWidget</class>
+   <extends>QWidget</extends>
+   <header>app.gui.qtbase</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

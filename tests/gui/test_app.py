@@ -32,7 +32,7 @@ def _choices(tab):
 
 
 def test_tabs(make_window):
-    assert _tabs(make_window()) == ["Scan config", "Instruments", "Devices"]
+    assert _tabs(make_window()) == ["Scan config", "Instruments", "Wave Preview", "Devices"]
 
 
 def test_scan_config_starts_blank_with_the_title(make_window):

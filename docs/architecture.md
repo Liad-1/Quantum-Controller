@@ -84,6 +84,7 @@ flowchart LR
         selector["selector_tab.py"]
         devcheck["device_check.py<br/>DevicesTab"]
         title["title_page.py"]
+        wavetab["wave_preview_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -148,6 +149,7 @@ flowchart LR
     App -.-> h_miodaq
     App --> title
     App --> sc_tab
+    App --> wavetab
     App --> themesw
     App --> devcheck
     App --> selector
@@ -167,6 +169,7 @@ flowchart LR
 
     subgraph pl["app/plotting"]
         compare["compare.py"]
+        wave["wave.py"]
     end
 
     subgraph hw["app/hardware"]
@@ -184,6 +187,7 @@ flowchart LR
             md_sess["session.py<br/>DeviceSession"]
             md_page["page.py<br/>WaveformGeneratorPage"]
         end
+        wavetab["wave_preview_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -218,6 +222,12 @@ flowchart LR
 
     %% channel panel
     channel -.-> signals
+
+    %% wave preview
+    wavetab --> raster
+    wavetab --> signals
+    wavetab -.-> h_miodaq
+    wavetab --> wave
 
     %% imaging
     im_loop --> raster
