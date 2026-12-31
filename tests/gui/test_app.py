@@ -31,9 +31,9 @@ def _choices(tab):
     return [tab.ui.selector.itemText(i) for i in range(tab.ui.selector.count())]
 
 
-def test_two_tabs_by_default(make_window):
+def test_three_tabs_by_default(make_window):
     window = make_window()
-    assert _tabs(window) == ["Scan config", "Instruments"]
+    assert _tabs(window) == ["Scan config", "Instruments", "Wave Preview"]
     assert not window.signal_tab.isVisible()
 
 
@@ -54,7 +54,7 @@ def test_window_has_the_logo(make_window):
 
 def test_debug_puts_the_signal_configuration_in_the_generator(make_window):
     window = make_window(debug=True)
-    assert _tabs(window) == ["Scan config", "Instruments", "Devices"]
+    assert _tabs(window) == ["Scan config", "Instruments", "Wave Preview", "Devices"]
     window.ui.tabs.setCurrentWidget(window.instruments_tab)
     window.instruments_tab.ui.selector.setCurrentText("Waveform Generator")
     assert window.signal_tab.isVisible()
@@ -155,7 +155,7 @@ def test_device_the_app_does_not_have_is_not_available(make_window, monkeypatch)
 
 def test_debug_lists_the_devices(make_window):
     window = make_window(debug=True)
-    tab = window.ui.tabs.widget(2)
+    tab = window.ui.tabs.widget(3)
     window.generator_page.checked.emit(True, "Connected: mioDAQ1")
     window.scope_page.checked.emit(False, "Could not connect")
     window.coolled_page.checked.emit(False, "No pE-4000 found.")

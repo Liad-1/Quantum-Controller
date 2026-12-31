@@ -184,7 +184,8 @@ Timers that repeat:
 
 What can be chosen in the **Scan config** tab and which measurements exist. Only
 Imaging has controls: G2 and Lifetime are still empty pages. The Time Tagger's
-live count rate is measured on its own page in **Instruments**.
+live count rate is measured on its own page in **Instruments**. **Wave Preview** only
+draws the scan signals, with the scan settings in use, while it is shown.
 
 ```mermaid
 flowchart TD
@@ -202,9 +203,11 @@ flowchart TD
     tagger["Time Tagger<br/>live count rate of<br/>one or two channels"]
     scope["NikonTE2000<br/>control only"]
     light["Light Source: pE-4000<br/>control only"]
+    preview["plot of the chosen<br/>scan signal, first lines"]
 
     tabs -->|"Scan config"| mode
     tabs -->|Instruments| instrument
+    tabs -->|"Wave Preview"| preview
     mode --> blank
     mode --> imaging
     mode --> g2

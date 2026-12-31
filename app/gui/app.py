@@ -11,6 +11,7 @@ Tabs:
     its own select box of light sources: for now only the CoolLED pE-4000. With
     --debug, the Waveform Generator's analog outputs are set with the signal
     configuration (signal_tab.py), which also chooses the signal Imaging sends.
+  * Wave Preview - shows the scan signals (wave_preview_tab.py); sends nothing.
   * Devices (only with --debug) - which instruments were found at start-up.
 
 At the top right, beside the tabs, the theme switch (theme_switch.py)
@@ -52,6 +53,7 @@ from app.gui.theme_switch import ThemeSwitch
 from app.gui.timetagger import TimeTaggerPage
 from app.gui.title_page import TitlePage
 from app.gui.ui.ui_main_window import Ui_MainWindow
+from app.gui.wave_preview_tab import WavePreviewTab
 from app.hardware.miodaq import MIODAQ
 
 
@@ -112,10 +114,13 @@ class App(QMainWindow):
             "Waveform Generator": self.generator_page.startup,
             **{name: page.startup for name, page in checked.items()}}, self)
         ui.tabs.addTab(self.instruments_tab, "Instruments")
+        self.wave_tab = WavePreviewTab()
+        ui.tabs.addTab(self.wave_tab, "Wave Preview")
 
         # A new scan size, step, exposure time or pattern on the Imaging page changes
         # the scan everywhere
-        for load_scan in (self.signal_tab.load_scan, self.generator_page.outputs.load_scan):
+        for load_scan in (self.signal_tab.load_scan, self.generator_page.outputs.load_scan,
+                          self.wave_tab.load_scan):
             self.imaging_page.scan_panel.changed.connect(load_scan)
         # and a pattern chosen in the signal configuration is shown on the Imaging page
         self.signal_tab.pattern_group.buttonClicked.connect(

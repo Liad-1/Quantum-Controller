@@ -15,7 +15,7 @@ this folder, including uncommitted changes, with PyInstaller, and points the
 
 ## GUI
 
-The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
+The GUI is Qt (PySide6). Run it with `python main.py`. It has three tabs:
 
 - **Scan config**: pick a scan mode. It starts on a blank choice that shows the
   app's name. **Imaging** sets the size and step of the scan, the exposure time per pixel and whether the scan is serpentine (every other line backwards) (remembered for
@@ -34,6 +34,9 @@ The GUI is Qt (PySide6). Run it with `python main.py`. It has two tabs:
   sources; for now it has only the **CoolLED pE-4000** (LEDs, their intensity and
   wavelength, the analogue inputs, the rear outputs E-H and the Control Pod lock).
   The pE-4000 needs CoolLED's USB driver, and the app turns its LEDs off on closing.
+- **Wave Preview**: pick a scan signal (**Raster scan X**, **Scan Y** or **Serpentine scan X**) to see its
+  voltage over the first five lines, with the scan settings in use. Y is the same in both patterns. It sends
+  nothing and needs no instrument.
   Closing the app also closes the microscope's shutter and turns its lamp off; **Disconnect** leaves both as they are.
 
 `python main.py --debug` sets the Waveform Generator's analog outputs with the

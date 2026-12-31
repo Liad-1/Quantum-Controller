@@ -83,6 +83,7 @@ flowchart LR
         devcheck["device_check.py<br/>DevicesTab"]
         title["title_page.py"]
         sigtab["signal_tab.py"]
+        wavetab["wave_preview_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -141,6 +142,7 @@ flowchart LR
     App --> title
     App --> sc_tab
     App --> sigtab
+    App --> wavetab
     App --> themesw
     App --> devcheck
     App --> selector
@@ -161,6 +163,7 @@ flowchart LR
         compare["compare.py"]
         beam["beam_path.py"]
         ao["ao_outputs.py"]
+        wave["wave.py"]
     end
 
     subgraph hw["app/hardware"]
@@ -179,6 +182,7 @@ flowchart LR
             md_page["page.py<br/>WaveformGeneratorPage"]
         end
         sigtab["signal_tab.py"]
+        wavetab["wave_preview_tab.py"]
 
         subgraph g_img["imaging/"]
             im_page["page.py<br/>ImagingPage"]
@@ -220,6 +224,12 @@ flowchart LR
     sigtab --> ao
     sigtab --> beam
     channel --> signals
+
+    %% wave preview
+    wavetab --> raster
+    wavetab --> signals
+    wavetab -.-> h_miodaq
+    wavetab --> wave
 
     %% imaging
     im_loop --> raster
